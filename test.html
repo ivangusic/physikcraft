@@ -1,0 +1,11 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhysikCraft Speichertest</title>
+<style>body{font-family:system-ui;background:#1b252c;color:#eee;padding:24px;max-width:640px;margin:auto}button{font-size:22px;padding:14px 22px;margin:8px 8px 8px 0;border-radius:8px;border:0;background:#3fbf62;color:#fff}#fb{margin-top:16px;font-size:18px}</style></head>
+<body><h1>Speichertest</h1><p>Tippe auf einen Knopf. Wenn danach eine Datei <b>PhysikCraft_Test.json</b> angeboten wird, funktioniert das Speichern hier.</p>
+<button id="sh">Teilen / In Dateien sichern</button><button id="dl">Datei herunterladen</button><div id="fb"></div>
+<p style="color:#9ab;font-size:14px" id="info"></p>
+<script>
+const json = JSON.stringify({ spiel: "PhysikCraft Q1", test: true, zeit: new Date().toISOString() }, null, 2), name = "PhysikCraft_Test.json", fb = document.getElementById("fb");
+document.getElementById("info").textContent = "Adresse: " + location.href + " · eingebettet: " + (window.self !== window.top ? "ja" : "nein");
+document.getElementById("dl").onclick = () => { const u = URL.createObjectURL(new Blob([json], { type: "application/json" })), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); fb.textContent = "Download gestartet."; };
+document.getElementById("sh").onclick = () => { const f = new File([json], name, { type: "application/json" }); if (!navigator.share) { fb.textContent = "Teilen wird hier nicht unterstützt."; return; } navigator.share({ files: [f], title: name }).then(() => fb.textContent = "Geteilt/gesichert.").catch(e => fb.textContent = "Teilen-Fehler: " + e.name); };
+</script></body></html>
