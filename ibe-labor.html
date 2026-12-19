@@ -148,6 +148,14 @@ input,textarea,.modal-card{-webkit-user-select:text;user-select:text}
 @media (pointer:coarse) and (max-height:500px) and (orientation:landscape){#minimap:not(.big){width:150px;height:auto}}
 @media (max-width:440px){#touchPad{gap:8px}.dpad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:4px}.dpad button{min-height:48px}.turn button{width:48px;height:48px;font-size:24px}.jump{width:56px;height:56px;min-height:56px;font-size:15px}}
 @media (max-width:360px){#touchPad{gap:6px}.dpad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px)}.dpad button{min-height:44px}.turn{gap:4px}.turn button{width:44px;height:44px}.jump{width:50px;height:50px;min-height:50px;font-size:13px}}
+
+#hofTags{position:fixed;inset:0;pointer-events:none;z-index:5}
+.hof-plate{position:absolute;transform:translate(-50%,0);background:#2a2216;border:2px solid #b8913a;color:#f3e6c4;padding:4px 10px;text-align:center;white-space:nowrap;font-size:15px;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.hof-plate b{display:block;font-size:17px}.hof-plate span{font-size:13px;opacity:.9}
+.hof-plate.gold{background:#3a2c08;border-color:#ffd84d;color:#ffe9a0;transform:translate(-50%,0) scale(1.12)}
+#hofEnd{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(720px,94vw);background:rgba(12,14,22,.92);border:2px solid #ffd84d;padding:12px 18px;z-index:20;color:var(--text)}
+#hofEnd h2{margin:0 0 6px;color:#ffd84d}
+#hofFade{position:fixed;inset:0;background:#000;pointer-events:none;z-index:19;opacity:1}
 </style></head><body>
 <canvas id="worldCanvas"></canvas>
 <div id="tags"></div>
@@ -4671,7 +4679,7 @@ const WORLDS = [
   W_(3, 3, "Interferenz-Gletscher", 2, [.82, .90, 1], "snow", "Vertiefung: Gitter, Einzelspalt, Materiewellen"),
   W_(3, 4, "Quanten-Nebel", 2.5, [.12, .10, .25], "obsidian", "Profi: Bragg, Interferometer, Unbestimmtheit"),
   W_(4, 1, "Spektral-Station", 1.5, [.30, .22, .45], "marble", "Spektren, Energieniveaus, Franck-Hertz"),
-  W_(4, 2, "Orbital-Kern", 2.5, [.05, .05, .12], "basalt", "Potenzialtopf, Orbitale, Röntgenstrahlung")
+  W_(4, 2, "Orbital-Kern", 2.5, [.05, .05, .12], "basalt", "Finale: Singularität bändigen, Hall of Fame")
 ];
 WORLDS.forEach((w, k) => { w.n = k + 1; w.G = GALAXIES[w.gal - 1]; w.name = `${w.G.key} · Welt ${w.i} · ${w.short}`; w.last = w.i === w.G.count; });
 const TOPIC_GAL = { E: 1, M: 1, G: 1, L: 2, I: 2, S: 2, W: 3, O: 3, QO: 3, A: 4, P: 4, X: 4 };
@@ -4720,7 +4728,9 @@ function worldMax(w) {
 const escapeNeed = w => Math.round(worldMax(w) * ESCAPE_SHARE / 10) * 10;
 const godMode = () => /^god\s*mode$/i.test(String(game.name || "").trim());
 const escapeOpen = w => IBE_LAB || godMode() || worldPoints(w) >= escapeNeed(w);
-const portalOpen = w => IBE_LAB || godMode() || !!(game.portals && game.portals[w]);
+const isFinal = w => !IBE_LAB && w === WORLDS.length; // letzte Welt: Singularität und Hall of Fame
+const finalSolved = () => riddlesIn(WORLDS.length).every(riddleDone);
+const portalOpen = w => IBE_LAB || godMode() || !!(game.portals && game.portals[w]) || (isFinal(w) && finalSolved());
 
 // ---------- Rätsel der Escape-Rooms (Werte je Spielername verschieden, Code daher nicht abschreibbar) ----------
 const K_ = 8.988e9, E_ = 1.602e-19, ME_ = 9.109e-31, MU0_ = 4 * Math.PI * 1e-7, G_ = 6.674e-11, EPS0_ = 8.854e-12;
@@ -4834,9 +4844,9 @@ function openRiddle(r) {
   let body = "";
   if (r.kind === "pick") body = `<div class="pickgrid">${D.choices.map((c, i) => `<button class="pickc" data-i="${i}">${c.svg}<span class="px">Fach ${c.label}</span></button>`).join("")}</div>`;
   else body = `<div class="row"><input class="num" id="rIn" inputmode="decimal" placeholder="Ergebnis" style="width:200px"><b>${D.unit || ""}</b><button class="primary" id="rChk">Prüfen</button></div>`;
-  openModal(`<span class="chip" style="border-color:${TOPICS[r.topic].col};color:${TOPICS[r.topic].col}">${TOPICS[r.topic].name}</span><span class="chip">Escape-Room · ${w.short}</span><span class="chip k">Tresor ${r.slot} von 4</span>
+  openModal(`<span class="chip" style="border-color:${TOPICS[r.topic].col};color:${TOPICS[r.topic].col}">${TOPICS[r.topic].name}</span><span class="chip">${isFinal(r.world) ? "Finale · Singularität" : "Escape-Room · " + w.short}</span><span class="chip k">${isFinal(r.world) ? "Truhe" : "Tresor"} ${r.slot} von 4</span>
     <h2 class="px">🔐 ${r.title}</h2>
-    ${D.fig || ""}<div class="q">${D.q}</div>${st ? `<div class="feedback ok"><b>Geöffnet!</b> Ziffer ${r.slot} des Wurmloch-Codes: <span class="codeDigit">${D.d}</span></div>` : ""}
+    ${D.fig || ""}<div class="q">${D.q}</div>${st ? (isFinal(r.world) ? `<div class="feedback ok"><b>Geöffnet!</b> Diese Truhe hält die Singularität bereits fest.</div>` : `<div class="feedback ok"><b>Geöffnet!</b> Ziffer ${r.slot} des Wurmloch-Codes: <span class="codeDigit">${D.d}</span></div>`) : ""}
     ${body}<div class="row" style="margin-top:10px"><button id="rHint">Tipp</button><button onclick="closeModal()">Zurück in den Raum</button></div><div id="rFb" class="feedback"></div>`);
   const fb = $("rFb");
   $("rHint").onclick = () => { fb.className = "feedback info"; fb.innerHTML = "<b>Tipp:</b> " + (D.hint || "Achte genau darauf, was im Bild dargestellt ist."); };
@@ -4845,6 +4855,12 @@ function openRiddle(r) {
     if (ok) {
       let head = "<b>Richtig!</b>";
       if (!s) { const tries = (game.riddleTries[r.id] || 0); const g = awardXP(50 * w.f * [1, .6, .35][Math.min(tries, 2)]); game.riddles[r.id] = { xp: g }; head = `<b>Richtig! +${g} XP</b>`; autosave(); syncHUD(); worldDirty(); }
+      if (isFinal(r.world)) {
+        const n = riddlesIn(r.world).filter(riddleDone).length;
+        fb.className = "feedback ok"; fb.innerHTML = `${head} Die Truhe springt auf, und ein Lichtstrahl schießt zur Singularität. Sie schrumpft. <b>${n} von 4</b> Truhen geöffnet.<div class="sol">${D.sol}</div>`;
+        if (finalSolved()) { game.portals[r.world] = true; autosave(); worldDirty(); setTimeout(() => toast("Die Singularität ist gebändigt! Im Norden öffnet sich das Tor zur <b>Hall of Fame</b>.", 6000), 300); }
+        return;
+      }
       fb.className = "feedback ok"; fb.innerHTML = `${head} Der Tresor springt auf. Darin liegt ein Zettel: <b>Ziffer ${r.slot} des Wurmloch-Codes ist</b> <span class="codeDigit">${D.d}</span><div class="sol">${D.sol}</div><p class="lab-note">Code bisher: <b class="px" style="font-size:22px">${codeShown(r.world)}</b></p>`;
       if (riddlesIn(r.world).every(riddleDone)) setTimeout(() => toast(`Alle Tresore offen! Der Code lautet <b>${codeOf(r.world)}</b>. Merke ihn dir für das Wurmloch.`, 5000), 300);
     } else {
@@ -4861,15 +4877,16 @@ function openRiddle(r) {
 function openDoor() {
   const w = game.world, p = worldPoints(w), need = escapeNeed(w), ok = escapeOpen(w);
   openModal(`<span class="chip">Escape-Room · ${curWorld().short}</span><h2 class="px">${ok ? "🔓" : "🔒"} Escape-Room</h2>
-  <p>Im Escape-Room stehen <b>vier Tresore</b> mit Rätseln aus allen drei Feldern. Jeder geöffnete Tresor verrät eine Ziffer des Codes, der das <b>Wurmloch</b> in die nächste Welt öffnet.</p>
+  ${isFinal(w) ? `<p>Hinter dieser Tür schwebt die <b>Singularität</b>. Um sie herum stehen <b>vier Truhen</b>, eine für jedes Semester von Q1 bis Q4. Jede gelöste Truhe schwächt die Singularität. Sind alle vier offen, ist sie gebändigt, und das Tor zur <b>Hall of Fame</b> öffnet sich.</p>` : `<p>Im Escape-Room stehen <b>vier Tresore</b> mit Rätseln aus allen drei Feldern. Jeder geöffnete Tresor verrät eine Ziffer des Codes, der das <b>Wurmloch</b> in die nächste Welt öffnet.</p>`}
   <p>Die Tür öffnet sich ab <b>${need} Punkten</b>, die du in dieser Welt mit Aufgaben und IBEs gesammelt hast.</p>
   <div class="meter"><div style="width:${Math.min(100, p / need * 100)}%"></div><span>${p} / ${need} Punkte</span></div>
   <p class="${ok ? "feedback ok" : "lab-note"}">${ok ? "Die Tür ist offen. Geh hinein!" : `Dir fehlen noch <b>${need - p} Punkte</b>. Löse weitere Aufgaben oder IBE-Aufträge in dieser Welt.`}</p>
-  <p class="lab-note">Code-Stand: <b class="px" style="font-size:22px">${codeShown(w)}</b></p>
+  ${isFinal(w) ? `<p class="lab-note">Geöffnete Truhen: <b>${riddlesIn(w).filter(riddleDone).length} / 4</b></p>` : `<p class="lab-note">Code-Stand: <b class="px" style="font-size:22px">${codeShown(w)}</b></p>`}
   <div class="row"><button class="primary" onclick="closeModal()">Zurück in die Welt</button></div>`);
 }
 function openBoard() {
   const w = game.world;
+  if (isFinal(w)) return openModal(`<h2 class="px">Zustand der Singularität</h2><p>Geöffnete Truhen: <b>${riddlesIn(w).filter(riddleDone).length} / 4</b></p><p class="lab-note">${finalSolved() ? "Die Singularität ist gebändigt. Das Tor zur Hall of Fame im Norden ist offen." : "Jede Truhe enthält eine Aufgabe aus einem Semester (Q1 bis Q4). Öffne alle vier, um die Singularität zu bändigen."}</p><div class="row"><button class="primary" onclick="closeModal()">OK</button></div>`);
   openModal(`<h2 class="px">Code-Tafel</h2><p>Hier sammelst du die Ziffern aus den vier Tresoren dieses Escape-Rooms.</p>
   <div class="codebig px">${codeShown(w)}</div>
   <p class="lab-note">${riddlesIn(w).every(riddleDone) ? `Vollständig! Gib den Code <b>${codeOf(w)}</b> am ${w === WORLDS.length ? "Ausgangs-Portal" : WORLDS[w - 1].last ? "Galaxie-Wurmloch" : "Wurmloch"} im Norden der Welt ein.` : "Öffne alle vier Tresore, um den vollständigen Code zu erhalten."}</p>
@@ -4878,6 +4895,9 @@ function openBoard() {
 const portalKind = w => w === WORLDS.length ? "end" : WORLDS[w - 1].last ? "galaxy" : "world";
 function openPortal() {
   const w = game.world, open = portalOpen(w), kind = portalKind(w), last = kind === "end";
+  if (isFinal(w)) return openModal(`<span class="chip">${curWorld().name}</span><h2 class="px">🏛 Tor zur Hall of Fame</h2>
+    ${open ? `<p class="feedback ok">Die Singularität ist gebändigt. Das Tor steht offen.</p><div class="row"><button class="primary" onclick="closeModal();startFinale()">Hall of Fame betreten</button><button onclick="closeModal()">Hierbleiben</button></div>`
+      : `<p>Das Tor ist versiegelt, solange die <b>Singularität</b> im Escape-Room das Universum bedroht. Öffne dort alle <b>vier Truhen</b> (je eine Aufgabe aus Q1, Q2, Q3 und Q4).</p><p class="lab-note">Geöffnete Truhen: <b>${riddlesIn(w).filter(riddleDone).length} / 4</b></p><div class="row"><button class="primary" onclick="closeModal()">Zurück</button></div>`}`);
   const nm = { end: "Ausgangs-Portal", galaxy: "Galaxie-Wurmloch", world: "Wurmloch" }[kind];
   const dest = last ? "Ziel: Rückkehr zur Erde (Abschluss)" : kind === "galaxy" ? "in die " + WORLDS[w].G.name : "nach " + WORLDS[w].name;
   openModal(`<span class="chip">${curWorld().name}</span><h2 class="px">${kind === "galaxy" ? "🌌" : "🌀"} ${nm} ${dest}</h2>
@@ -4909,7 +4929,7 @@ function openBackPortal() {
 function openCertificate() {
   const allT = TASKS.filter(t => taskDone(t.id)).length, allI = IBES.filter(ibeDone).length, allR = RIDDLES.filter(riddleDone).length;
   openModal(`<div class="cert"><h1 class="px">Urkunde</h1><p class="sub">PhysikCraft · Physik-Leistungskurs Q1 bis Q4</p>
-  <p style="font-size:1.3em"><b>${esc(game.name)}</b></p><p>hat alle vier Galaxien (Q1 bis Q4) mit ihren ${WORLDS.length} Welten durchquert und das Ausgangs-Portal geöffnet.</p>
+  <p style="font-size:1.3em"><b>${esc(game.name)}</b></p><p>hat alle vier Galaxien (Q1 bis Q4) mit ihren ${WORLDS.length} Welten durchquert ${IBE_LAB ? "und das Ausgangs-Portal geöffnet." : "die Singularität gebändigt und einen Platz in der Hall of Fame erreicht."}</p>
   <table><tr><th>Punkte</th><td><b>${game.xp} XP</b> (Level ${game.level}, ${esc(game.diffLabel)})</td></tr><tr><th>Aufgaben</th><td>${allT} / ${TASKS.length}</td></tr><tr><th>IBEs</th><td>${allI} / ${IBES.length}</td></tr><tr><th>Tresore</th><td>${allR} / ${RIDDLES.length}</td></tr></table>
   <p class="lab-note">${new Date().toLocaleDateString("de-DE")}</p></div>
   <div class="row"><button class="primary" onclick="saveProgress()">Spielstand speichern</button><button onclick="closeModal()">Weiter Punkte sammeln</button></div>`);
@@ -5090,26 +5110,22 @@ RIDDLES.push(
     return { q: `Elektronen mit der kinetischen Energie <b>${de(E)} eV</b> stoßen mit Wasserstoffatomen im Grundzustand zusammen. Die Ziffer ist die größte Hauptquantenzahl n, auf die ein Atom dabei angehoben werden kann (1, wenn gar keine Anregung möglich ist).`, a, unit: "", hint: "Anregung von 1 auf n kostet 13,6 eV·(1 − 1/n²).", sol: `13,6 eV·(1 − 1/${a}²) = ${de(En(a), 3)} eV ≤ ${de(E)} eV${a < 20 ? `, aber 13,6 eV·(1 − 1/${a + 1}²) = ${de(En(a + 1), 3)} eV ist zu viel` : ""}. Also n = ${a}.` };
   } },
   // ---------- Q4 · Welt 2 ----------
-  { id: "Q4W2R1", world: 14, slot: 1, topic: "X", title: "Der Drehkristall", gen: (d, u) => {
-    const dn = pick([201, 282], u), th = r3(Math.asin(d * 10 / (2 * dn)) * 180 / Math.PI), a = 2 * dn * Math.sin(th * Math.PI / 180) / 10;
-    return { q: `Ein ${dn === 282 ? "NaCl" : "LiF"}-Kristall (Netzebenenabstand <b>d = ${dn} pm</b>) reflektiert Röntgenstrahlung in 1. Ordnung unter dem Glanzwinkel <b>ϑ = ${de(th)}°</b>. Die Ziffer ist die Wellenlänge in <b>10 pm</b>.`, a, unit: "·10 pm", hint: "Bragg: 2·d·sin ϑ = k·λ", sol: `λ = 2 · ${dn} pm · sin ${de(th)}° ≈ ${de(a * 10, 3)} pm` };
+  // Finale (Q4, Welt 2): vier Truhen um die Singularität, je eine aus einem Semester
+  { id: "Q4W2F1", world: 14, slot: 1, topic: "G", title: "Q1: Die Masse der Singularität", gen: (d, u) => {
+    const r = pick([2e8, 4e8, 6e8], u), M = d * 1e30, T = r3(2 * Math.PI * Math.sqrt(r ** 3 / (G_ * M))), a = 4 * Math.PI ** 2 * r ** 3 / (G_ * T * T) / 1e30;
+    return { q: `Eine Messsonde umkreist die Singularität auf einer Kreisbahn mit dem Radius <b>r = ${sciTxt(r, 1)} m</b>. Für einen Umlauf braucht sie <b>T = ${de(T)} s</b>. Die Ziffer ist die Masse der Singularität in <b>10³⁰ kg</b>.`, a, unit: "·10³⁰ kg", hint: "Die Gravitationskraft ist die Zentripetalkraft: G·M·m/r² = m·4π²·r/T².", sol: `M = 4π²·r³/(G·T²) ≈ ${sciTxt(a * 1e30)} kg` };
   } },
-  { id: "Q4W2R2", world: 14, slot: 2, topic: "P", title: "Das hochgeladene Ion", gen: (d, u) => {
-    const E = -13.6 * d * d, a = Math.sqrt(-E / 13.6);
-    return { q: `In einer Ionenfalle sitzt ein Ion mit nur einem einzigen Elektron. Seine Grundzustandsenergie beträgt <b>E₁ = ${de(r3(E))} eV</b>. Die Ziffer ist die Kernladungszahl Z.`, a, unit: "", hint: "Ein-Elektron-Systeme: E_n = −13,6 eV·Z²/n²", sol: `Z² = ${de(-r3(E))}/13,6 ≈ ${de(a * a, 2)}, also Z = ${d}` };
+  { id: "Q4W2F2", world: 14, slot: 2, topic: "S", title: "Q2: Der Stabilisator-Schwingkreis", gen: (d, u) => {
+    const L = pick([.2, .5, 1.2], u), C = d * 1e-6, f = r3(1 / (2 * Math.PI * Math.sqrt(L * C))), a = 1 / (4 * Math.PI ** 2 * f * f * L) * 1e6;
+    return { q: `Der Feldstabilisator, der die Singularität einschließt, enthält einen Schwingkreis aus einer Spule mit <b>L = ${de(L)} H</b> und einem Kondensator. Er schwingt mit der Eigenfrequenz <b>f = ${de(f)} Hz</b>. Die Ziffer ist die Kapazität in <b>µF</b>.`, a, unit: "µF", hint: "Thomson-Gleichung: f = 1/(2π·√(L·C))", sol: `C = 1/(4π²·f²·L) ≈ ${de(a, 2)} µF` };
   } },
-  { id: "Q4W2R3", world: 14, slot: 3, topic: "A", title: "Das fremde Niveauschema", gen: (d, u) => {
-    const E2 = r3(d * pick([.2, .3, .4], u)), l = r3(HC_EVNM / (d - E2)), a = HC_EVNM / l + E2;
-    const svg = `<svg viewBox="0 0 420 210" width="420" font-family="system-ui" font-size="13"><rect width="420" height="210" fill="#0f171d"/><line x1="60" y1="190" x2="60" y2="14" stroke="#a9bcc6"/><text x="50" y="24" fill="#a9bcc6" text-anchor="end">E</text>
-      <line x1="90" y1="185" x2="280" y2="185" stroke="#ffd84d" stroke-width="3"/><text x="290" y="190" fill="#e6eef1">E₁ = 0 eV</text>
-      <line x1="90" y1="140" x2="280" y2="140" stroke="#ffd84d" stroke-width="3"/><text x="290" y="145" fill="#e6eef1">E₂ = ${de(E2)} eV</text>
-      <line x1="90" y1="40" x2="280" y2="40" stroke="#ffd84d" stroke-width="3"/><text x="290" y="45" fill="#e6eef1">E₃ = ?</text>
-      <path d="M185 44 V134" stroke="#ff7ad9" stroke-width="2.5"/><path d="M179 126 L185 138 L191 126" fill="#ff7ad9"/><text x="195" y="95" fill="#ff7ad9">λ = ${de(l)} nm</text></svg>`;
-    return { q: `Vom Atom eines unbekannten Gases kennt man das abgebildete Niveauschema. Beim Übergang von E₃ nach E₂ wird Licht der Wellenlänge <b>λ = ${de(l)} nm</b> ausgesandt. Die Ziffer ist E₃ in <b>eV</b>.`, fig: fig(svg, "Niveauschema des unbekannten Atoms"), a, unit: "eV", hint: "E₃ − E₂ = h·c/λ", sol: `h·c/λ = 1240/${de(l)} eV ≈ ${de(HC_EVNM / l, 3)} eV, E₃ = E₂ + ${de(HC_EVNM / l, 3)} eV ≈ ${de(a, 2)} eV` };
+  { id: "Q4W2F3", world: 14, slot: 3, topic: "QO", title: "Q3: Licht aus der Akkretionsscheibe", gen: (d, u) => {
+    const W = pick([2.25, 1.94, 2.28], u), met = { 2.25: "Kalium", 1.94: "Cäsium", 2.28: "Natrium" }[W], l = r3(HC_EVNM / (d + W)), a = HC_EVNM / l - W;
+    return { q: `Licht aus der Akkretionsscheibe (<b>λ = ${de(l)} nm</b>) fällt auf die ${met}-Kathode einer Fotozelle (Austrittsarbeit <b>W_A = ${de(W)} eV</b>). Die Ziffer ist die Gegenspannung in <b>V</b>, bei der der Fotostrom gerade verschwindet.`, a, unit: "V", hint: "e·U₀ = h·f − W_A mit h·f = h·c/λ (h·c ≈ 1240 eV·nm).", sol: `h·f = 1240/${de(l)} eV ≈ ${de(HC_EVNM / l, 3)} eV, U₀ ≈ ${de(a, 2)} V` };
   } },
-  { id: "Q4W2R4", world: 14, slot: 4, topic: "X", title: "Wo das Spektrum beginnt", gen: (d, u) => {
-    const dn = 282, U = r3(HC_EVNM / (2 * dn * 1e-3 * Math.sin(d * Math.PI / 180)) / 1000), lmin = HC_EVNM / (U * 1000) * 1000, a = Math.asin(lmin / (2 * dn)) * 180 / Math.PI;
-    return { q: `Mit einem NaCl-Kristall (<b>d = 282 pm</b>) nimmt man das Spektrum einer Röntgenröhre auf, die mit <b>U = ${de(U)} kV</b> betrieben wird. Die Ziffer ist der Glanzwinkel in <b>Grad</b>, bei dem das Spektrum (1. Ordnung) beginnt.`, a, unit: "°", hint: "Erst λ_min = h·c/(e·U), dann Bragg mit k = 1.", sol: `λ_min ≈ ${de(lmin, 3)} pm, sin ϑ = λ_min/(2d), ϑ ≈ ${de(a, 2)}°` };
+  { id: "Q4W2F4", world: 14, slot: 4, topic: "P", title: "Q4: Gefangen im Potenzialtopf", gen: (d, u) => {
+    const L = pick([.5, .8, 1.0], u), E1 = 0.3760 / (L * L), En = r3(d * d * E1), a = Math.sqrt(En / E1);
+    return { q: `Ein Elektron ist am Rand der Singularität in einem unendlich hohen Potenzialtopf der Breite <b>L = ${de(L)} nm</b> gefangen. Es hat die Energie <b>E = ${de(En)} eV</b>. Die Ziffer ist die Quantenzahl n seines Zustands.`, a, unit: "", hint: "E_n = n²·h²/(8·m·L²); für L = 1 nm ist E₁ ≈ 0,376 eV.", sol: `E₁ = h²/(8·m·L²) ≈ ${de(E1, 3)} eV, n = √(E/E₁) ≈ ${de(a, 2)}` };
   } }
 );
 
@@ -5295,6 +5311,7 @@ function enterWorld(n, how) {
   if (how === "front") { Object.assign(player, { x: 0, y: 0, z: BACK_Z - 7, vy: 0 }); game.yaw = 0; }
   else if (how === "back") { Object.assign(player, { x: 0, y: 0, z: PORTAL_Z + 7, vy: 0 }); game.yaw = Math.PI; }
   syncHUD(); if (how) autosave();
+  if (isFinal(n) && how === "front" && !finalSolved()) setTimeout(openFinalIntro, 2700);
 }
 function travel(n, how) {
   const fl = $("warpFlash"); fl.classList.remove("hidden"); fl.classList.add("on");
@@ -5365,10 +5382,11 @@ const TAG_H = { task: 2.6, ibe: 4.2, riddle: 1.7, board: 3.3, door: 3.1, portal:
 const TAG_D = { task: 11, ibe: 22, riddle: 8, board: 8, door: 18, portal: 45, back: 30 };
 function tagText(s) {
   const w = game.world || 1;
+  if (s.kind === "riddle" && isFinal(w)) return `${riddleDone(s.ref) ? "✓" : "🔐"} Truhe ${s.ref.slot}: Q${s.ref.slot}`;
   if (s.kind === "riddle") return `🔐 Tresor ${s.ref.slot}${riddleDone(s.ref) ? ": Ziffer " + riddleData(s.ref).d : ""}`;
-  if (s.kind === "board") return `Code: ${codeShown(w)}`;
+  if (s.kind === "board") return isFinal(w) ? `Singularität: ${riddlesIn(w).filter(riddleDone).length}/4 Truhen` : `Code: ${codeShown(w)}`;
   if (s.kind === "door") { const p = worldPoints(w), n = escapeNeed(w); return p >= n ? "🔓 Escape-Room offen" : `🔒 Escape-Room: ${p}/${n} Punkte`; }
-  if (s.kind === "portal") { const k = portalKind(w), st = portalOpen(w) ? "(offen)" : "🔒 Code nötig"; return k === "end" ? `🌀 Ausgangs-Portal ${st}` : k === "galaxy" ? `🌌 Galaxie-Wurmloch → ${WORLDS[w].G.key} ${st}` : `🌀 Wurmloch → ${worldLabel(w + 1)} ${st}`; }
+  if (s.kind === "portal") { const k = portalKind(w), st = portalOpen(w) ? "(offen)" : "🔒 Code nötig"; return isFinal(w) ? `🏛 Tor zur Hall of Fame ${portalOpen(w) ? "(offen)" : "🔒 versiegelt"}` : k === "end" ? `🌀 Ausgangs-Portal ${st}` : k === "galaxy" ? `🌌 Galaxie-Wurmloch → ${WORLDS[w].G.key} ${st}` : `🌀 Wurmloch → ${worldLabel(w + 1)} ${st}`; }
   if (s.kind === "back") return `${WORLDS[w - 2].gal !== WORLDS[w - 1].gal ? "🌌" : "🌀"} Rückweg → ${worldLabel(w - 1)} (offen)`;
   if (s.kind === "ibe") return `⚗ IBE: ${s.ref.short}${ibeDone(s.ref) ? " ✓" : ""}`;
   const t = s.ref, st = game.tasks[t.id] || {};
@@ -5377,49 +5395,96 @@ function tagText(s) {
 const time0 = performance.now();
 function render() {
   if (needBuild) buildWorld();
-  const yaw = game.yaw, asp = canvas.width / canvas.height, f = asp < 1 ? 1.15 : 1.43;
-  const cam = [player.x, player.y + 2.1, player.z];
-  const back = [Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
-  for (let i = 0; i < camDist / .12 && !solid(cam[0] + back[0] * .3, cam[1] + back[1] * .3, cam[2] + back[2] * .3); i++) back.forEach((b, j) => cam[j] += b * .12);
+  const yaw = FIN.on ? FIN.yaw : game.yaw, asp = canvas.width / canvas.height, f = asp < 1 ? 1.15 : 1.43;
+  let cam = [player.x, player.y + 2.1, player.z];
+  if (FIN.on) cam = FIN.cam.slice(); else {
+    const back = [Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+    for (let i = 0; i < camDist / .12 && !solid(cam[0] + back[0] * .3, cam[1] + back[1] * .3, cam[2] + back[2] * .3); i++) back.forEach((b, j) => cam[j] += b * .12);
+  }
   view = { cam, yaw, asp, f };
-  const sky = curWorld().sky; gl.clearColor(sky[0], sky[1], sky[2], 1); gl.uniform3fv(U("fog"), sky); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const sky = FIN.on ? FIN.sky : curWorld().sky; gl.clearColor(sky[0], sky[1], sky[2], 1); gl.uniform3fv(U("fog"), sky); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniform3fv(U("cam"), cam); gl.uniform2f(U("rot"), yaw, pitch); gl.uniform1f(U("asp"), asp); gl.uniform1f(U("f"), f);
   draw(worldBuf, worldCount);
   drawDynamic();
   stations.forEach((s, i) => {
     const t = tagEls[i], d = Math.hypot(player.x - s.x, player.z - s.z);
     const inside = biomeAt(player.x, player.z) === "R", roomish = s.kind === "riddle" || s.kind === "board";
-    if (!started || d > TAG_D[s.kind] || (inside ? !roomish : roomish)) { t.style.display = "none"; return; }
+    if (!started || FIN.on || d > TAG_D[s.kind] || (inside ? !roomish : roomish)) { t.style.display = "none"; return; }
     const q = project(s.x, TAG_H[s.kind], s.z);
     if (!q) { t.style.display = "none"; return; }
     t.style.display = "block"; t.style.left = q.x + "px"; t.style.top = q.y + "px";
     const html = tagText(s); if (t._h !== html) { t.innerHTML = html; t._h = html; }
     t.classList.toggle("near", s === nearby);
   });
-  drawMinimap();
+  if (FIN.on) FIN.tags(); else drawMinimap();
 }
-function drawDynamic() {
-  const V = [], a = player.face || 0, c = Math.cos(a), n = Math.sin(a), sw = Math.sin(player.walk) * .7;
+// Spielfigur und weitere Figuren (Hall of Fame): Blöcke in Körperkoordinaten, vorne = −z
+const LOOK = {
+  player: { skin: [.82, .6, .45], shirt: [.95, .55, .1], legs: [.2, .25, .55], hair: [.25, .16, .08], eye: [.2, .15, .6], shoe: [.16, .13, .11], style: "short" },
+  einstein: { skin: [.86, .7, .58], shirt: [.52, .55, .62], legs: [.24, .27, .34], hair: [.97, .97, .97], eye: [.12, .1, .1], shoe: [.3, .2, .14], style: "einstein" },
+  newton: { skin: [.88, .72, .6], shirt: [.45, .14, .2], legs: [.17, .16, .22], hair: [.9, .89, .86], eye: [.22, .25, .55], shoe: [.1, .1, .1], style: "newton" }
+};
+function figure(V, f) {
+  const L = LOOK[f.look || "player"], a = f.face || 0, c = Math.cos(a), n = Math.sin(a), sw = f.sit ? 0 : Math.sin(f.walk || 0) * .7;
   const part = (x0, y0, z0, x1, y1, z1, tint, swing = 0, pivot = 0) => {
     const P = []; box(P, x0, y0, z0, x1, y1, z1, [12, 12, 12], tint);
     const cs = Math.cos(swing), sn = Math.sin(swing);
-    for (let i = 0; i < P.length; i += 8) { const x = P[i], dy = P[i + 1] - pivot, z0_ = P[i + 2], y = pivot + dy * cs - z0_ * sn, z = dy * sn + z0_ * cs; P[i] = player.x + x * c + z * n; P[i + 1] = player.y + y; P[i + 2] = player.z - x * n + z * c; }
+    for (let i = 0; i < P.length; i += 8) { const x = P[i], dy = P[i + 1] - pivot, z0_ = P[i + 2], y = pivot + dy * cs - z0_ * sn, z = dy * sn + z0_ * cs; P[i] = f.x + x * c + z * n; P[i + 1] = f.y + y; P[i + 2] = f.z - x * n + z * c; }
     V.push(...P);
   };
-  const skin = [.82, .6, .45], shirt = [.95, .55, .1], jeans = [.2, .25, .55], hair = [.25, .16, .08];
-  part(-.25, 0, -.12, -.005, .72, .12, jeans, sw, .72); part(.005, 0, -.12, .25, .72, .12, jeans, -sw, .72);
+  const { skin, shirt, legs, hair } = L;
+  if (f.sit) { // Oberschenkel nach vorne, Unterschenkel hängen
+    part(-.25, .5, -.78, -.005, .72, .12, legs); part(.005, .5, -.78, .25, .72, .12, legs);
+    part(-.25, -.25, -.78, -.005, .5, -.56, legs); part(.005, -.25, -.78, .25, .5, -.56, legs);
+    if (L.shoe) { part(-.26, -.3, -.86, -.005, -.18, -.54, L.shoe); part(.005, -.3, -.86, .26, -.18, -.54, L.shoe); }
+  } else { part(-.25, 0, -.12, -.005, .72, .12, legs, sw, .72); part(.005, 0, -.12, .25, .72, .12, legs, -sw, .72); }
   part(-.25, .72, -.13, .25, 1.42, .13, shirt);
-  part(-.49, .72, -.12, -.26, 1.42, .12, skin, -sw, 1.35); part(.26, .72, -.12, .49, 1.42, .12, skin, sw, 1.35);
+  const arm = f.sit ? -.5 : 0;
+  part(-.49, .72, -.12, -.26, 1.42, .12, L.style === "player" || L.style === "short" ? skin : shirt, -sw + arm, 1.35); part(.26, .72, -.12, .49, 1.42, .12, L.style === "short" ? skin : shirt, sw + arm, 1.35);
+  if (L.style !== "short") { part(-.49, .72 + (f.sit ? .05 : 0), -.12, -.26, .82, .12, skin, arm, 1.35); part(.26, .72, -.12, .49, .82, .12, skin, arm, 1.35); }
   part(-.25, 1.42, -.25, .25, 1.92, .25, skin);
-  part(-.26, 1.78, -.26, .26, 1.94, .27, hair); part(-.26, 1.45, .2, .26, 1.8, .27, hair);
-  for (const e of [-.17, .05]) { part(e, 1.64, -.262, e + .12, 1.71, -.25, [1, 1, 1]); part(e + (e < 0 ? .06 : 0), 1.64, -.266, e + (e < 0 ? .12 : .06), 1.71, -.26, [.2, .15, .6]); }
+  if (L.style === "short") { part(-.26, 1.78, -.26, .26, 1.94, .27, hair); part(-.26, 1.45, .2, .26, 1.8, .27, hair); }
+  else if (L.style === "einstein") { // wilde weiße Haare und Schnurrbart
+    part(-.3, 1.8, -.2, .3, 2.02, .3, hair); part(-.34, 1.55, -.12, -.25, 1.98, .3, hair); part(.25, 1.55, -.12, .34, 1.98, .3, hair); part(-.28, 1.45, .2, .28, 1.9, .32, hair);
+    part(-.38, 1.75, 0, -.3, 1.9, .2, hair); part(.3, 1.75, 0, .38, 1.9, .2, hair);
+    part(-.13, 1.5, -.27, .13, 1.57, -.25, [.55, .55, .57]); part(-.22, 1.74, -.265, -.07, 1.78, -.25, [.85, .85, .85]); part(.05, 1.74, -.265, .2, 1.78, -.25, [.85, .85, .85]);
+    part(-.1, 1.3, -.15, .1, 1.42, -.13, [.97, .97, .97]);
+  } else if (L.style === "newton") { // lange Perücke und weißes Halstuch
+    part(-.27, 1.82, -.26, .27, 1.97, .28, hair); part(-.33, 1.15, -.15, -.25, 1.9, .28, hair); part(.25, 1.15, -.15, .33, 1.9, .28, hair); part(-.28, 1.15, .22, .28, 1.9, .32, hair);
+    part(-.1, 1.22, -.15, .1, 1.42, -.13, [.97, .97, .95]); for (const y of [.85, 1.0, 1.12]) part(-.03, y, -.145, .03, y + .05, -.13, [.95, .78, .2]);
+    part(-.22, 1.74, -.265, -.07, 1.78, -.25, [.6, .6, .62]); part(.05, 1.74, -.265, .2, 1.78, -.25, [.6, .6, .62]);
+  }
+  for (const e of [-.17, .05]) { part(e, 1.64, -.262, e + .12, 1.71, -.25, [1, 1, 1]); part(e + (e < 0 ? .06 : 0), 1.64, -.266, e + (e < 0 ? .12 : .06), 1.71, -.26, L.eye); }
+}
+function drawSingularity(V) { // schwebendes Schwarzes Loch mit Akkretionsscheibe im finalen Escape-Room
+  const t = (performance.now() - time0) / 1000, solved = riddlesIn(game.world).filter(riddleDone).length, k = 1 - solved * .17;
+  const cx = 0, cy = 2.05 + Math.sin(t * 1.3) * .12, cz = 1, R = .62 * k, s = .11 * k;
+  for (let dx = -R; dx <= R + 1e-6; dx += 2 * s) for (let dy = -R; dy <= R + 1e-6; dy += 2 * s) for (let dz = -R; dz <= R + 1e-6; dz += 2 * s) {
+    const r = Math.hypot(dx, dy, dz); if (r > R || r < R - 3 * s) continue;
+    box(V, cx + dx - s, cy + dy - s, cz + dz - s, cx + dx + s, cy + dy + s, cz + dz + s, [19, 19, 19], [.06, .03, .1]);
+  }
+  const N = 40, tilt = .35;
+  for (let i = 0; i < N; i++) for (const rr of [1.05, 1.3, 1.55]) {
+    const ph = i / N * 2 * Math.PI + t * (2.2 / rr), x = Math.cos(ph) * rr * k, z0 = Math.sin(ph) * rr * k, y = -z0 * Math.sin(tilt), z = z0 * Math.cos(tilt), q = .05 * k + .02 * Math.sin(ph * 3 + t * 5);
+    const hot = 1.55 - rr * .5, tint = [1.4 * hot, (.75 + .3 * Math.sin(ph + t)) * hot, .25 * hot];
+    box(V, cx + x - q, cy + y - q, cz + z - q, cx + x + q, cy + y + q, cz + z + q, [12, 12, 12], tint);
+  }
+  for (let i = 0; i < 16; i++) { // Lichtfunken, die hineinstürzen
+    const ph = i * 2.4 + t * .9, f = ((t * .5 + i / 16) % 1), r = (2.6 - 2.0 * f) * k, x = Math.cos(ph) * r, z = Math.sin(ph) * r, y = Math.sin(ph * 2) * .6 * (1 - f), q = .035;
+    box(V, cx + x - q, cy + y - q, cz + z - q, cx + x + q, cy + y + q, cz + z + q, [12, 12, 12], [.8, .7, 1.4]);
+  }
+}
+function drawDynamic() {
+  const V = [];
+  if (FIN.on) FIN.draw(V); else figure(V, { x: player.x, y: player.y, z: player.z, face: player.face, walk: player.walk });
+  if (isFinal(game.world || 1) && !FIN.on && !finalSolved()) drawSingularity(V);
   // schwebende Markierung über der nächsten Station
   // Wurmloch-Flächen (nicht fest, animiert)
   const tq = (performance.now() - time0) / 1000;
   const plane = (z, open, gal) => { for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { const x0 = -2.5 + i, y0 = j, r = Math.hypot(i - 2, j - 2.8), ph = open ? Math.sin(r * 1.6 - tq * 4 + Math.atan2(j - 2.8, i - 2) * 2) : Math.sin(tq * 1.5 + i + j) * .3;
     const k = open ? .9 + .45 * ph : .55 + .15 * ph, tint = !open ? [k * 1.1, k * .35, k * .4] : gal ? [k * (.75 + .4 * Math.sin(tq * 2 + i)), k * .95, k * (1.1 - .3 * Math.sin(tq * 2 + j))] : [k * .9, k * .55, k * 1.25]; const P = []; box(P, x0, y0, z - .05, x0 + 1, y0 + 1, z + .05, open ? [30, 30, 30] : [34, 34, 34], tint); V.push(...P); } };
-  const wN = game.world || 1; plane(PORTAL_Z, portalOpen(wN), portalKind(wN) !== "world"); if (wN > 1) plane(BACK_Z, true, WORLDS[wN - 2].gal !== WORLDS[wN - 1].gal);
-  if (nearby) { const tt = (performance.now() - time0) / 1000, y = ({ task: 2.25, ibe: 3.4, riddle: 1.3, board: 3.1, door: 2.4, portal: 7.9, back: 7.9 })[nearby.kind] + Math.sin(tt * 3) * .08, s = .14; const P = []; box(P, nearby.x - s, y, nearby.z - s, nearby.x + s, y + s * 2, nearby.z + s, [23, 23, 23], [1.4, 1.3, .6]); V.push(...P); }
+  const wN = game.world || 1; if (!FIN.on) plane(PORTAL_Z, portalOpen(wN), portalKind(wN) !== "world"); if (wN > 1) plane(BACK_Z, true, WORLDS[wN - 2].gal !== WORLDS[wN - 1].gal);
+  if (nearby && !FIN.on) { const tt = (performance.now() - time0) / 1000, y = ({ task: 2.25, ibe: 3.4, riddle: 1.3, board: 3.1, door: 2.4, portal: 7.9, back: 7.9 })[nearby.kind] + Math.sin(tt * 3) * .08, s = .14; const P = []; box(P, nearby.x - s, y, nearby.z - s, nearby.x + s, y + s * 2, nearby.z + s, [23, 23, 23], [1.4, 1.3, .6]); V.push(...P); }
   gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW); draw(dynBuf, V.length / 8);
 }
 // ---------- Minimap ----------
@@ -5442,7 +5507,7 @@ function drawMinimap() {
   g.strokeStyle = "#000"; g.lineWidth = 1; if (!IBE_LAB) g.strokeRect(X(ROOM.x0 - .5), Z(ROOM.z0 - .5), X(ROOM.x1 + .5) - X(ROOM.x0 - .5), Z(ROOM.z1 + .5) - Z(ROOM.z0 - .5));
   const portalMark = (z, open, label, gold) => { g.fillStyle = !open ? "#6b2340" : gold ? "#ffd84d" : "#d27bff"; g.fillRect(X(-3.5), Z(z) - sx, X(3.5) - X(-3.5), sx * 2); g.strokeRect(X(-3.5), Z(z) - sx, X(3.5) - X(-3.5), sx * 2); if (bigMap) { g.fillStyle = "#f2dcff"; g.fillText(label, X(0), Z(z) + (z < 0 ? 26 : -12)); } };
   const pk = portalKind(CW.n);
-  portalMark(PORTAL_Z, portalOpen(CW.n), pk === "end" ? "Ausgangs-Portal" : pk === "galaxy" ? "Galaxie-Wurmloch → " + WORLDS[CW.n].G.key : "Wurmloch → " + worldLabel(CW.n + 1), pk !== "world");
+  portalMark(PORTAL_Z, portalOpen(CW.n), isFinal(CW.n) ? "Hall of Fame" : pk === "end" ? "Ausgangs-Portal" : pk === "galaxy" ? "Galaxie-Wurmloch → " + WORLDS[CW.n].G.key : "Wurmloch → " + worldLabel(CW.n + 1), pk !== "world");
   if (CW.n > 1) portalMark(BACK_Z, true, "Rückweg → " + worldLabel(CW.n - 1), WORLDS[CW.n - 2].gal !== CW.gal);
   if (bigMap && !IBE_LAB) { g.fillStyle = "#ffd84d"; g.fillText("Escape-Room", X(0), Z(ROOM.z0) - 6); }
   for (const s of stations) {
@@ -5523,11 +5588,12 @@ const blocked = (x, y, z) => [-.3, .3].some(a => [-.3, .3].some(b => [.01, 1, 1.
 const reach = s => ({ task: 2.3, ibe: 3.3, riddle: 1.9, board: 2.2, door: 2.8, portal: 3.6, back: 3.6 })[s.kind];
 function stationName(s) {
   if (s.kind === "ibe") return "IBE: " + s.ref.title; if (s.kind === "task") return s.ref.id + ": " + s.ref.title;
-  if (s.kind === "riddle") return `Tresor ${s.ref.slot}: ${s.ref.title}`; if (s.kind === "board") return "Code-Tafel";
-  if (s.kind === "door") return "Escape-Room-Tür"; if (s.kind === "portal") { const k = portalKind(game.world); return k === "end" ? "Ausgangs-Portal" : k === "galaxy" ? "Galaxie-Wurmloch nach " + WORLDS[game.world].G.key : "Wurmloch nach " + worldLabel(game.world + 1); }
+  if (s.kind === "riddle") return `${isFinal(game.world) ? "Truhe" : "Tresor"} ${s.ref.slot}: ${s.ref.title}`; if (s.kind === "board") return isFinal(game.world) ? "Zustand der Singularität" : "Code-Tafel";
+  if (s.kind === "door") return "Escape-Room-Tür"; if (s.kind === "portal") { const k = portalKind(game.world); return isFinal(game.world) ? "Tor zur Hall of Fame" : k === "end" ? "Ausgangs-Portal" : k === "galaxy" ? "Galaxie-Wurmloch nach " + WORLDS[game.world].G.key : "Wurmloch nach " + worldLabel(game.world + 1); }
   return "Rück-Wurmloch nach " + worldLabel(game.world - 1);
 }
 function update(dt) {
+  if (FIN.on) { $("interactBtn").classList.add("hidden"); FIN.update(dt); return; }
   if (!started || modalOpen()) { $("interactBtn").classList.add("hidden"); return; }
   const has = (...k) => k.some(c => keys.has(c)) ? 1 : 0;
   const held = c => keys.has(c) || performance.now() - (keyStamp[c] || -1e9) < 140 ? 1 : 0; // Drehen: auch bei sofortigem keyup durch Tasten-Wiederholung fortgesetzt
@@ -5549,7 +5615,7 @@ function update(dt) {
   const b = biomeAt(player.x, player.z), bn = `${worldLabel(game.world)} · ${b === "C" ? (IBE_LAB ? "Zentrum" : curWorld().short) : BIOME_NAME[b]}`; if ($("biome")._t !== bn) { $("biome").textContent = bn; $("biome")._t = bn; }
   // durch ein offenes Wurmloch laufen
   if (Math.abs(player.x) < 2.4 && player.y < 5) {
-    if (portalOpen(game.world) && Math.abs(player.z - PORTAL_Z) < .45) { keys.clear(); if (game.world < WORLDS.length) { player.z = PORTAL_Z + 1.2; travel(game.world + 1, "front"); } else { player.z = PORTAL_Z + 1.5; openCertificate(); } return; }
+    if (portalOpen(game.world) && Math.abs(player.z - PORTAL_Z) < .45) { keys.clear(); if (game.world < WORLDS.length) { player.z = PORTAL_Z + 1.2; travel(game.world + 1, "front"); } else { player.z = PORTAL_Z + 1.5; isFinal(game.world) ? startFinale() : openCertificate(); } return; }
     if (game.world > 1 && Math.abs(player.z - BACK_Z) < .45) { keys.clear(); player.z = BACK_Z - 1.2; travel(game.world - 1, "back"); return; }
   }
   let best = null, bd = 1e9; const inside = b === "R";
@@ -5615,7 +5681,7 @@ function openHelp() {
   <li><b style="color:${TOPICS[AR.E].col}">Osten:</b> ${tl(AR.E)} Aufgaben zu ${TOPICS[AR.E].name}</li>
   <li><b style="color:${TOPICS[AR.N].col}">Norden:</b> ${tl(AR.N)} Aufgaben zu ${TOPICS[AR.N].name}</li>
   <li><b>IBEs:</b> ${ibesIn(w).map(i => i.short).join(", ") || "–"}</li></ul>
-  <p><b>So kommst du weiter:</b> Sammle in dieser Welt mindestens <b>${escapeNeed(w)} Punkte</b>. Dann öffnet sich die Tür des <b>Escape-Rooms</b> in der Mitte. Darin stehen vier Tresore mit Rätseln. Jeder geöffnete Tresor verrät eine Ziffer. Mit dem vierstelligen Code öffnest du das Wurmloch im Norden. Ein geöffnetes Wurmloch bleibt offen, und das Rück-Wurmloch im Süden ist immer offen.</p>
+  <p><b>So kommst du weiter:</b> Sammle in dieser Welt mindestens <b>${escapeNeed(w)} Punkte</b>. Dann öffnet sich die Tür des <b>Escape-Rooms</b> in der Mitte. ${isFinal(w) ? "Darin schwebt die <b>Singularität</b>, umgeben von vier Truhen mit je einer Aufgabe aus Q1, Q2, Q3 und Q4. Sind alle vier gelöst, öffnet sich im Norden das Tor zur <b>Hall of Fame</b>." : "Darin stehen vier Tresore mit Rätseln. Jeder geöffnete Tresor verrät eine Ziffer. Mit dem vierstelligen Code öffnest du das Wurmloch im Norden."} Ein geöffnetes Wurmloch bleibt offen, und das Rück-Wurmloch im Süden ist immer offen.</p>
   <p>Jede Aufgabe ist ein <b>Block auf einem Holzsockel</b>. Die Farbe verrät den Typ: <b style="color:#f2c230">gelb Σ = Rechnen</b>, <b style="color:#38c8e8">türkis ? = Auswahl</b>, <b style="color:#c06cf0">violett ≡ = Argumentationskette</b>. Gelöste Blöcke werden <b style="color:#3fbf62">grün</b>. Die leuchtenden Labor-Säulen sind die <b>interaktiven Bildschirmexperimente (IBEs)</b>.</p>
   <p>Lauf zu einem Block. Wenn du davor stehst, erscheint unten eine Schaltfläche. Öffnen mit <span class="kbd">E</span>, mit der Schaltfläche oder durch Antippen des Blocks.</p>
   <p>Punkte: volle Punkte beim ersten Versuch, weniger bei weiteren Versuchen. Nach zwei Fehlversuchen kannst du dir die Lösung anzeigen lassen (dann ohne Punkte). Dein Spielstand wird im Browser gemerkt. Mit <b>Speichern</b> erhältst du eine Datei für deine Lehrkraft.</p>
@@ -5637,5 +5703,100 @@ function addPeer(ev) {
 // Init
 if (initGL()) { resizeCanvas(); enterWorld(1); requestAnimationFrame(loop); }
 else { $("startMsg").className = "feedback err"; $("startMsg").textContent = "Dieser Browser unterstützt kein WebGL."; }
+
+// ==================== FINALE: HALL OF FAME ====================
+// Nach dem Bändigen der Singularität (Q4, Welt 2) betritt die Spielfigur die Hall of Fame,
+// steigt auf das Plateau und setzt sich zwischen Einstein und Newton. Alle drei schauen in die Kamera.
+const HOF = { einstein: 74500, newton: 68000 }; // Werte für LK-Profi (2,5×), werden mit dem Schwierigkeitsgrad skaliert
+const hofXP = k => Math.round(HOF[k] * game.mult / 2.5 / 100) * 100;
+const hofLvl = xp => Math.floor(xp / 250) + 1;
+const FIN = {
+  on: false, t: 0, cam: [0, 4, 10], yaw: 0, sky: [.05, .03, .1], pl: null, tagEl: null, endEl: null, fade: null, savedPitch: 0,
+  update(dt) {
+    this.t += dt; const t = this.t, p = this.pl;
+    const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x), lerp = (a, b, k) => a + (b - a) * k;
+    const yAt = z => z > -8.3 ? 0 : z > -8.7 ? lerp(0, 1, (-8.3 - z) / .4) : z > -9.3 ? 1 : z > -9.7 ? lerp(1, 2, (-9.3 - z) / .4) : 2;
+    // 1) Hineingehen und das Plateau hinaufsteigen
+    const T1 = 1.2, T2 = 7.4;
+    if (t < T2) { const k = clamp((t - T1) / (T2 - T1), 0, 1), z = lerp(5, -12.1, k); p.z = z; p.y = yAt(z); p.face = 0; p.walk = t > T1 ? t * 9 : 0; p.sit = false; }
+    // 2) Umdrehen
+    else if (t < 8.4) { p.walk = 0; p.face = lerp(0, Math.PI, ease((t - T2) / 1)); }
+    // 3) Hinsetzen
+    else if (t < 9.4) { const k = ease((t - 8.4) / 1); p.face = Math.PI; p.z = lerp(-12.1, -13.2, k); p.y = lerp(2, 2.5, k); p.sit = k > .45; }
+    else { p.face = Math.PI; p.z = -13.2; p.y = 2.5; p.sit = true; }
+    // Kamera: folgt zuerst von hinten, fährt dann vor das Plateau
+    const kc = ease((t - 8.8) / 3);
+    const follow = [0, 4.4 + Math.max(0, -p.z) * .05, Math.max(p.z + 8.5, 1.5)];
+    const front = [0, 3.85, -6.6];
+    this.cam = [lerp(follow[0], front[0], kc), lerp(follow[1], front[1], kc), lerp(follow[2], front[2], kc)];
+    this.yaw = 0; pitch = lerp(-.18, -.03, kc);
+    this.fade.style.opacity = String(clamp(1 - t / 1.2, 0, 1));
+    if (t > 12.3 && this.endEl.classList.contains("hidden")) this.showEnd();
+  },
+  draw(V) {
+    figure(V, { x: -3, y: 2.5, z: -13.2, face: Math.PI, sit: true, look: "einstein" });
+    figure(V, { x: 3, y: 2.5, z: -13.2, face: Math.PI, sit: true, look: "newton" });
+    figure(V, this.pl);
+    box(V, 3.85, 3, -13.15, 4.15, 3.28, -12.85, [12, 12, 12], [.9, .12, .1]); box(V, 3.98, 3.28, -13.02, 4.02, 3.38, -12.98, [12, 12, 12], [.2, .6, .2]); // Newtons Apfel
+  },
+  tags() {
+    const show = this.t > 10.2, el = this.tagEl; el.style.display = show ? "block" : "none"; if (!show) return;
+    [[-3, "e"], [0, "p"], [3, "n"]].forEach(([x, k]) => { const q = project(x, 2.05, -12.2), d = el.querySelector(".hof-" + k); if (!q) { d.style.display = "none"; return; } d.style.display = "block"; d.style.left = q.x + "px"; d.style.top = q.y + "px"; });
+  },
+  showEnd() {
+    const xp = game.xp, e = hofXP("einstein"), n = hofXP("newton");
+    const extra = xp > e ? "Du hast sogar <b>Einstein</b> übertroffen!" : xp > n ? "Du hast <b>Newton</b> übertroffen. Einstein liegt noch vor dir." : "Einstein und Newton liegen noch vor dir. Sammle weiter Punkte, um sie zu überholen.";
+    this.endEl.innerHTML = `<h2 class="px">🏆 Hall of Fame</h2><p>Die Singularität ist gebändigt, die Physik ist wieder in Ordnung. <b>${esc(game.name)}</b> hat das Wissen aus allen vier Semestern gezeigt und sitzt jetzt zwischen Einstein und Newton. ${extra}</p><p class="px" style="font-size:22px;color:#ffd84d">Das Spiel ist zu Ende.</p>
+      <div class="row"><button class="primary" id="finCert">Urkunde anzeigen</button><button id="finSave">Spielstand speichern</button><button id="finBack">Zurück ins Universum</button></div>`;
+    this.endEl.classList.remove("hidden");
+    $("finCert").onclick = () => openCertificate(); $("finSave").onclick = () => saveProgress(); $("finBack").onclick = () => this.stop();
+  },
+  stop() {
+    this.on = false; pitch = this.savedPitch; this.tagEl.remove(); this.endEl.remove(); this.fade.remove();
+    ["hud", "biome", "minimap", "cross"].forEach(i => $(i).classList.remove("hidden")); if (matchMedia("(pointer:coarse)").matches) $("touchPad").classList.remove("hidden");
+    enterWorld(WORLDS.length, "back"); closeModal();
+  }
+};
+function buildHall() {
+  world.clear();
+  for (let x = -12; x <= 12; x++) for (let z = -20; z <= 10; z++) put(x, -1, z, (x + z) % 2 ? TEX.marble : TEX.white);
+  for (let z = -9; z <= 10; z++) for (let x = -1; x <= 1; x++) put(x, -1, z, TEX.brick); // roter Teppich
+  for (let x = -12; x <= 12; x++) for (let y = 0; y < 9; y++) { put(x, y, -20, y % 4 === 3 ? TEX.gold : TEX.obsidian); }
+  for (const x of [-12, 12]) for (let z = -20; z <= 10; z++) for (let y = 0; y < 9; y++) put(x, y, z, z % 5 === 0 ? TEX.gold : TEX.obsidian);
+  for (const x of [-9, 9]) for (const z of [-17, -11, -5, 1, 7]) { for (let y = 0; y < 7; y++) put(x, y, z, TEX.marble); put(x, 7, z, TEX.lamp); }
+  for (let x = -7; x <= 7; x++) for (let z = -17; z <= -10; z++) for (let y = 0; y <= 1; y++) put(x, y, z, y === 1 && (x === -7 || x === 7 || z === -10) ? TEX.gold : TEX.marble); // Plateau
+  for (let x = -7; x <= 7; x++) put(x, 0, -9, Math.abs(x) <= 1 ? TEX.brick : TEX.marble); // Stufe
+  for (let x = -1; x <= 1; x++) for (let z = -12; z <= -10; z++) put(x, 1, z, TEX.brick, TEX.gold, TEX.marble);
+  const throne = x => { // Holzthron mit rotem Polster und goldener Krone
+    put(x, 2, -13, TEX.brick, TEX.planks, TEX.planks); put(x - 1, 2, -13, TEX.log); put(x + 1, 2, -13, TEX.log);
+    for (let dx = -1; dx <= 1; dx++) for (let y = 2; y <= 5; y++) put(x + dx, y, -14, dx ? TEX.log : TEX.planks);
+    put(x - 1, 6, -14, TEX.gold); put(x, 6, -14, TEX.gold); put(x + 1, 6, -14, TEX.gold); put(x, 7, -14, TEX.gold);
+  };
+  throne(-3); throne(0); throne(3);
+  for (let x = -6; x <= 6; x += 12) for (let y = 2; y <= 3; y++) put(x, y, -11, y === 3 ? TEX.lamp : TEX.gold);
+  needBuild = true;
+}
+function startFinale() {
+  if (FIN.on) return;
+  closeModal(); keys.clear(); $("toast").style.opacity = 0;
+  FIN.on = true; FIN.t = 0; FIN.savedPitch = pitch;
+  FIN.pl = { x: 0, y: 0, z: 5, face: 0, walk: 0, sit: false, look: "player" };
+  ["hud", "biome", "touchPad", "minimap", "cross", "interactBtn"].forEach(i => $(i).classList.add("hidden"));
+  stations.length = 0; makeTags(); buildHall();
+  const e = hofXP("einstein"), n = hofXP("newton");
+  FIN.tagEl = document.createElement("div"); FIN.tagEl.id = "hofTags";
+  FIN.tagEl.innerHTML = `<div class="hof-plate hof-e px"><b>Albert Einstein</b><span>Level ${hofLvl(e)} · ${de(e, 0)} XP</span></div><div class="hof-plate hof-p px gold"><b>${esc(game.name)}</b><span>Level ${game.level} · ${de(game.xp, 0)} XP</span></div><div class="hof-plate hof-n px"><b>Isaac Newton</b><span>Level ${hofLvl(n)} · ${de(n, 0)} XP</span></div>`;
+  document.body.appendChild(FIN.tagEl);
+  FIN.endEl = document.createElement("div"); FIN.endEl.id = "hofEnd"; FIN.endEl.className = "hidden"; document.body.appendChild(FIN.endEl);
+  FIN.fade = document.createElement("div"); FIN.fade.id = "hofFade"; document.body.appendChild(FIN.fade);
+  autosave();
+}
+function openFinalIntro() {
+  if (modalOpen()) return;
+  openModal(`<span class="chip">${curWorld().name}</span><h2 class="px">⚠ Eine Singularität!</h2>
+  <p>Im Orbital-Kern ist eine <b>Singularität</b> entstanden, ein winziges Schwarzes Loch. Sie verschluckt Licht und Materie und bringt die Physik im ganzen Universum durcheinander: Feldlinien verknoten sich, Schwingungen geraten aus dem Takt, Photonen verirren sich, Elektronen springen auf falsche Niveaus.</p>
+  <p>Die Singularität schwebt im <b>Escape-Room</b> in der Mitte dieser Welt. Um sie herum stehen <b>vier Truhen</b>, je eine mit einer Aufgabe aus <b>Q1, Q2, Q3 und Q4</b>. Zeig noch einmal dein Wissen aus allen vier Semestern: Jede gelöste Truhe schwächt die Singularität. Sind alle vier offen, ist sie gebändigt, und im Norden öffnet sich das letzte Tor zur <b>Hall of Fame</b>.</p>
+  <div class="row"><button class="primary" onclick="closeModal()">Los geht's</button></div>`);
+}
 
 </script></body></html>
