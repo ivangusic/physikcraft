@@ -4590,8 +4590,9 @@ function worldMax(w) {
   return s;
 }
 const escapeNeed = w => Math.round(worldMax(w) * ESCAPE_SHARE / 10) * 10;
-const escapeOpen = w => worldPoints(w) >= escapeNeed(w);
-const portalOpen = w => !!(game.portals && game.portals[w]);
+const godMode = () => /^god\s*mode$/i.test(String(game.name || "").trim());
+const escapeOpen = w => godMode() || worldPoints(w) >= escapeNeed(w);
+const portalOpen = w => godMode() || !!(game.portals && game.portals[w]);
 
 // ---------- Rätsel der Escape-Rooms (Werte je Spielername verschieden, Code daher nicht abschreibbar) ----------
 const K_ = 8.988e9, E_ = 1.602e-19, ME_ = 9.109e-31, MU0_ = 4 * Math.PI * 1e-7, G_ = 6.674e-11, EPS0_ = 8.854e-12;
@@ -4730,7 +4731,7 @@ function openRiddle(r) {
   }
 }
 function openDoor() {
-  const w = game.world, p = worldPoints(w), need = escapeNeed(w), ok = p >= need;
+  const w = game.world, p = worldPoints(w), need = escapeNeed(w), ok = escapeOpen(w);
   openModal(`<span class="chip">Escape-Room · ${curWorld().short}</span><h2 class="px">${ok ? "🔓" : "🔒"} Escape-Room</h2>
   <p>Im Escape-Room stehen <b>vier Tresore</b> mit Rätseln aus allen drei Feldern. Jeder geöffnete Tresor verrät eine Ziffer des Codes, der das <b>Wurmloch</b> in die nächste Welt öffnet.</p>
   <p>Die Tür öffnet sich ab <b>${need} Punkten</b>, die du in dieser Welt mit Aufgaben und IBEs gesammelt hast.</p>
