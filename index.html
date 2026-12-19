@@ -216,6 +216,8 @@ input,textarea,.modal-card{-webkit-user-select:text;user-select:text}
 
 <script>
 "use strict";
+const IBE_LAB = /*IBE_LAB*/false; // true nur in der IBE-Übersicht für die Lehrkraft
+const SAVE_KEY = IBE_LAB ? "physikcraft_ibe_labor_v1" : "physikcraft_q1_v3";
 // ==================== HILFSFUNKTIONEN ====================
 const $ = id => document.getElementById(id);
 const de = (x, d) => (typeof x !== "number" || !isFinite(x)) ? "–" :
@@ -269,6 +271,7 @@ function syncHUD() {
     const w = game.world || 1, cnt = topic => TASKS.filter(t => t.topic === topic && t.world === w), ib = ibesIn(w), AR = WORLDS[w - 1].G.areas;
     const p = [AR.W, AR.E, AR.N].map(k => { const l = cnt(k); return `<span style="color:${TOPICS[k].col}">${TOPICS[k].short} <b>${l.filter(t => taskDone(t.id)).length}/${l.length}</b></span>`; }).join("");
     const pts = worldPoints(w), need = escapeNeed(w);
+    if (IBE_LAB) $("hudProg").innerHTML = `<span class="wbadge">${WORLDS[w - 1].name}</span><span>IBE <b>${ib.filter(ibeDone).length}/${ib.length}</b></span>`; else
     $("hudProg").innerHTML = `<span class="wbadge">${WORLDS[w - 1].G.key} · Welt ${WORLDS[w - 1].i}/${WORLDS[w - 1].G.count}</span>` + p + `<span>IBE <b>${ib.filter(ibeDone).length}/${ib.length}</b></span>` +
       `<span title="Punkte in dieser Welt / nötig für den Escape-Room">${pts >= need ? "🔓" : "🔒"} <b>${pts}/${need}</b></span>`;
   }
@@ -283,7 +286,7 @@ function exportData() {
     aufgaben: game.tasks, ibe: game.ibe, position: game.pos, yaw: game.yaw, gespeichert_am: new Date().toISOString()
   };
 }
-function autosave() { if (!game.name) return; try { localStorage.setItem("physikcraft_q1_v3", JSON.stringify(exportData())); } catch (e) { } }
+function autosave() { if (!game.name) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(exportData())); } catch (e) { } }
 const isTouchDevice = () => matchMedia("(pointer:coarse)").matches || /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function saveFileName() { const clean = (game.name || "Spieler").trim().replace(/[^a-zA-Z0-9_äöüÄÖÜß-]/g, "_") || "Spieler"; return `PhysikCraft_${clean}.json`; }
 function downloadSave(json) {
@@ -323,7 +326,7 @@ function applyData(d) {
   game.tasks = d.aufgaben && typeof d.aufgaben === "object" ? d.aufgaben : {};
   game.ibe = d.ibe && typeof d.ibe === "object" ? d.ibe : {};
   game.pos = d.position || null; game.yaw = d.yaw || 0;
-  game.world = clamp(+d.welt || 1, 1, 14); game.portals = d.wurmloecher || {}; game.riddles = d.tresore || {}; game.riddleTries = d.tresor_versuche || {}; game.startWorld = d.startwelt || 1;
+  game.world = clamp(+d.welt || 1, 1, WORLDS.length); game.portals = d.wurmloecher || {}; game.riddles = d.tresore || {}; game.riddleTries = d.tresor_versuche || {}; game.startWorld = d.startwelt || 1;
 }
 function loadProgress(ev) {
   const file = ev.target.files && ev.target.files[0]; if (!file) return;
@@ -4682,8 +4685,17 @@ for (const w in WORLD_TASKS) for (const id of WORLD_TASKS[w].split(" ")) { const
 for (const w in WORLD_IBES) for (const id of WORLD_IBES[w]) { const i = IBES.find(x => x.id === id); if (i) i.world = +w; }
 const worldOfItem = it => it.world || (GALAXIES[(TOPIC_GAL[it.topic] || 1) - 1].first + (it.w || 1) - 1);
 TASKS.forEach(t => { t.world = worldOfItem(t); }); IBES.forEach(i => { i.world = worldOfItem(i); });
+if (IBE_LAB) { // IBE-Übersicht: eine Welt je Semester, nur IBEs, alles offen
+  const SKY = [[.62, .77, 1], [.70, .86, .92], [.60, .85, .98], [.30, .22, .45]], STY = ["grass", "moss", "sand", "marble"];
+  IBES.forEach(i => { i.world0 = i.world; i.world = TOPIC_GAL[i.topic] || 1; });
+  IBES.sort((a, b) => a.world0 - b.world0);
+  TASKS.length = 0;
+  WORLDS.length = 0;
+  GALAXIES.forEach((G, k) => { G.first = k + 1; G.count = 1; G.name = "IBE " + G.key;
+    WORLDS.push({ gal: G.g, i: 1, short: "IBE " + G.key, f: 1, sky: SKY[k], style: STY[k], level: IBES.filter(i => i.world === k + 1).length + " IBEs", n: k + 1, G, name: "IBE " + G.key, last: true }); });
+}
 const galOf = w => WORLDS[w - 1].G;
-const worldLabel = w => `${WORLDS[w - 1].G.key} · Welt ${WORLDS[w - 1].i}`;
+const worldLabel = w => IBE_LAB ? WORLDS[w - 1].name : `${WORLDS[w - 1].G.key} · Welt ${WORLDS[w - 1].i}`;
 const wf = item => WORLDS[(item && item.world || 1) - 1].f;
 const curWorld = () => WORLDS[(game.world || 1) - 1];
 const tasksIn = w => TASKS.filter(t => t.world === w), ibesIn = w => IBES.filter(i => i.world === w);
@@ -4701,8 +4713,8 @@ function worldMax(w) {
 }
 const escapeNeed = w => Math.round(worldMax(w) * ESCAPE_SHARE / 10) * 10;
 const godMode = () => /^god\s*mode$/i.test(String(game.name || "").trim());
-const escapeOpen = w => godMode() || worldPoints(w) >= escapeNeed(w);
-const portalOpen = w => godMode() || !!(game.portals && game.portals[w]);
+const escapeOpen = w => IBE_LAB || godMode() || worldPoints(w) >= escapeNeed(w);
+const portalOpen = w => IBE_LAB || godMode() || !!(game.portals && game.portals[w]);
 
 // ---------- Rätsel der Escape-Rooms (Werte je Spielername verschieden, Code daher nicht abschreibbar) ----------
 const K_ = 8.988e9, E_ = 1.602e-19, ME_ = 9.109e-31, MU0_ = 4 * Math.PI * 1e-7, G_ = 6.674e-11, EPS0_ = 8.854e-12;
@@ -4806,7 +4818,7 @@ const RIDDLES = [
 const riddleDigit = r => 1 + Math.floor((hashRand("digit:" + r.id) + 1) / 2 * 8.9999);
 function riddleData(r) { if (!r._c || r._c.name !== game.name) { const d = riddleDigit(r), u = (hashRand("u:" + r.id) + 1) / 2 * .9999; r._c = { name: game.name, d, ...r.gen(d, u) }; } return r._c; }
 const riddleDone = r => !!(game.riddles && game.riddles[r.id]);
-const riddlesIn = w => RIDDLES.filter(r => r.world === w);
+const riddlesIn = w => IBE_LAB ? [] : RIDDLES.filter(r => r.world === w);
 const codeOf = w => riddlesIn(w).map(r => riddleData(r).d).join("");
 const codeShown = w => riddlesIn(w).map(r => riddleDone(r) ? riddleData(r).d : "_").join(" ");
 
@@ -5148,7 +5160,7 @@ const world = new Map(), key = (x, y, z) => x + "," + y + "," + z;
 const put = (x, y, z, top, side = top, bot = side) => world.set(key(x, y, z), [top, side, bot]);
 // Escape-Room (Gebäude in der Mitte), Wurmlöcher (Norden vorwärts, Süden zurück)
 const ROOM = { x0: -4, x1: 4, z0: -3, z1: 5 }, PORTAL_Z = -30, BACK_Z = 21;
-const inRoom = (x, z) => x > ROOM.x0 - .5 && x < ROOM.x1 + .5 && z > ROOM.z0 - .5 && z < ROOM.z1 + .5;
+const inRoom = (x, z) => !IBE_LAB && x > ROOM.x0 - .5 && x < ROOM.x1 + .5 && z > ROOM.z0 - .5 && z < ROOM.z1 + .5;
 const regionAt = (x, z) => inRoom(x, z) ? "R" : z < -14 ? "N" : x < -7 ? "W" : x > 7 ? "E" : "C";
 const areaTopic = r => galOf(game.world || 1).areas[r];
 const biomeAt = (x, z) => regionAt(x, z);
@@ -5163,7 +5175,9 @@ function layoutStations() {
   place(byTopic(A.E), [16, 21, 26, 31, 36], [-9, -3, 3, 9]);
   const nl = byTopic(A.N); place(nl.slice(0, 16), [-14, -10, -6, -2, 2, 6, 10, 14], [-22, -26]); place(nl.slice(16), [-14, -10, -6, 6, 10, 14], [-30]);
   const ibeSlots = { W: [[-10, -3], [-10, -10], [-10, 5]], E: [[10, -3], [10, -10], [10, 5]], N: [[0, -17], [-9, -17], [9, -17]] }, used = { W: 0, E: 0, N: 0 };
-  for (const ibe of ibesIn(w)) { const r = ["W", "E", "N"].find(k => A[k] === ibe.topic) || "N"; const [x, z] = ibeSlots[r][used[r]++ % 3]; stations.push({ kind: "ibe", ref: ibe, x, z }); }
+  if (IBE_LAB) { ibeSlots.W = [[-12, -3], [-12, 6], [-24, -3], [-24, 6], [-12, -11], [-24, -11]]; ibeSlots.E = ibeSlots.W.map(([x, z]) => [-x, z]); ibeSlots.N = [[0, -20], [-10, -20], [10, -20], [-20, -20], [20, -20], [0, -26]]; }
+  for (const ibe of ibesIn(w)) { const r = ["W", "E", "N"].find(k => A[k] === ibe.topic) || "N"; const sl = ibeSlots[r]; const [x, z] = sl[used[r]++ % sl.length]; stations.push({ kind: "ibe", ref: ibe, x, z }); }
+  if (IBE_LAB) { stations.push({ kind: "portal", x: 0, z: PORTAL_Z + 1 }); if (w > 1) stations.push({ kind: "back", x: 0, z: BACK_Z - 1 }); return; }
   const rp = [[-2, -1], [2, -1], [-2, 2], [2, 2]];
   riddlesIn(w).forEach((r, i) => stations.push({ kind: "riddle", ref: r, x: rp[i][0], z: rp[i][1] }));
   stations.push({ kind: "board", x: 0, z: ROOM.z0 });
@@ -5203,7 +5217,7 @@ function buildTerrain() {
   };
   for (const [x, z] of [[-8, 20], [6, -8], [-5, -9], [-20, 19], [-36, 18], [22, 19], [40, 18], [-44, -18], [44, -20], [-46, 0], [46, 6], [8, 21], [-8, 10], [8, 10]]) deco(x, z);
   buildLandmarks(W.gal, W.i);
-  buildRoom(); buildPortal(PORTAL_Z, portalKind(W.n)); if (W.n > 1) buildPortal(BACK_Z, WORLDS[W.n - 2].gal !== W.gal ? "galaxyBack" : "back");
+  if (!IBE_LAB) buildRoom(); buildPortal(PORTAL_Z, portalKind(W.n)); if (W.n > 1) buildPortal(BACK_Z, WORLDS[W.n - 2].gal !== W.gal ? "galaxyBack" : "back");
 }
 function sphere(cx, cy, cz, R, texFn) { for (let dx = -R - 1; dx <= R + 1; dx++) for (let dy = -R - 1; dy <= R + 1; dy++) for (let dz = -R - 1; dz <= R + 1; dz++) { const r = Math.hypot(dx, dy, dz); if (r <= R + .3 && r > R - .8) put(cx + dx, cy + dy, cz + dz, texFn(dx, dy, dz)); } }
 function buildLandmarks(gal, wi) {
@@ -5418,13 +5432,13 @@ function drawMinimap() {
   g.font = (bigMap ? 18 : 11) + "px 'VT323',monospace"; g.textAlign = "center";
   if (bigMap) { g.fillStyle = "#ffffffcc"; g.fillText(TOPICS[AR.W].name, X(-30), Z(17)); g.fillText(TOPICS[AR.E].name, X(30), Z(17)); g.textAlign = "left"; g.fillText(TOPICS[AR.N].name, X(-48), Z(-17)); g.textAlign = "center"; g.fillText("Start", X(0), Z(17.5)); g.textAlign = "right"; g.fillText(CW.name, X(48), Z(-31.5)); g.textAlign = "center"; }
   // Escape-Room und Wurmlöcher
-  g.fillStyle = escapeOpen(game.world || 1) ? "#5c4a2a" : "#3a3a3a"; g.fillRect(X(ROOM.x0 - .5), Z(ROOM.z0 - .5), X(ROOM.x1 + .5) - X(ROOM.x0 - .5), Z(ROOM.z1 + .5) - Z(ROOM.z0 - .5));
-  g.strokeStyle = "#000"; g.lineWidth = 1; g.strokeRect(X(ROOM.x0 - .5), Z(ROOM.z0 - .5), X(ROOM.x1 + .5) - X(ROOM.x0 - .5), Z(ROOM.z1 + .5) - Z(ROOM.z0 - .5));
+  if (!IBE_LAB) g.fillStyle = escapeOpen(game.world || 1) ? "#5c4a2a" : "#3a3a3a"; if (!IBE_LAB) g.fillRect(X(ROOM.x0 - .5), Z(ROOM.z0 - .5), X(ROOM.x1 + .5) - X(ROOM.x0 - .5), Z(ROOM.z1 + .5) - Z(ROOM.z0 - .5));
+  g.strokeStyle = "#000"; g.lineWidth = 1; if (!IBE_LAB) g.strokeRect(X(ROOM.x0 - .5), Z(ROOM.z0 - .5), X(ROOM.x1 + .5) - X(ROOM.x0 - .5), Z(ROOM.z1 + .5) - Z(ROOM.z0 - .5));
   const portalMark = (z, open, label, gold) => { g.fillStyle = !open ? "#6b2340" : gold ? "#ffd84d" : "#d27bff"; g.fillRect(X(-3.5), Z(z) - sx, X(3.5) - X(-3.5), sx * 2); g.strokeRect(X(-3.5), Z(z) - sx, X(3.5) - X(-3.5), sx * 2); if (bigMap) { g.fillStyle = "#f2dcff"; g.fillText(label, X(0), Z(z) + (z < 0 ? 26 : -12)); } };
   const pk = portalKind(CW.n);
   portalMark(PORTAL_Z, portalOpen(CW.n), pk === "end" ? "Ausgangs-Portal" : pk === "galaxy" ? "Galaxie-Wurmloch → " + WORLDS[CW.n].G.key : "Wurmloch → " + worldLabel(CW.n + 1), pk !== "world");
   if (CW.n > 1) portalMark(BACK_Z, true, "Rückweg → " + worldLabel(CW.n - 1), WORLDS[CW.n - 2].gal !== CW.gal);
-  if (bigMap) { g.fillStyle = "#ffd84d"; g.fillText("Escape-Room", X(0), Z(ROOM.z0) - 6); }
+  if (bigMap && !IBE_LAB) { g.fillStyle = "#ffd84d"; g.fillText("Escape-Room", X(0), Z(ROOM.z0) - 6); }
   for (const s of stations) {
     if (s.kind !== "task" && s.kind !== "ibe") continue;
     const done = s.kind === "ibe" ? ibeDone(s.ref) : taskDone(s.ref.id);
@@ -5526,7 +5540,7 @@ function update(dt) {
   if (!blocked(player.x, ny, player.z)) player.y = ny;
   else { if (player.vy < 0) { player.y = Math.floor(ny) + 1; player.onGround = true; } player.vy = 0; }
   if (player.y < -6) respawn();
-  const b = biomeAt(player.x, player.z), bn = `${worldLabel(game.world)} · ${b === "C" ? curWorld().short : BIOME_NAME[b]}`; if ($("biome")._t !== bn) { $("biome").textContent = bn; $("biome")._t = bn; }
+  const b = biomeAt(player.x, player.z), bn = `${worldLabel(game.world)} · ${b === "C" ? (IBE_LAB ? "Zentrum" : curWorld().short) : BIOME_NAME[b]}`; if ($("biome")._t !== bn) { $("biome").textContent = bn; $("biome")._t = bn; }
   // durch ein offenes Wurmloch laufen
   if (Math.abs(player.x) < 2.4 && player.y < 5) {
     if (portalOpen(game.world) && Math.abs(player.z - PORTAL_Z) < .45) { keys.clear(); if (game.world < WORLDS.length) { player.z = PORTAL_Z + 1.2; travel(game.world + 1, "front"); } else { player.z = PORTAL_Z + 1.5; openCertificate(); } return; }
@@ -5565,7 +5579,7 @@ $("btnStart").onclick = () => {
 $("inpName").addEventListener("keydown", e => { if (e.key === "Enter") $("btnStart").click(); });
 (function offerResume() {
   try {
-    const d = JSON.parse(localStorage.getItem("physikcraft_q1_v3") || "null");
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
     if (d && d.spielername) { const b = $("btnResume"); b.classList.remove("hidden"); b.textContent = `Weiterspielen als ${d.spielername} (${worldLabel(clamp(d.welt || 1, 1, WORLDS.length))}, ${d.punkte_xp} XP)`; b.onclick = () => { applyData(d); beginGame(true); }; }
   } catch (e) { }
 })();
@@ -5582,6 +5596,10 @@ function beginGame(fromLoad) {
   if (!fromLoad) setTimeout(openHelp, 300);
 }
 function openHelp() {
+  if (IBE_LAB) return openModal(`<h2 class="px">IBE-Labor</h2><p>Alle ${IBES.length} IBEs, nach Semestern sortiert. Jede Welt gehört zu einem Semester. Alle Wurmlöcher sind offen: Norden führt weiter, Süden zurück.</p>
+  <table>${WORLDS.map(x => `<tr${x.n === game.world ? ' style="background:#2a3a1f"' : ""}><td><b>${x.name}</b></td><td>${IBES.filter(i => i.world === x.n).map(i => `<a href="#" style="color:#ffd84d" onclick="closeModal();openIBE(IBES.find(k=>k.id==='${i.id}'));return false">${i.short}</a>`).join(", ")}</td></tr>`).join("")}</table>
+  <p class="lab-note">Tipp: Ein Klick auf einen Namen öffnet das IBE direkt. Steuerung wie im Spiel: WASD bzw. Pfeiltasten, Maus zum Umsehen, E zum Öffnen, M für die Karte.</p>
+  <div class="row"><button class="primary" onclick="closeModal()">Los</button></div>`);
   const w = game.world || 1, CW = curWorld(), AR = CW.G.areas, tl = k => TASKS.filter(t => t.topic === k && t.world === w).length;
   openModal(`<h2 class="px">So funktioniert PhysikCraft</h2>
   <p>Hallo <b>${esc(game.name)}</b>! PhysikCraft besteht aus <b>vier Galaxien</b>, eine für jedes Semester. Jede Galaxie hat mehrere <b>Welten</b>, die durch <b>Wurmlöcher</b> verbunden sind. Ein <b>Galaxie-Wurmloch</b> (goldener Rahmen) führt am Ende eines Semesters in die nächste Galaxie. Jede höhere Welt hat schwierigere Aufgaben und bringt mehr Punkte.</p>
