@@ -2144,6 +2144,73 @@ function plotAxes(cv, o) {
 }
 const niceMax = v => { const e = 10 ** Math.floor(Math.log10(v)), m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; };
 
+/* Schaltzeichen nach der Übersicht im Unterricht (DIN-nah).
+   SZ.el(art, x1, y1, x2, y2, o) zeichnet die Leitung von (x1|y1) nach (x2|y2) und setzt das Bauteil
+   in die Mitte (o.at = 0…1 verschiebt es). Die Leitung endet genau an den Anschlüssen des Bauteils,
+   so entstehen keine Lücken. Arten: dc, ac, cap, R, lamp, meter, coil, led, sw. */
+const SZ = (() => {
+  const W = (d, st = "") => `<path class="w" d="${d}"${st ? ` style="${st}"` : ""}/>`;
+  const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="3.5" style="fill:var(--ink)"/>`;
+  const txt = (x, y, t, st = "") => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}"${st ? ` style="${st}"` : ""}>${t}</text>`;
+  const HALF = { dc: 5, ac: 14, cap: 5, R: 18, lamp: 13, meter: 14, coil: 24, led: 11, sw: 15 };
+  function el(kind, x1, y1, x2, y2, o = {}) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const at = o.at ?? .5, mx = x1 + dx * at, my = y1 + dy * at, h = o.h ?? HALF[kind] ?? 0;
+    const side = o.side ?? 1, nx = -uy * side, ny = ux * side; /* Seite für Beschriftungen */
+    const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    const P = (a, n) => [mx + ux * a + nx * n, my + uy * a + ny * n];
+    let s = W(`M${x1} ${y1}L${(mx - ux * h).toFixed(1)} ${(my - uy * h).toFixed(1)}M${(mx + ux * h).toFixed(1)} ${(my + uy * h).toFixed(1)}L${x2} ${y2}`, o.wst || "");
+    let g = "", top = "";
+    const sy = side; /* lokale y-Richtung, die zur Beschriftungsseite zeigt */
+    if (kind === "dc") {
+      const pl = o.plus === "b" ? 1 : -1; /* langer Strich (+) zur Seite a oder b */
+      g = `<path class="w" d="M${5 * pl} -16V16"/><path class="w" d="M${-5 * pl} -8V8" style="stroke-width:5"/>`;
+      if (o.adj) top += `<path class="w" d="M${(mx - 15).toFixed(1)} ${(my + 15).toFixed(1)}l28 -28" style="stroke-width:1.6"/><path d="M${(mx + 15).toFixed(1)} ${(my - 15).toFixed(1)}l-8.5 2.5l6 6Z" style="fill:var(--ink)"/>`;
+      if (o.signs !== false) { const [px, py] = P(5 * pl + 5 * pl, -22 * 1), [qx, qy] = P(-5 * pl - 5 * pl, -22); top += txt(px, py + 4, "+", "font-size:13px;font-weight:700") + txt(qx, qy + 4, "−", "font-size:13px;font-weight:700"); }
+    } else if (kind === "ac") {
+      g = `<circle cx="-10" cy="0" r="4" class="w" style="fill:var(--board)"/><circle cx="10" cy="0" r="4" class="w" style="fill:var(--board)"/>`;
+      const [px, py] = P(0, -17); top += txt(px, py + 6, "~", "font-size:20px;font-weight:700");
+    } else if (kind === "cap") {
+      g = `<path class="w" d="M-5 -16V16M5 -16V16" style="stroke-width:3"/>`;
+    } else if (kind === "R") {
+      g = `<rect x="-18" y="-7" width="36" height="14" class="w" style="fill:var(--board)"/>`;
+    } else if (kind === "lamp") {
+      g = `<circle r="13" class="w" style="fill:${o.fill || "var(--board)"}"/><path class="w" d="M-9.2 -9.2L9.2 9.2M9.2 -9.2L-9.2 9.2"/>`;
+    } else if (kind === "meter") {
+      g = `<circle r="14" class="w" style="fill:var(--board)"/>`;
+      const m = o.m || "V"; top += txt(mx, my + 4.5, m, `font-size:${m.length > 1 ? 11 : 13}px;font-weight:700`);
+    } else if (kind === "coil") {
+      g = `<path class="w" d="M-24 0a6 6 0 0 1 12 0a6 6 0 0 1 12 0a6 6 0 0 1 12 0a6 6 0 0 1 12 0" transform="scale(1 ${sy})"/>`;
+      if (o.core) g += `<path class="w" d="M-24 ${-11 * sy}H24" style="stroke-width:3.5"/>`;
+    } else if (kind === "led") {
+      const on = o.glow || 0, c = o.color || "var(--ink)";
+      g = `<path d="M-9 -10L-9 10L9 0Z" class="w" style="fill:${on > .02 ? c : "var(--board)"}"/><path class="w" d="M9 -10V10"/>` +
+        `<g transform="scale(1 ${sy})"><path class="w" d="M-2 -13L5 -21M4 -12L11 -20" style="stroke-width:1.5"/><path d="M7 -23L2.5 -21L5.5 -18Z" style="fill:var(--ink)"/><path d="M13 -22L8.5 -20L11.5 -17Z" style="fill:var(--ink)"/></g>`;
+    } else if (kind === "sw") {
+      /* einfacher Kippschalter: geschlossen = Hebel liegt genau auf dem Kontakt */
+      g = `<circle cx="-15" r="3" style="fill:var(--ink)"/><circle cx="15" r="3" style="fill:var(--ink)"/>` +
+        (o.closed ? `<path class="w" d="M-15 0L15 0" style="stroke-width:2.5"/>` : `<path class="w" d="M-15 0L11 ${-15 * sy}" style="stroke-width:2.5"/>`);
+    }
+    s += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${ang.toFixed(1)})">${g}</g>` + top;
+    if (o.t) {
+      const lines = [].concat(o.t), off = o.off ?? 28, [lx, ly] = P(o.tdx || 0, off), vert = Math.abs(nx) > .5;
+      const anc = vert ? (nx > 0 ? "start" : "end") : "middle";
+      const y0 = vert ? ly + 4 - (lines.length - 1) * 7 : ny > 0 ? ly + 6 : ly - (lines.length - 1) * 14 + 2;
+      lines.forEach((t, i) => s += txt(lx, y0 + i * 14, t, `text-anchor:${anc};font-size:${i ? 10.5 : 12}px`));
+    }
+    return s;
+  }
+  /* Umschalter: Drehpunkt p, Kontakte a und b; pos = "a", "b" oder null (Hebel frei, keine Verbindung) */
+  function toggle(p, a, b, pos, o = {}) {
+    let s = dot(...p) + `<circle cx="${a[0]}" cy="${a[1]}" r="3.5" style="fill:var(--ink)"/><circle cx="${b[0]}" cy="${b[1]}" r="3.5" style="fill:var(--ink)"/>`;
+    let tip;
+    if (pos === "a") tip = a; else if (pos === "b") tip = b;
+    else { const mx = (a[0] + b[0]) / 2 - p[0], my = (a[1] + b[1]) / 2 - p[1], L = Math.hypot(mx, my) || 1, r = Math.min(Math.hypot(a[0] - p[0], a[1] - p[1]), Math.hypot(b[0] - p[0], b[1] - p[1])) * .85; tip = [p[0] + mx / L * r + (o.fx || 0), p[1] + my / L * r + (o.fy || 0)]; }
+    return s + `<path class="w" d="M${p[0]} ${p[1]}L${tip[0].toFixed(1)} ${tip[1].toFixed(1)}" style="stroke-width:2.6${o.col ? ";stroke:" + o.col : ""}"/>`;
+  }
+  return { el, W, dot, txt, toggle };
+})();
+
 // ==================== IBE: Elektronenablenkröhre (Querfeld, Wien-Filter, e/m) ====================
 IBES.push({
   id: "ablenk", topic: "L", w: 3, short: "Elektronenablenkröhre", title: "Elektronenablenkröhre: Bahn im Querfeld und Geschwindigkeitsfilter",
@@ -2300,7 +2367,7 @@ IBES.push({
     }
     me._I = I;
     root.innerHTML = `
-      <section><svg id="fhSvg" viewBox="0 0 380 210"></svg></section>
+      <section><svg id="fhSvg" viewBox="0 0 485 262"></svg></section>
       <section>
         <div class="row"><b class="lbl">Ofentemperatur</b><button data-t="150">150 °C</button><button data-t="170">170 °C</button><button data-t="190">190 °C</button></div>
         <div class="row"><b class="lbl">Gegenspannung U_G</b><button data-g="0.5">0,5 V</button><button data-g="1.5">1,5 V</button><button data-g="2.5">2,5 V</button></div>
@@ -2310,10 +2377,15 @@ IBES.push({
       <section class="full"><canvas class="plot" id="fhCv" style="height:260px;cursor:crosshair"></canvas><div class="row"><span class="read" id="fhRead"></span></div></section>`;
     function svg() {
       const n = Math.min(12, Math.round(I(st.U) * 3));
-      let s = `<rect x="40" y="40" width="300" height="100" rx="40" fill="#1f2c33" stroke="#9fb0bb"/><text x="190" y="30">Röhre mit Hg-Dampf (${st.T} °C)</text>`;
-      s += `<line x1="70" y1="60" x2="70" y2="120" stroke="#ff9a5c" stroke-width="4"/><text x="70" y="160" style="font-size:10px">Kathode</text><line x1="250" y1="55" x2="250" y2="125" stroke="#c9d3da" stroke-width="2" stroke-dasharray="4 3"/><text x="250" y="160" style="font-size:10px">Gitter</text><line x1="305" y1="60" x2="305" y2="120" stroke="#c9d3da" stroke-width="4"/><text x="310" y="160" style="font-size:10px">Auffänger</text>`;
-      for (let k = 0; k < n; k++) s += `<circle cx="${90 + (k * 53) % 200}" cy="${70 + (k * 29) % 50}" r="2.5" fill="#62aef5"/>`;
-      s += `<path d="M70 120V185H160M250 125V185H200" class="w" fill="none" stroke="#c9d3da" stroke-width="2"/><circle cx="180" cy="185" r="14" fill="#2a3540" stroke="var(--ink)"/><text x="180" y="189" style="font-size:11px">U</text><text x="270" y="200" style="font-size:10px">U_G = ${de(st.UG, 1)} V</text>`;
+      let s = `<rect x="40" y="30" width="290" height="90" rx="38" fill="#1f2c33" stroke="#9fb0bb"/><text x="150" y="112" style="font-size:10px;fill:var(--muted)">Hg-Dampf (${st.T} °C)</text>`;
+      s += SZ.W("M70 100V225M220 105V225M290 50V14H400V48M400 136V170H330");
+      s += `<line x1="70" y1="50" x2="70" y2="100" stroke="#ff9a5c" stroke-width="4"/><text x="78" y="46" style="font-size:10px;text-anchor:start">Glühkathode K</text><line x1="220" y1="45" x2="220" y2="105" stroke="#c9d3da" stroke-width="2" stroke-dasharray="4 3"/><text x="228" y="100" style="font-size:10px;text-anchor:start">Gitter</text><line x1="290" y1="50" x2="290" y2="100" stroke="#c9d3da" stroke-width="4"/><text x="296" y="100" style="font-size:10px;text-anchor:start">Auffänger</text>`;
+      for (let k = 0; k < n; k++) s += `<circle cx="${90 + (k * 53) % 190}" cy="${58 + (k * 29) % 40}" r="2.5" fill="#62aef5"/>`;
+      s += SZ.el("dc", 70, 170, 220, 170, { adj: true, plus: "b", side: -1, t: `U = ${de(st.U, 1)} V`, off: 26, tdx: 0 });
+      s += SZ.el("meter", 70, 225, 220, 225, { m: "V", t: "Voltmeter", off: 24 });
+      s += SZ.el("dc", 220, 170, 330, 170, { plus: "a", t: [`U_G = ${de(st.UG, 1)} V`, "Gegenspannung"], off: 24 });
+      s += SZ.el("meter", 400, 48, 400, 136, { m: "A", side: -1, t: ["Auffänger-", "strom"], off: 22 });
+      s += [[70, 170], [220, 170]].map(p => SZ.dot(...p)).join("");
       $("fhSvg").innerHTML = s;
     }
     function plot() {
@@ -2501,7 +2573,7 @@ IBES.push({
     const st = { C: 470e-6, U: 8, sw: "0", u: 0, T: 0, rec: null, runs: (this._st && this._st.runs) || [], tl: 1 }, me = this;
     me._st = st;
     root.innerHTML = `
-      <section><svg id="blSch" viewBox="0 0 380 230"></svg>
+      <section><svg id="blSch" viewBox="0 0 460 230"></svg>
         <div class="row"><b class="lbl">Kondensator</b><button data-c="470">470 µF</button><button data-c="4700">4700 µF</button></div>
         <div class="row"><b class="lbl">Netzgerät: Ladespannung</b><input type="range" id="blU" min="0" max="10" step="0.5"><span class="meter" id="blUm"></span></div>
         <div class="row"><button id="blA">Schalter auf A (Laden)</button><button id="blB">Schalter auf B (Entladen über Lampe)</button>
@@ -2516,15 +2588,15 @@ IBES.push({
     const bright = T => Math.max(0, (T - .35) / .65) ** 2.2, perc = b => 1 - Math.exp(-b);
     const word = b => b < .02 ? "kein Leuchten" : b < .15 ? "kurzes, sehr schwaches Leuchten" : b < .5 ? "kurzes, deutliches Aufleuchten" : b < 1 ? "kurzes, helles Aufleuchten" : "sehr helles Aufleuchten";
     function sch() {
-      const lev = st.sw === "A" ? "M180 40L130 40" : st.sw === "B" ? "M180 40L230 40" : "M180 40L205 18";
       const b = perc(bright(st.T)), glow = `rgba(255,${200 + 55 * b | 0},${80 + 100 * b | 0},${b})`;
-      $("blSch").innerHTML = `<path class="w" d="M40 40H120M40 40V90M40 130V200H330V143M330 107V40H240M180 40V95M180 125V200"/>
-        <circle class="w" cx="40" cy="110" r="20"/><text x="40" y="106">U</text><text x="40" y="121" style="font-size:10px">${de(st.U, 1)} V</text>
-        <circle cx="120" cy="40" r="4" fill="var(--ink)"/><circle cx="240" cy="40" r="4" fill="var(--ink)"/><circle cx="180" cy="40" r="4" fill="var(--ink)"/>
-        <path d="${lev}" stroke="#ffd84d" stroke-width="4"/><text x="120" y="28">A</text><text x="242" y="28">B</text>
-        <path class="w" d="M162 98H198M162 108H198"/><text x="225" y="107">${st.C * 1e6} µF</text>
-        <circle cx="330" cy="125" r="${18 + 26 * b}" fill="${glow}" opacity="${.35 + .5 * b}"/><circle cx="330" cy="125" r="18" fill="${b > .02 ? glow : "var(--board)"}" stroke="var(--ink)" stroke-width="2"/><path class="w" d="M318 113L342 137M342 113L318 137"/>
-        <text x="300" y="122" style="text-anchor:end">Lampe</text><text x="300" y="136" style="font-size:10px;text-anchor:end">3,8 V / 70 mA</text>`;
+      $("blSch").innerHTML = SZ.W("M40 40H120M240 40H420M40 200H420M180 80H280") +
+        SZ.el("dc", 40, 40, 40, 200, { adj: true, side: -1, t: ["Netzgerät", de(st.U, 1) + " V"], off: 26 }) +
+        SZ.el("cap", 180, 40, 180, 200, { side: -1, t: st.C * 1e6 + " µF", off: 24 }) + SZ.dot(180, 80) + SZ.dot(180, 200) +
+        SZ.el("meter", 280, 80, 280, 200, { m: "V", side: -1, t: "U_C", off: 24, at: .55 }) + SZ.dot(280, 200) +
+        `<circle cx="420" cy="120" r="${16 + 26 * b}" fill="${glow}" opacity="${.35 + .5 * b}"/>` +
+        SZ.el("lamp", 420, 40, 420, 200, { fill: b > .02 ? glow : "var(--board)", t: ["Lampe", "3,8 V / 70 mA"], off: 24 }) +
+        SZ.toggle([180, 40], [120, 40], [240, 40], st.sw === "A" ? "a" : st.sw === "B" ? "b" : null, { fx: 14, fy: -30, col: "#ffd84d" }) +
+        '<text x="120" y="27">A</text><text x="240" y="27">B</text>';
       root.querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.c * 1e-6 === st.C));
       $("blUm").textContent = de(st.U, 1) + " V"; $("blUc").textContent = de(st.u, 2) + " V";
     }
@@ -2679,7 +2751,7 @@ IBES.push({
     const y = t => st.run ? st.A * Math.exp(-t / 25) * Math.cos(omega() * t) : 0; // cm, positiv = nach unten
     const v = t => st.run ? -st.A * Math.exp(-t / 25) * omega() * Math.sin(omega() * t) : 0;
     root.innerHTML = `
-      <section><svg id="fdSvg" viewBox="0 0 300 400" style="max-height:420px"></svg></section>
+      <section><svg id="fdSvg" viewBox="-15 0 315 400" style="max-height:420px"></svg></section>
       <section>
         <div class="row"><b class="lbl">Feder (Herstellerangabe)</b>${[10, 20, 40].map(d => `<button data-d="${d}">D = ${d} N/m</button>`).join("")}</div>
         <div class="row"><b class="lbl">Massestück</b>${[50, 100, 150, 200].map(m => `<button data-m="${m}">${m} g</button>`).join("")}</div>
@@ -2697,7 +2769,8 @@ IBES.push({
       let p = `M120 ${top}`; const n = 16; for (let i = 1; i < n; i++) p += ` L${120 + (i % 2 ? 14 : -14)} ${top + 6 + (hook - top - 12) * i / n}`; p += ` L120 ${hook - 6} L120 ${hook}`;
       s += `<path d="${p}" fill="none" stroke="#c9d3da" stroke-width="2.2"/>`;
       const h = 14 + st.m / 10; s += `<rect x="100" y="${hook}" width="40" height="${h}" fill="#8a96a0" stroke="#2a3540"/><text x="120" y="${hook + h / 2 + 4}" style="font-size:10px;fill:#111">${st.m} g</text>`;
-      if (st.mag) { s += `<rect x="113" y="${hook + h}" width="14" height="6" fill="#d9473f"/><rect x="95" y="${top + nat + y0 * px + h + 22}" width="50" height="40" fill="#5a3b1c"/>${[...Array(8)].map((_, i) => `<line x1="97" y1="${top + nat + y0 * px + h + 24 + i * 5}" x2="143" y2="${top + nat + y0 * px + h + 25 + i * 5}" stroke="#d08a3a" stroke-width="2"/>`).join("")}<text x="170" y="${top + nat + y0 * px + h + 46}" style="font-size:10px">Spule</text>`; }
+      if (st.mag) { s += `<rect x="113" y="${hook + h}" width="14" height="6" fill="#d9473f"/><rect x="95" y="${top + nat + y0 * px + h + 22}" width="50" height="40" fill="#5a3b1c"/>${[...Array(8)].map((_, i) => `<line x1="97" y1="${top + nat + y0 * px + h + 24 + i * 5}" x2="143" y2="${top + nat + y0 * px + h + 25 + i * 5}" stroke="#d08a3a" stroke-width="2"/>`).join("")}<text x="170" y="${top + nat + y0 * px + h + 46}" style="font-size:10px">Spule</text>`;
+        const cy0 = top + nat + y0 * px + h + 22; s += SZ.W(`M95 ${cy0 + 8}H78V${cy0 - 15}H50M95 ${cy0 + 32}H66V${cy0 + 55}H50`) + SZ.el("meter", 50, cy0 - 15, 50, cy0 + 55, { m: "V", t: "U_ind", off: 22 }); }
       const r0 = top + nat; s += `<rect x="210" y="${r0 - 6}" width="34" height="${30 * px + 12}" fill="#e8d9a8"/>`;
       for (let c = 0; c <= 30; c++) { const yv = r0 + c * px; s += `<line x1="210" y1="${yv}" x2="${c % 5 === 0 ? 226 : 218}" y2="${yv}" stroke="#333" stroke-width="${c % 5 === 0 ? 1.4 : .8}"/>`; for (let mm = 1; mm < 10 && c < 30; mm++) if (mm === 5) s += `<line x1="210" y1="${yv + mm * px / 10}" x2="216" y2="${yv + mm * px / 10}" stroke="#555" stroke-width=".5"/>`; if (c % 5 === 0) s += `<text x="236" y="${yv + 4}" style="font-size:9px;fill:#222">${c}</text>`; }
       s += `<text x="227" y="${r0 + 30 * px + 22}" style="font-size:10px">cm</text><line x1="141" y1="${hook}" x2="210" y2="${hook}" stroke="#ffd84d" stroke-dasharray="3 2"/>`;
@@ -2836,7 +2909,7 @@ IBES.push({
     const Ueff = () => .62 * st.I * (st.core ? kFe : 1) * f(st.x) * (1 + .01 * hashRand("fsU"));
     const Ishow = () => st.I * (1 + .004 * hashRand("fsI"));
     root.innerHTML = `
-      <section><svg id="fsSvg" viewBox="0 0 440 180"></svg>
+      <section><svg id="fsSvg" viewBox="0 0 440 250"></svg>
         <div class="row"><b class="lbl">Primärstromstärke I (Effektivwert)</b><input type="range" id="fsIr" min="0" max="1" step="0.02"></div>
         <div class="row"><b class="lbl">Abstand x zwischen den Spulen</b><input type="range" id="fsX" min="0" max="10" step="0.5"></div>
         <div class="row"><button id="fsCore"></button></div>
@@ -2853,8 +2926,10 @@ IBES.push({
       let s = `<rect x="${x1}" y="50" width="110" height="70" fill="#5a3b1c"/>${[...Array(16)].map((_, i) => `<line x1="${x1 + 4 + i * 6.6}" y1="52" x2="${x1 + 2 + i * 6.6}" y2="118" stroke="#d08a3a" stroke-width="2.4"/>`).join("")}`;
       if (st.core) s += `<rect x="${x1 - 10}" y="76" width="130" height="18" fill="#7a8a94" stroke="#333"/>`;
       s += `<rect x="${x2}" y="50" width="110" height="70" fill="#5a3b1c"/>${[...Array(24)].map((_, i) => `<line x1="${x2 + 3 + i * 4.4}" y1="52" x2="${x2 + 2 + i * 4.4}" y2="118" stroke="#d08a3a" stroke-width="1.6"/>`).join("")}`;
-      s += `<text x="${x1 + 55}" y="40">Feldspule, 600 Wdg.</text><text x="${x2 + 55}" y="40">Induktionsspule, 1200 Wdg.</text><text x="${x1 + 55}" y="140" style="font-size:11px">~ 50 Hz</text>`;
-      s += `<path d="M${x1 + 110} 160H${x2}" stroke="var(--mut)"/><text x="${(x1 + 110 + x2) / 2}" y="175" style="font-size:11px">x = ${de(st.x, 1)} cm</text>`;
+      s += `<text x="${x1 + 55}" y="40">Feldspule, 600 Wdg.</text><text x="${x2 + 55}" y="40">Induktionsspule, 1200 Wdg.</text>`;
+      s += `<path d="M${x1 + 110} 150H${x2}" stroke="var(--muted)"/><text x="${(x1 + 110 + x2) / 2}" y="165" style="font-size:11px">x = ${de(st.x, 1)} cm</text>`;
+      s += SZ.W(`M${x1 + 8} 120V205M${x1 + 102} 120V205M${x2 + 15} 120V195M${x2 + 95} 120V195`) + SZ.el("ac", x1 + 8, 205, x1 + 55, 205, { at: .5 }) + SZ.el("meter", x1 + 55, 205, x1 + 102, 205, { m: "A", at: .5 }) +
+        `<text x="${x1 + 55}" y="240" style="font-size:10.5px">Generator 50 Hz, Strommesser</text>` + SZ.el("meter", x2 + 15, 195, x2 + 95, 195, { m: "V", t: "U_ind (Effektivwert)", off: 28 });
       if (st.I > 0) for (let k = 0; k < 3; k++) s += `<path d="M${x1 + 110} ${72 + k * 13} q${gap / 2} ${(k - 1) * 10} ${gap} 0" fill="none" stroke="#62aef5" stroke-dasharray="4 3" opacity="${Math.min(1, st.I * 1.5) * f(st.x) ** .3}"/>`;
       $("fsSvg").innerHTML = s;
       $("fsCore").textContent = st.core ? "Eisenkern herausnehmen" : "Eisenkern einsetzen";
@@ -2981,7 +3056,7 @@ IBES.push({
     me._L = L0; me._f0 = (C) => 1 / (2 * Math.PI * Math.sqrt(L0 * C * 1e-6));
     const Ieff = f => { const w = 2 * Math.PI * f, X = w * L() - 1 / (w * st.C * 1e-6); return 2 / Math.hypot(Rk, X) * 1000; }; // mA
     root.innerHTML = `
-      <section><svg id="lcSvg" viewBox="0 0 440 170"></svg>
+      <section><svg id="lcSvg" viewBox="-20 0 500 185"></svg>
         <div class="row"><b class="lbl">Kondensator</b>${[.1, .22, .47].map(c => `<button data-c="${c}">${de(c)} µF</button>`).join("")}<button id="lcCore"></button></div>
         <div class="row"><b class="lbl">Modus</b><button data-mo="gen">1: Frequenzgenerator</button><button data-mo="free">2: Freie Schwingung</button></div>
         <div id="lcGen"><div class="row"><b class="lbl">Frequenz am Generator</b><input type="range" id="lcF" min="500" max="4000" step="5"></div>
@@ -2992,9 +3067,24 @@ IBES.push({
       <section><canvas class="plot" id="lcCv" style="cursor:crosshair"></canvas><div class="read" id="lcRead"></div>
         <div style="max-height:150px;overflow:auto"><table id="lcTab"></table></div></section>`;
     function svg() {
-      let s = `<path class="w" d="M80 40H360V140H80Z"/><rect x="200" y="28" width="70" height="24" fill="#5a3b1c"/>${[...Array(11)].map((_, i) => `<line x1="${203 + i * 6}" y1="29" x2="${202 + i * 6}" y2="51" stroke="#d08a3a" stroke-width="2"/>`).join("")}${st.core ? `<rect x="194" y="36" width="82" height="8" fill="#7a8a94"/>` : ""}<text x="235" y="20" style="font-size:10px">L (600 Wdg.)</text>`;
-      s += `<rect x="352" y="70" width="16" height="40" fill="#0f171d"/><line x1="345" y1="86" x2="375" y2="86" stroke="var(--ink)" stroke-width="3"/><line x1="345" y1="94" x2="375" y2="94" stroke="var(--ink)" stroke-width="3"/><text x="400" y="94" style="font-size:10px">C = ${de(st.C)} µF</text>`;
-      s += st.mode === "gen" ? `<circle cx="80" cy="90" r="20" fill="#2a3540" stroke="var(--ink)"/><text x="80" y="95" style="font-size:16px">~</text><text x="80" y="128" style="font-size:10px">Generator</text><rect x="140" y="128" width="40" height="24" fill="#2a3540" stroke="var(--ink)"/><text x="160" y="144" style="font-size:12px">A</text>` : `<rect x="62" y="74" width="36" height="32" fill="#2a3540" stroke="var(--ink)"/><text x="80" y="94" style="font-size:9px">Oszi</text><text x="80" y="160" style="font-size:10px">Umschalter: Laden → Spule</text>`;
+      const cl = `C = ${de(st.C)} µF`, ll = ["L (600 Wdg.)", st.core ? "mit Eisenkern" : "ohne Kern"];
+      let s;
+      if (st.mode === "gen") {
+        s = SZ.el("ac", 60, 40, 60, 150, { t: ["Generator", "2,0 V"], off: 22 });
+        s += SZ.el("coil", 60, 40, 360, 40, { core: st.core, t: ll, off: 22 });
+        s += SZ.el("cap", 360, 40, 360, 150, { side: -1, t: cl, off: 24 });
+        s += SZ.el("meter", 360, 150, 60, 150, { m: "A", at: .6, side: -1, t: "Multimeter (I_eff)", off: 24 });
+      } else {
+        const on = !!st.free;
+        s = SZ.W("M60 40H160M280 40H380M60 150H380M220 75H290");
+        s += SZ.el("dc", 60, 40, 60, 150, { t: ["Netz-", "gerät"], off: 24 });
+        s += SZ.el("cap", 220, 40, 220, 150, { t: cl, off: 22 });
+        s += SZ.el("meter", 290, 75, 290, 150, { m: "V", side: -1, t: ["Oszi", "U_C"], off: 22 });
+        s += SZ.el("coil", 380, 40, 380, 150, { core: st.core, side: -1, t: ["L", st.core ? "mit Kern" : "ohne Kern"], off: 22 });
+        s += [[220, 75], [220, 150], [290, 150]].map(p => SZ.dot(...p)).join("");
+        s += SZ.toggle([220, 40], [160, 40], [280, 40], on ? "b" : "a", { col: "#ffd84d" });
+        s += `<text x="160" y="28" style="font-size:10px">Laden</text><text x="280" y="28" style="font-size:10px">Spule</text><text x="220" y="178" style="font-size:10px">Umschalter: ${on ? "Kondensator an der Spule" : "Kondensator wird geladen"}</text>`;
+      }
       $("lcSvg").innerHTML = s;
       root.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.c === st.C));
       root.querySelectorAll("[data-mo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mo === st.mode));
@@ -3031,7 +3121,7 @@ IBES.push({
     $("lcFp").onclick = () => { st.f = Math.min(4000, st.f + 5); $("lcF").value = st.f; svg(); };
     $("lcTake").onclick = () => { st.rows = st.rows.filter(r => !(r.f === st.f && r.C === st.C && r.core === st.core)); st.rows.push({ C: st.C, core: st.core, f: st.f, I: +(Ieff(st.f) * (1 + (Math.random() - .5) * .01)).toFixed(2) }); plot(); };
     $("lcClr").onclick = () => { st.rows = []; plot(); };
-    $("lcKick").onclick = () => { const w2 = 1 / (L() * st.C * 1e-6) - (Rf / (2 * L())) ** 2; st.free = { T: 2 * Math.PI / Math.sqrt(w2), del: Rf / (2 * L()) }; st.mark = []; plot(); $("lcMsg").textContent = "Freie gedämpfte Schwingung aufgezeichnet."; };
+    $("lcKick").onclick = () => { const w2 = 1 / (L() * st.C * 1e-6) - (Rf / (2 * L())) ** 2; st.free = { T: 2 * Math.PI / Math.sqrt(w2), del: Rf / (2 * L()) }; st.mark = []; plot(); $("lcMsg").textContent = "Freie gedämpfte Schwingung aufgezeichnet."; svg(); };
     const iv = setInterval(() => { if (st.mode === "gen") $("lcIv").textContent = de(Ieff(st.f) * (1 + (Math.random() - .5) * .006), 2) + " mA"; }, 700);
     svg(); plot(); const onR = () => plot(); addEventListener("resize", onR); return () => { clearInterval(iv); removeEventListener("resize", onR); };
   },
@@ -3071,7 +3161,7 @@ IBES.push({
       return { N: st.N, mag: st.mag, mode: st.mode, ang: st.ang, pts, peak, pMax: Math.max(...pts.map(p => p[1])), pMin: Math.min(...pts.map(p => p[1])), z };
     }
     root.innerHTML = `
-      <section><svg id="mgSvg" viewBox="0 0 440 200"></svg>
+      <section><svg id="mgSvg" viewBox="-35 0 475 200"></svg>
         <div class="row"><b class="lbl">Spule (Abgriff)</b><button data-n="300">N = 300</button><button data-n="600">N = 600</button><button data-n="1200">N = 1200</button></div>
         <div class="row"><b class="lbl">Magnet</b><button data-m="stark">starker Magnet</button><button data-m="schwach">schwacher Magnet</button></div>
         <div class="row"><b class="lbl">Bewegung</b><button data-o="langsam">langsam herausziehen</button><button data-o="schnell">schnell herausziehen</button><button data-o="fallen">durch die Spule fallen lassen</button></div>
@@ -3096,7 +3186,11 @@ IBES.push({
         const z = zNow ?? 0, mx = cxp + z * sc; s += `<rect x="${mx - 28}" y="${cyp - 8}" width="28" height="16" fill="#d9473f"/><rect x="${mx}" y="${cyp - 8}" width="28" height="16" fill="#3c78d8"/><text x="${mx - 14}" y="${cyp + 4}" style="font-size:10px;fill:#fff">N</text><text x="${mx + 14}" y="${cyp + 4}" style="font-size:10px;fill:#fff">S</text>`;
         s += `<text x="${cxp}" y="${cyp + 50}" style="font-size:11px">Spule, ${st.N} Windungen</text>`;
       }
-      s += `<path class="w" d="M30 170H80V150"/><rect x="60" y="130" width="40" height="22" fill="#2a3540" stroke="var(--ink)"/><text x="80" y="145" style="font-size:10px">U-Sensor</text>`;
+      let lp;
+      if (fall) { const r = (st.ang - 90) * Math.PI / 180, R = ([x, y]) => [cxp + x * Math.cos(r) - y * Math.sin(r), cyp + x * Math.sin(r) + y * Math.cos(r)]; lp = [R([-22, -10]), R([-22, 10])]; }
+      else lp = [[cxp - 18, cyp - 20], [cxp - 18, cyp + 20]];
+      lp.sort((a, b) => a[1] - b[1]); const f = v => v.toFixed(1);
+      s += SZ.W(`M${f(lp[0][0])} ${f(lp[0][1])}H120V55H60M${f(lp[1][0])} ${f(lp[1][1])}H100V165H60`) + SZ.el("meter", 60, 55, 60, 165, { m: "V", t: ["U_ind", "(Sensor)"], off: 22 });
       $("mgSvg").innerHTML = s;
       root.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === st.N));
       root.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === st.mag));
@@ -3282,7 +3376,7 @@ IBES.push({
     }
     function svg() {
       const top = st.pol > 0 ? "+" : "−", bot = st.pol > 0 ? "−" : "+";
-      $("miSvg").innerHTML = `<rect x="40" y="18" width="220" height="8" fill="${st.on ? (st.pol > 0 ? "#d9473f" : "#3c78d8") : "#8a9aa4"}"/><rect x="40" y="94" width="220" height="8" fill="${st.on ? (st.pol > 0 ? "#3c78d8" : "#d9473f") : "#8a9aa4"}"/><text x="272" y="27">${st.on ? top : ""}</text><text x="272" y="103">${st.on ? bot : ""}</text><circle cx="150" cy="60" r="4" fill="#ffd84d"/><text x="150" y="80" style="font-size:10px">Tröpfchen</text><text x="22" y="64" style="font-size:10px">d</text><path d="M30 26V94" stroke="var(--mut)"/>`;
+      $("miSvg").innerHTML = `<rect x="40" y="18" width="220" height="8" fill="${st.on ? (st.pol > 0 ? "#d9473f" : "#3c78d8") : "#8a9aa4"}"/><rect x="40" y="94" width="220" height="8" fill="${st.on ? (st.pol > 0 ? "#3c78d8" : "#d9473f") : "#8a9aa4"}"/><text x="272" y="27">${st.on ? top : ""}</text><text x="272" y="103">${st.on ? bot : ""}</text><circle cx="150" cy="60" r="4" fill="#ffd84d"/><text x="150" y="80" style="font-size:10px">Tröpfchen</text><text x="22" y="64" style="font-size:10px">d</text><path d="M30 26V94" stroke="var(--muted)"/>`;
       $("miOn").textContent = st.on ? "Spannung aus" : "Spannung ein"; $("miOn").className = st.on ? "" : "primary";
       $("miFast").textContent = st.fast === 1 ? "Zeitraffer ×5" : "Echtzeit";
       $("miUv").textContent = (st.on ? st.U : 0) + " V";
@@ -3468,7 +3562,7 @@ IBES.push({
     const U = () => st.con ? st.U0 : (C() > 0 ? st.Q / C() : 0);
     if (st.con) st.Q = C() * st.U0;
     root.innerHTML = `
-      <section><svg id="plSvg" viewBox="0 0 400 240"></svg>
+      <section><svg id="plSvg" viewBox="0 -26 400 266"></svg>
         <div class="row"><b class="lbl">Spannung am Netzgerät</b><input type="range" id="plU" min="0" max="300" step="10"><span class="meter" id="plUm"></span></div>
         <div class="row"><b class="lbl">Plattenabstand d</b><input type="range" id="plD" min="1" max="10" step="0.5"><span class="meter" id="plDm"></span></div>
         <div class="row"><b class="lbl">Plattenfläche</b><button data-a="100">10 cm × 10 cm</button><button data-a="196">14 cm × 14 cm</button><button data-a="400">20 cm × 20 cm</button></div>
@@ -3489,7 +3583,9 @@ IBES.push({
       const n = Math.min(14, Math.round(E / 15000)); for (let k = 0; k < n; k++) { const y = cy - h / 2 + (k + .5) * h / n; s += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#7fb9e8" stroke-width="1.3"/><path d="M${cx + 4} ${y}l-6 -3.5v7z" fill="#bfe0ff"/>`; }
       s += `<rect x="${x1 - 8}" y="${cy - h / 2}" width="8" height="${h}" fill="#d9473f"/><rect x="${x2}" y="${cy - h / 2}" width="8" height="${h}" fill="#3c78d8"/>`;
       const nq = Math.min(12, Math.round(st.Q * 1e9 / 6)); for (let k = 0; k < nq; k++) { const y = cy - h / 2 + (k + .5) * h / nq; s += `<text x="${x1 - 16}" y="${y + 4}" style="fill:#ff8a80">+</text><text x="${x2 + 16}" y="${y + 4}" style="fill:#8ab4ff">−</text>`; }
-      s += `<path class="w" d="M${x1 - 4} ${cy - h / 2}V18H${st.con ? 170 : 150}M${x2 + 4} ${cy - h / 2}V18H230"/>${st.con ? `<path class="w" d="M170 18H230"/>` : `<path d="M150 18L172 4" stroke="#ffd84d" stroke-width="3"/>`}<circle cx="200" cy="18" r="11" fill="var(--board)" stroke="var(--ink)" stroke-width="2"/><text x="200" y="22" style="font-size:10px">U₀</text>`;
+      const yt = cy - h / 2 + 2;
+      s += SZ.W(`M${x1 - 8} ${yt}H40V0M${x2 + 8} ${cy + h / 2 - 2}H360V0`) + SZ.el("sw", 40, 0, 150, 0, { closed: st.con, at: .45 }) + SZ.el("dc", 150, 0, 360, 0, { at: .6, plus: "a" }) +
+        `<text x="90" y="-12" style="font-size:10px">Schalter ${st.con ? "geschlossen" : "offen"}</text><text x="300" y="-8" style="font-size:11px;text-anchor:start">U₀</text>`;
       s += `<text x="${cx}" y="${cy + h / 2 + 18}">d = ${de(st.d, 1)} mm, A = ${st.A} cm², ${MAT[st.mat][0].replace(/ \(.*/, "")}</text>`;
       $("plSvg").innerHTML = s;
       $("plUm").textContent = st.U0 + " V"; $("plDm").textContent = de(st.d, 1) + " mm";
@@ -3548,7 +3644,7 @@ IBES.push({
     me._I = I;
     const cols = { ir: "#b86b6b", rot: "#ff3b2f", gelb: "#ffd84d", gruen: "#9be36a", blau: "#4f8cff" };
     root.innerHTML = `
-      <section><svg id="leSvg" viewBox="0 0 380 230"></svg></section>
+      <section><svg id="leSvg" viewBox="-20 0 410 230"></svg></section>
       <section>
         <div class="row"><b class="lbl">Leuchtdiode</b>${LED.map(([k, n, l]) => `<button data-l="${k}">${n} (${l} nm)</button>`).join("")}</div>
         <div class="row"><b class="lbl">Spannung U</b><input type="range" id="leU" min="0" max="3.6" step="0.01"><span class="meter" id="leUv"></span></div>
@@ -3560,12 +3656,15 @@ IBES.push({
         <div style="max-height:150px;overflow:auto"><table id="leTab"></table></div></section>`;
     function svg() {
       const i = I(st.led, st.U), gl = clamp(i / 20, 0, 1), c = cols[st.led], ir = st.led === "ir";
-      let s = `<path d="M40 60 H120 M200 60 H330 V180 H40 V60" class="w" fill="none" stroke="#c9d3da" stroke-width="2"/>`;
-      s += `<circle cx="40" cy="120" r="20" fill="#2a3540" stroke="var(--ink)"/><text x="40" y="124">U</text><text x="40" y="158" style="font-size:10px">Netzgerät</text>`;
-      s += `<circle cx="330" cy="120" r="20" fill="#2a3540" stroke="var(--ink)"/><text x="330" y="124">mA</text>`;
-      s += `<circle cx="160" cy="60" r="${26 + 30 * gl}" fill="${c}" opacity="${ir ? 0 : .5 * gl}"/><path d="M146 44 L146 76 L174 60 Z" fill="${c}" stroke="#fff"/><line x1="174" y1="44" x2="174" y2="76" stroke="#fff" stroke-width="2"/>`;
-      s += `<text x="160" y="110">${LED.find(x => x[0] === st.led)[1]}-LED</text>${ir ? `<text x="160" y="128" style="font-size:10px">(Licht unsichtbar, nur mit Handykamera sichtbar)</text>` : ""}`;
-      s += `<text x="190" y="215" style="font-size:11px">U = ${de(st.U, 2)} V · I = ${de(i, 2)} mA</text>`;
+      const nm = LED.find(x => x[0] === st.led)[1];
+      let s = SZ.W("M40 190H260M260 60H340M260 170H340M40 40H260");
+      s += SZ.el("dc", 40, 190, 40, 40, { adj: true, plus: "b", t: ["Netz-", "gerät"], off: 24 });
+      s += SZ.el("meter", 40, 40, 260, 40, { m: "mA", at: .5, side: -1, t: "Strommesser", off: 24 });
+      s += `<circle cx="260" cy="115" r="${14 + 12 * gl}" fill="${c}" opacity="${ir ? 0 : .5 * gl}"/>`;
+      s += SZ.el("led", 260, 40, 260, 190, { glow: ir ? 0 : gl, color: c, t: [nm + "-LED", "Durchlassrichtung"], off: 22 });
+      s += SZ.el("meter", 340, 60, 340, 170, { m: "V", side: -1, t: "U", off: 22 }) + [[260, 60], [260, 170]].map(p => SZ.dot(...p)).join("");
+      s += ir ? `<text x="150" y="150" style="font-size:10px">(Licht unsichtbar,</text><text x="150" y="163" style="font-size:10px">nur mit Handykamera sichtbar)</text>` : "";
+      s += `<text x="190" y="220" style="font-size:11px">U = ${de(st.U, 2)} V · I = ${de(i, 2)} mA</text>`;
       $("leSvg").innerHTML = s;
     }
     function plot() {
@@ -3607,7 +3706,7 @@ IBES.push({
     const st = me._st || (me._st = { lin: "gruen", U: 0, gr: 100, pts: [] }), Is = { gelb: 40, gruen: 60, blau: 45, violett: 30, uv: 35 };
     const Iph = () => { const u0 = me._U0(st.lin); return u0 <= 0 ? 0 : Is[st.lin] * st.gr / 100 * Math.max(0, 1 - st.U / u0); };
     root.innerHTML = `
-      <section><svg id="feSvg" viewBox="0 0 380 240"></svg></section>
+      <section><svg id="feSvg" viewBox="0 0 465 290"></svg></section>
       <section>
         <div class="row"><b class="lbl">Filter (Hg-Linie)</b>${LIN.map(([k, l]) => `<button data-k="${k}">${name[k]} ${de(l, 1)} nm</button>`).join("")}</div>
         <div class="row"><b class="lbl">Graufilter (Intensität)</b><button data-g="100">100 %</button><button data-g="50">50 %</button><button data-g="25">25 %</button></div>
@@ -3620,13 +3719,17 @@ IBES.push({
         <div style="max-height:130px;overflow:auto"><table id="feTab"></table></div></section>`;
     function svg() {
       const l = LIN.find(x => x[0] === st.lin)[1], c = waveRGB(Math.max(380, l)).map(v => Math.round(255 * v)), col = st.lin === "uv" ? "#b48cff" : `rgb(${c})`, i = Iph();
-      let s = `<rect x="10" y="40" width="54" height="60" rx="8" fill="#2a3540" stroke="var(--ink)"/><text x="37" y="76" style="font-size:10px">Hg-Lampe</text>`;
-      s += `<rect x="80" y="52" width="8" height="36" fill="${col}"/><text x="84" y="40" style="font-size:10px">Filter</text>${st.gr < 100 ? `<rect x="96" y="52" width="8" height="36" fill="#555" opacity=".8"/>` : ""}`;
-      s += `<path d="M104 70 L190 70" stroke="${col}" stroke-width="${2 + 4 * st.gr / 100}" opacity=".85"/>`;
-      s += `<circle cx="215" cy="70" r="42" fill="none" stroke="#9fb0bb"/><path d="M200 40 A32 32 0 0 1 200 100" fill="none" stroke="#c9a46a" stroke-width="6"/><text x="186" y="128" style="font-size:10px">Kathode</text><line x1="232" y1="50" x2="232" y2="90" stroke="#c9d3da" stroke-width="3"/><text x="246" y="128" style="font-size:10px">Anode</text>`;
-      const n = Math.round(i / 6); for (let k = 0; k < n; k++) { const y = 52 + k * 36 / Math.max(1, n - 1); s += `<circle cx="${210 + 14 * ((k * 37) % 10) / 10}" cy="${y}" r="2" fill="#62aef5"/>`; }
-      s += `<path d="M200 100 V190 H120 M232 90 V190 H300" class="w" fill="none" stroke="#c9d3da" stroke-width="2"/><circle cx="120" cy="190" r="18" fill="#2a3540" stroke="var(--ink)"/><text x="120" y="194">U</text><text x="120" y="226" style="font-size:10px">Gegenspannung</text>`;
-      s += `<rect x="290" y="170" width="70" height="40" fill="#2a3540" stroke="var(--ink)"/><text x="325" y="194" style="font-size:10px">Verstärker</text><text x="325" y="230" style="font-size:10px">pA-Meter</text>`;
+      let s = `<rect x="10" y="50" width="54" height="60" rx="8" fill="#2a3540" stroke="var(--ink)"/><text x="37" y="86" style="font-size:10px">Hg-Lampe</text>`;
+      s += `<rect x="80" y="62" width="8" height="36" fill="${col}"/><text x="84" y="50" style="font-size:10px">Filter</text>${st.gr < 100 ? `<rect x="96" y="62" width="8" height="36" fill="#555" opacity=".8"/>` : ""}`;
+      s += `<circle cx="230" cy="80" r="48" fill="#1f2c33" fill-opacity=".5" stroke="#9fb0bb"/><path d="M250 46 A42 42 0 0 1 250 114" fill="none" stroke="#c9a46a" stroke-width="6"/><ellipse cx="205" cy="80" rx="5" ry="18" fill="none" stroke="#c9d3da" stroke-width="3"/>`;
+      s += `<path d="M104 80 L246 80" stroke="${col}" stroke-width="${2 + 4 * st.gr / 100}" opacity=".85"/>`;
+      const n = Math.round(i / 6); for (let k = 0; k < n; k++) { const y = 56 + k * 48 / Math.max(1, n - 1); s += `<circle cx="${236 - 14 * ((k * 37) % 10) / 10}" cy="${y}" r="2" fill="#62aef5"/>`; }
+      s += `<text x="292" y="40" style="font-size:10px;text-anchor:start">Fotokathode</text><text x="186" y="24" style="font-size:10px">Ringanode</text>`;
+      s += SZ.W("M205 98V145H150V200M150 200V245M290 245V200H340M340 80H256");
+      s += SZ.el("dc", 150, 200, 290, 200, { adj: true, plus: "b", side: -1, t: "Gegenspannung", off: 26 });
+      s += SZ.el("meter", 150, 245, 290, 245, { m: "V", t: `U = ${de(st.U, 3)} V`, off: 26 });
+      s += SZ.el("meter", 340, 200, 340, 80, { m: "A", t: ["Fotostrom", "Messverstärker", "(pA)"], off: 22 });
+      s += [[150, 200], [290, 200]].map(p => SZ.dot(...p)).join("");
       $("feSvg").innerHTML = s;
     }
     function plot() {
@@ -3813,7 +3916,7 @@ IBES.push({
     const Rr = r => r * (1 + .03 * hashRand("R" + r)), C1 = 470 * (1 + .07 * hashRand("C1")), C2 = 470 * (1 + .07 * hashRand("C2")), C3 = 1000 * (1 + .07 * hashRand("C3"));
     const Creal = c => c === "470" ? C1 : c === "p" ? C1 + C2 : c === "s" ? C1 * C2 / (C1 + C2) : C3;
     root.innerHTML = `
-    <section><div id="rcPal"></div><svg id="rcSch" viewBox="0 0 380 230" role="img" aria-label="Schaltplan"></svg>
+    <section><div id="rcPal"></div><svg id="rcSch" viewBox="-30 0 410 230" role="img" aria-label="Schaltplan"></svg>
       <div class="row"><button id="rcChg">Schalter auf Laden (1)</button><button id="rcDis">Schalter auf Entladen (2)</button></div>
       <div class="msg" id="rcMsg">Zuerst Spannungsquelle, Widerstand, Kondensator und mindestens einen Sensor einbauen.</div></section>
     <section><div class="row" id="rcViews"><button data-v="U">U(t)</button><button data-v="I">I(t)</button>
@@ -3832,22 +3935,22 @@ IBES.push({
     const ready = () => sel.q && sel.r && sel.c && (sel.s || sel.a);
     function capSym(c) {
       const one = (x, y) => `<path class="w" d="M${x - 14} ${y - 4}H${x + 14}M${x - 14} ${y + 4}H${x + 14}"/>`;
-      if (c === "p") return `<path class="w" d="M-18 -22V-4M18 -22V-4M-18 4V22M18 4V22M-18 -22H18M-18 22H18M0 -30V-22M0 22V30"/>${one(-18, 0)}${one(18, 0)}`;
-      if (c === "s") return `<path class="w" d="M0 -30V-16M0 -8V8M0 16V30"/>${one(0, -12)}${one(0, 12)}`;
-      return `<path class="w" d="M0 -30V-4M0 4V30"/>${one(0, 0)}`;
+      if (c === "p") return `<path class="w" d="M-18 -22V-4M18 -22V-4M-18 4V22M18 4V22M-18 -22H18M-18 22H18M0 -35V-22M0 22V35"/>${one(-18, 0)}${one(18, 0)}`;
+      if (c === "s") return `<path class="w" d="M0 -35V-16M0 -8V8M0 16V35"/>${one(0, -12)}${one(0, 12)}`;
+      return `<path class="w" d="M0 -35V-4M0 4V35"/>${one(0, 0)}`;
     }
     function circuit(on) {
       const L = d => `<path class="w" d="${d}"/>`, dot = (x, y) => `<circle cx="${x}" cy="${y}" r="3.5" fill="var(--ink)"/>`;
-      const slot = (k, x, y, label, sym, w = 56, h = 40) => `<g data-s="${k}" style="cursor:pointer"><rect class="slot${sel[k] ? " on" : ""}" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="5"/>${sel[k] ? `<g transform="translate(${x} ${y})">${sym}</g>` : `<text x="${x}" y="${y + 4}">${label}?</text>`}</g>` + (sel[k] && k !== "s" && k !== "a" ? `<text x="${x + (k === "c" ? 0 : 0)}" y="${y + h / 2 + 15}" style="paint-order:stroke;stroke:var(--board);stroke-width:4">${parts[k][2](sel[k])}</text>` : "");
+      const slot = (k, x, y, label, sym, w = 56, h = 40) => `<g data-s="${k}" style="cursor:pointer"><rect class="slot${sel[k] ? " on" : ""}" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="5"/>${sel[k] ? `<g transform="translate(${x} ${y})">${sym}</g>` : `<text x="${x}" y="${y + 4}">${label}?</text>`}</g>` + (sel[k] && k !== "s" && k !== "a" ? `<text x="${x + (k === "q" ? -32 : 0)}" y="${y + h / 2 + (k === "q" ? -16 : 15)}" style="paint-order:stroke;stroke:var(--board);stroke-width:4${k === "q" ? ";text-anchor:end" : ""}">${parts[k][2](sel[k])}</text>` : "");
       const tip = mode === "chg" ? [55, 40] : [95, 75];
       $("rcSch").innerHTML = L("M40 40V200H335V40H270V200M270 40H120M40 40H55M95 75V200") +
         L(on ? `M120 40L${tip}` : "M120 40L66 62") + dot(120, 40) + dot(55, 40) + dot(95, 75) + dot(270, 40) + dot(270, 200) +
         '<text x="55" y="27">1</text><text x="108" y="82">2</text><text x="122" y="27">S</text>' +
-        slot("q", 40, 120, "U₀", '<path class="w" d="M-14 -5H14M-7 5H7"/><text x="20" y="-5">+</text>') +
-        slot("a", 230, 40, "A", '<circle class="w" r="14"/><text y="4">A</text>', 46) +
-        slot("r", 170, 40, "R", '<rect class="w" x="-20" y="-8" width="40" height="16"/>') +
+        slot("q", 40, 120, "U₀", '<path class="w" d="M0 -20V-5M0 5V20M-14 -5H14"/><path class="w" d="M-7 5H7" style="stroke-width:5"/><text x="20" y="-2" style="font-weight:700">+</text><text x="20" y="14" style="font-weight:700">−</text>') +
+        slot("a", 230, 40, "A", '<path class="w" d="M-23 0H-14M14 0H23"/><circle class="w" r="14"/><text y="4">A</text>', 46) +
+        slot("r", 170, 40, "R", '<path class="w" d="M-28 0H-20M20 0H28"/><rect class="w" x="-20" y="-8" width="40" height="16"/>') +
         slot("c", 270, 120, "C", capSym(sel.c), 64, 70) +
-        slot("s", 335, 120, "V", '<circle class="w" r="14"/><text y="4">V</text>', 46);
+        slot("s", 335, 120, "V", '<path class="w" d="M0 -20V-14M0 14V20"/><circle class="w" r="14"/><text y="4">V</text>', 46);
       root.querySelectorAll("#rcPal button").forEach(b => b.setAttribute("aria-pressed", sel[b.dataset.k] == b.dataset.val));
       $("rcSch").querySelectorAll("[data-s]").forEach(g => g.onclick = () => { delete sel[g.dataset.s]; stop(); circuit(); });
     }
@@ -4128,7 +4231,7 @@ IBES.push({
     me._L = Lfe;
     const tau = () => (st.core ? Lfe : L0) / (R + RL);
     root.innerHTML = `
-      <section><svg id="slSvg" viewBox="0 0 440 210"></svg>
+      <section><svg id="slSvg" viewBox="-25 0 495 225"></svg>
         <div class="row"><button id="slCore"></button></div>
         <div class="row"><button class="primary" id="slOn">Einschalten</button><button id="slOff">Ausschalten</button><label class="lab-note"><input type="checkbox" id="slKeep"> Wiederholungsmessung</label><button id="slClr">Messungen löschen</button></div>
         <div class="row"><b class="lbl">Anzeige</b><button data-c="R">U_R (≙ Strom)</button><button data-c="L">U_L an der Spule</button></div>
@@ -4137,10 +4240,16 @@ IBES.push({
         <table id="slTab"></table></section>`;
     const cols = ["#ffb347", "#62aef5", "#5cf2a0"];
     function svg() {
-      let s = `<path class="w" d="M60 40H380V170H60Z"/><rect x="40" y="85" width="40" height="40" fill="#2a3540" stroke="var(--ink)"/><text x="60" y="102" style="font-size:10px">12 V</text><text x="60" y="116" style="font-size:10px">=</text>`;
-      s += `<rect x="150" y="28" width="90" height="24" fill="#5a3b1c"/>${[...Array(14)].map((_, i) => `<line x1="${152 + i * 6.3}" y1="29" x2="${151 + i * 6.3}" y2="51" stroke="#d08a3a" stroke-width="2"/>`).join("")}${st.core ? `<rect x="140" y="14" width="110" height="8" fill="#7a8a94"/><rect x="140" y="58" width="110" height="8" fill="#7a8a94"/><rect x="140" y="14" width="8" height="52" fill="#7a8a94"/><rect x="242" y="14" width="8" height="52" fill="#7a8a94"/>` : ""}<text x="195" y="82" style="font-size:10px">Spule${st.core ? " mit U- und I-Kern" : " ohne Kern"}</text>`;
-      s += `<rect x="300" y="160" width="60" height="20" fill="#cfdde4" stroke="#333"/><text x="330" y="175" style="font-size:10px;fill:#111">100 Ω</text><path d="M300 190H360" stroke="#62aef5"/><text x="330" y="204" style="font-size:10px;fill:#62aef5">Sensor U_R</text>`;
-      s += `<circle cx="110" cy="170" r="4" fill="#fff"/><line x1="110" y1="170" x2="${st.on ? 150 : 140}" y2="${st.on ? 170 : 150}" stroke="#fff" stroke-width="3"/><text x="125" y="196" style="font-size:10px">Schalter ${st.on ? "ein" : "aus"}</text>`;
+      const y0 = 65, y1 = 200, ch = st.ch;
+      let s = SZ.W(`M40 ${y0}H95M150 ${y0}H170M320 ${y0}H360M360 ${y1}H40M110 ${y0 + 40}V${y1}M170 ${y0}V22H205M285 22H320V${y0}M360 85H420M360 180H420`);
+      s += SZ.el("dc", 40, y0, 40, y1, { t: ["U₀", "12 V"], off: 24 });
+      s += SZ.el("coil", 170, y0, 320, y0, { core: st.core, t: st.core ? "Spule mit Eisenkern (U- und I-Kern)" : "Spule ohne Kern", off: 24 });
+      s += SZ.el("meter", 205, 22, 285, 22, { m: "V", side: 1 }) + SZ.txt(300, 18, "U_L", `text-anchor:start;font-size:11px${ch === "L" ? ";fill:#ffd84d" : ""}`);
+      s += SZ.el("R", 360, y0, 360, y1, { at: .5, t: ["R", "100 Ω"], off: 24 });
+      s += SZ.el("meter", 420, 85, 420, 180, { m: "V", side: -1, t: "U_R", off: 22 });
+      s += [[170, y0], [320, y0], [360, 85], [360, 180], [110, y1]].map(p => SZ.dot(...p)).join("");
+      s += SZ.toggle([150, y0], [95, y0], [110, y0 + 40], st.on ? "a" : "b", { col: "#ffd84d" });
+      s += `<text x="95" y="${y0 - 12}" style="font-size:10px">ein</text><text x="96" y="${y0 + 44}" style="font-size:10px;text-anchor:end">aus</text><text x="118" y="${y0 + 80}" style="font-size:10px;text-anchor:start">Umschalter: ${st.on ? "ein" : "aus"}</text>`;
       $("slSvg").innerHTML = s;
       $("slCore").textContent = st.core ? "Eisenkern entfernen" : "U- und I-Kern einsetzen";
       root.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === st.ch));
@@ -4194,7 +4303,7 @@ IBES.push({
     const raw = () => st.sgn * (Bcoil(st.N, st.I, st.x) + Bext);
     const Bread = () => raw() - st.tare + (Math.random() - .5) * .012;
     root.innerHTML = `
-      <section><svg id="spSvg" viewBox="0 0 440 210" style="touch-action:none"></svg>
+      <section><svg id="spSvg" viewBox="-45 0 485 210" style="touch-action:none"></svg>
         <div class="row"><b class="lbl">Spule</b><button data-n="600">600 Windungen</button><button data-n="1200">1200 Windungen</button></div>
         <div class="row"><b class="lbl">Stromregler am Netzgerät</b><input type="range" id="spI" min="0" max="1" step="0.01"></div>
         <div class="row"><b class="lbl">Sensorposition x (Eintauchtiefe)</b><input type="range" id="spX" min="-3" max="8" step="0.1"></div>
@@ -4212,11 +4321,12 @@ IBES.push({
       let s = `<rect x="${X(0)}" y="${top}" width="200" height="104" fill="#5a3b1c" stroke="#2a1a0c"/>`;
       const nw = st.N === 1200 ? 50 : 26; for (let k = 0; k <= nw; k++) { const xx = X(0) + 4 + k * 192 / nw; s += `<line x1="${xx}" y1="${top + 2}" x2="${xx - 3}" y2="${bot - 2}" stroke="#d08a3a" stroke-width="${st.N === 1200 ? 2 : 3}"/>`; }
       s += `<rect x="${X(0)}" y="${105 - 18}" width="200" height="36" fill="#0b1218" opacity=".85"/>`;
-      s += `<path class="w" d="M${X(0) + 20} ${bot}V190H40V150M${X(5) - 20} ${bot}V190H40"/><rect x="14" y="110" width="52" height="40" fill="#2a3540" stroke="var(--ink)"/><text x="40" y="128">Netz-</text><text x="40" y="142">gerät</text>`;
+      s += SZ.W(`M${X(0) + 20} ${bot}V172H140M70 172H40M40 32H${X(5) - 20}V${top}`) + SZ.el("meter", 140, 172, 70, 172, { m: "A", t: "I", off: 22 }) +
+        SZ.el("dc", 40, 172, 40, 32, { adj: true, plus: "b", side: -1, t: ["Netz-", "gerät"], off: 24, at: .45 });
       if (st.I > 0) { for (let k = 0; k < 5; k++) { const y = 105 - 12 + k * 6; s += `<line x1="${X(-.5)}" y1="${y}" x2="${X(5.5)}" y2="${y}" stroke="#62aef5" stroke-width="1" opacity="${Math.min(1, st.I * 1.4)}" stroke-dasharray="6 5"/>`; } }
       const tip = X(st.x); s += `<g id="spProbe" style="cursor:ew-resize"><rect x="${tip}" y="100" width="${440 - tip}" height="10" fill="#c9d3da"/><rect x="${tip - 2}" y="98" width="8" height="14" fill="#ffd84d"/><text x="${Math.min(410, tip + 60)}" y="94">Sensor${st.sgn < 0 ? " (umgedreht)" : ""}</text></g>`;
-      for (let c = -3; c <= 8; c++) s += `<line x1="${X(c)}" y1="196" x2="${X(c)}" y2="${c % 5 === 0 ? 186 : 190}" stroke="var(--mut)"/>${c % 1 === 0 ? `<text x="${X(c)}" y="208" style="font-size:9px">${c}</text>` : ""}`;
-      s += `<text x="${X(2.5)}" y="${top - 8}">Spule: N = ${st.N}, l = 5,0 cm</text>`;
+      for (let c = -3; c <= 8; c++) s += `<line x1="${X(c)}" y1="196" x2="${X(c)}" y2="${c % 5 === 0 ? 186 : 190}" stroke="var(--muted)"/>${c % 1 === 0 ? `<text x="${X(c)}" y="208" style="font-size:9px">${c}</text>` : ""}`;
+      s += `<text x="${X(2.5)}" y="22">Spule: N = ${st.N}, l = 5,0 cm</text>`;
       $("spSvg").innerHTML = s;
       root.querySelectorAll("[data-n]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.n === st.N));
       $("spIm").textContent = de(Iread(), 3) + " A";
