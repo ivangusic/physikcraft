@@ -2211,7 +2211,16 @@ const SZ = (() => {
     else { const mx = (a[0] + b[0]) / 2 - p[0], my = (a[1] + b[1]) / 2 - p[1], L = Math.hypot(mx, my) || 1, r = Math.min(Math.hypot(a[0] - p[0], a[1] - p[1]), Math.hypot(b[0] - p[0], b[1] - p[1])) * .85; tip = [p[0] + mx / L * r + (o.fx || 0), p[1] + my / L * r + (o.fy || 0)]; }
     return s + `<path class="w" d="M${p[0]} ${p[1]}L${tip[0].toFixed(1)} ${tip[1].toFixed(1)}" style="stroke-width:2.6${o.col ? ";stroke:" + o.col : ""}"/>`;
   }
-  return { el, W, dot, txt, toggle };
+  /* Messgerät parallel zu einem Bauteil, das mittig bei (mx|my) auf einer Leitung in Richtung (ux|uy) sitzt:
+     Abzweige im Abstand span vor und hinter dem Bauteil, kurze Arme der Länge arm zur Seite (side = ±1). */
+  function par(mx, my, ux, uy, o = {}) {
+    const span = o.span ?? 26, arm = o.arm ?? 48, sd = o.side ?? 1, nx = -uy * sd, ny = ux * sd;
+    const a = [mx - ux * span, my - uy * span], b = [mx + ux * span, my + uy * span];
+    const a2 = [a[0] + nx * arm, a[1] + ny * arm], b2 = [b[0] + nx * arm, b[1] + ny * arm];
+    return W(`M${a[0]} ${a[1]}L${a2[0]} ${a2[1]}M${b[0]} ${b[1]}L${b2[0]} ${b2[1]}`) + dot(...a) + dot(...b) +
+      el("meter", a2[0], a2[1], b2[0], b2[1], { m: o.m || "V", side: o.lside ?? sd, t: o.t, off: o.off ?? 22 });
+  }
+  return { el, W, dot, txt, toggle, par };
 })();
 
 // ==================== IBE: Elektronenablenkröhre (Querfeld, Wien-Filter, e/m) ====================
@@ -2381,14 +2390,14 @@ IBES.push({
     function svg() {
       const n = Math.min(12, Math.round(I(st.U) * 3));
       let s = `<rect x="40" y="30" width="290" height="90" rx="38" fill="#1f2c33" stroke="#9fb0bb"/><text x="150" y="112" style="font-size:10px;fill:var(--muted)">Hg-Dampf (${st.T} °C)</text>`;
-      s += SZ.W("M70 100V225M220 105V225M290 50V14H400V48M400 136V170H330");
+      s += SZ.W("M70 100V170M220 105V170M290 50V14H400V48M400 136V170H330");
       s += `<line x1="70" y1="50" x2="70" y2="100" stroke="#ff9a5c" stroke-width="4"/><text x="78" y="46" style="font-size:10px;text-anchor:start">Glühkathode K</text><line x1="220" y1="45" x2="220" y2="105" stroke="#c9d3da" stroke-width="2" stroke-dasharray="4 3"/><text x="228" y="100" style="font-size:10px;text-anchor:start">Gitter</text><line x1="290" y1="50" x2="290" y2="100" stroke="#c9d3da" stroke-width="4"/><text x="296" y="100" style="font-size:10px;text-anchor:start">Auffänger</text>`;
       for (let k = 0; k < n; k++) s += `<circle cx="${90 + (k * 53) % 190}" cy="${58 + (k * 29) % 40}" r="2.5" fill="#62aef5"/>`;
       s += SZ.el("dc", 70, 170, 220, 170, { adj: true, plus: "b", side: -1, t: `U = ${de(st.U, 1)} V`, off: 26, tdx: 0 });
-      s += SZ.el("meter", 70, 225, 220, 225, { m: "V", t: "Voltmeter", off: 24 });
+      s += SZ.par(145, 170, 1, 0, { side: 1, span: 42, arm: 54, t: "Voltmeter", off: 24 });
       s += SZ.el("dc", 220, 170, 330, 170, { plus: "a", t: [`U_G = ${de(st.UG, 1)} V`, "Gegenspannung"], off: 24 });
       s += SZ.el("meter", 400, 48, 400, 136, { m: "A", side: -1, t: ["Auffänger-", "strom"], off: 22 });
-      s += [[70, 170], [220, 170]].map(p => SZ.dot(...p)).join("");
+      s += [[220, 170]].map(p => SZ.dot(...p)).join("");
       $("fhSvg").innerHTML = s;
     }
     function plot() {
@@ -2592,14 +2601,13 @@ IBES.push({
     const word = b => b < .02 ? "kein Leuchten" : b < .15 ? "kurzes, sehr schwaches Leuchten" : b < .5 ? "kurzes, deutliches Aufleuchten" : b < 1 ? "kurzes, helles Aufleuchten" : "sehr helles Aufleuchten";
     function sch() {
       const b = perc(bright(st.T)), glow = `rgba(255,${200 + 55 * b | 0},${80 + 100 * b | 0},${b})`;
-      $("blSch").innerHTML = SZ.W("M40 40H120M240 40H420M40 200H420M180 80H280") +
+      $("blSch").innerHTML = SZ.W("M40 40H140M270 40H420M40 200H420") +
         SZ.el("dc", 40, 40, 40, 200, { adj: true, side: -1, t: ["Netzgerät", de(st.U, 1) + " V"], off: 26 }) +
-        SZ.el("cap", 180, 40, 180, 200, { side: -1, t: st.C * 1e6 + " µF", off: 24 }) + SZ.dot(180, 80) + SZ.dot(180, 200) +
-        SZ.el("meter", 280, 80, 280, 200, { m: "V", side: -1, t: "U_C", off: 24, at: .55 }) + SZ.dot(280, 200) +
+        SZ.el("cap", 210, 40, 210, 200, { t: st.C * 1e6 + " µF", off: 22 }) + SZ.par(210, 120, 0, 1, { side: -1, t: "U_C" }) +
         `<circle cx="420" cy="120" r="${16 + 26 * b}" fill="${glow}" opacity="${.35 + .5 * b}"/>` +
         SZ.el("lamp", 420, 40, 420, 200, { fill: b > .02 ? glow : "var(--board)", t: ["Lampe", "3,8 V / 70 mA"], off: 24 }) +
-        SZ.toggle([180, 40], [120, 40], [240, 40], st.sw === "A" ? "a" : st.sw === "B" ? "b" : null, { fx: 14, fy: -30, col: "#ffd84d" }) +
-        '<text x="120" y="27">A</text><text x="240" y="27">B</text>';
+        SZ.toggle([210, 40], [140, 40], [270, 40], st.sw === "A" ? "a" : st.sw === "B" ? "b" : null, { fx: 14, fy: -30, col: "#ffd84d" }) +
+        '<text x="140" y="27">A</text><text x="270" y="27">B</text>';
       root.querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.c * 1e-6 === st.C));
       $("blUm").textContent = de(st.U, 1) + " V"; $("blUc").textContent = de(st.u, 2) + " V";
     }
@@ -3079,12 +3087,11 @@ IBES.push({
         s += SZ.el("meter", 360, 150, 60, 150, { m: "A", at: .6, side: -1, t: "Multimeter (I_eff)", off: 24 });
       } else {
         const on = !!st.free;
-        s = SZ.W("M60 40H160M280 40H380M60 150H380M220 75H290");
+        s = SZ.W("M60 40H160M280 40H380M60 150H380");
         s += SZ.el("dc", 60, 40, 60, 150, { t: ["Netz-", "gerät"], off: 24 });
         s += SZ.el("cap", 220, 40, 220, 150, { t: cl, off: 22 });
-        s += SZ.el("meter", 290, 75, 290, 150, { m: "V", side: -1, t: ["Oszi", "U_C"], off: 22 });
+        s += SZ.par(220, 95, 0, 1, { side: -1, t: ["Oszi", "U_C"] });
         s += SZ.el("coil", 380, 40, 380, 150, { core: st.core, side: -1, t: ["L", st.core ? "mit Kern" : "ohne Kern"], off: 22 });
-        s += [[220, 75], [220, 150], [290, 150]].map(p => SZ.dot(...p)).join("");
         s += SZ.toggle([220, 40], [160, 40], [280, 40], on ? "b" : "a", { col: "#ffd84d" });
         s += `<text x="160" y="28" style="font-size:10px">Laden</text><text x="280" y="28" style="font-size:10px">Spule</text><text x="220" y="178" style="font-size:10px">Umschalter: ${on ? "Kondensator an der Spule" : "Kondensator wird geladen"}</text>`;
       }
@@ -3660,12 +3667,12 @@ IBES.push({
     function svg() {
       const i = I(st.led, st.U), gl = clamp(i / 20, 0, 1), c = cols[st.led], ir = st.led === "ir";
       const nm = LED.find(x => x[0] === st.led)[1];
-      let s = SZ.W("M40 190H260M260 60H340M260 170H340M40 40H260");
+      let s = SZ.W("M40 190H260M40 40H260");
       s += SZ.el("dc", 40, 190, 40, 40, { adj: true, plus: "b", t: ["Netz-", "gerät"], off: 24 });
       s += SZ.el("meter", 40, 40, 260, 40, { m: "mA", at: .5, side: -1, t: "Strommesser", off: 24 });
       s += `<circle cx="260" cy="115" r="${14 + 12 * gl}" fill="${c}" opacity="${ir ? 0 : .5 * gl}"/>`;
       s += SZ.el("led", 260, 40, 260, 190, { glow: ir ? 0 : gl, color: c, t: [nm + "-LED", "Durchlassrichtung"], off: 22 });
-      s += SZ.el("meter", 340, 60, 340, 170, { m: "V", side: -1, t: "U", off: 22 }) + [[260, 60], [260, 170]].map(p => SZ.dot(...p)).join("");
+      s += SZ.par(260, 115, 0, 1, { side: -1, arm: 62, t: "U" });
       s += ir ? `<text x="150" y="150" style="font-size:10px">(Licht unsichtbar,</text><text x="150" y="163" style="font-size:10px">nur mit Handykamera sichtbar)</text>` : "";
       s += `<text x="190" y="220" style="font-size:11px">U = ${de(st.U, 2)} V · I = ${de(i, 2)} mA</text>`;
       $("leSvg").innerHTML = s;
@@ -3728,11 +3735,10 @@ IBES.push({
       s += `<path d="M104 80 L246 80" stroke="${col}" stroke-width="${2 + 4 * st.gr / 100}" opacity=".85"/>`;
       const n = Math.round(i / 6); for (let k = 0; k < n; k++) { const y = 56 + k * 48 / Math.max(1, n - 1); s += `<circle cx="${236 - 14 * ((k * 37) % 10) / 10}" cy="${y}" r="2" fill="#62aef5"/>`; }
       s += `<text x="292" y="40" style="font-size:10px;text-anchor:start">Fotokathode</text><text x="186" y="24" style="font-size:10px">Ringanode</text>`;
-      s += SZ.W("M205 98V145H150V200M150 200V245M290 245V200H340M340 80H256");
+      s += SZ.W("M205 98V145H150V200M290 200H340M340 80H256");
       s += SZ.el("dc", 150, 200, 290, 200, { adj: true, plus: "b", side: -1, t: "Gegenspannung", off: 26 });
-      s += SZ.el("meter", 150, 245, 290, 245, { m: "V", t: `U = ${de(st.U, 3)} V`, off: 26 });
+      s += SZ.par(220, 200, 1, 0, { side: 1, span: 42, arm: 54, t: `U = ${de(st.U, 3)} V`, off: 24 });
       s += SZ.el("meter", 340, 200, 340, 80, { m: "A", t: ["Fotostrom", "Messverstärker", "(pA)"], off: 22 });
-      s += [[150, 200], [290, 200]].map(p => SZ.dot(...p)).join("");
       $("feSvg").innerHTML = s;
     }
     function plot() {
@@ -4234,7 +4240,7 @@ IBES.push({
     me._L = Lfe;
     const tau = () => (st.core ? Lfe : L0) / (R + RL);
     root.innerHTML = `
-      <section><svg id="slSvg" viewBox="-25 0 495 225"></svg>
+      <section><svg id="slSvg" viewBox="-25 -12 495 237"></svg>
         <div class="row"><button id="slCore"></button></div>
         <div class="row"><button class="primary" id="slOn">Einschalten</button><button id="slOff">Ausschalten</button><label class="lab-note"><input type="checkbox" id="slKeep"> Wiederholungsmessung</label><button id="slClr">Messungen löschen</button></div>
         <div class="row"><b class="lbl">Anzeige</b><button data-c="R">U_R (≙ Strom)</button><button data-c="L">U_L an der Spule</button></div>
@@ -4244,13 +4250,13 @@ IBES.push({
     const cols = ["#ffb347", "#62aef5", "#5cf2a0"];
     function svg() {
       const y0 = 65, y1 = 200, ch = st.ch;
-      let s = SZ.W(`M40 ${y0}H95M150 ${y0}H170M320 ${y0}H360M360 ${y1}H40M110 ${y0 + 40}V${y1}M170 ${y0}V22H205M285 22H320V${y0}M360 85H420M360 180H420`);
+      let s = SZ.W(`M40 ${y0}H95M150 ${y0}H170M320 ${y0}H360M360 ${y1}H40M110 ${y0 + 40}V${y1}`);
       s += SZ.el("dc", 40, y0, 40, y1, { t: ["U₀", "12 V"], off: 24 });
       s += SZ.el("coil", 170, y0, 320, y0, { core: st.core, t: st.core ? "Spule mit Eisenkern (U- und I-Kern)" : "Spule ohne Kern", off: 24 });
-      s += SZ.el("meter", 205, 22, 285, 22, { m: "V", side: 1 }) + SZ.txt(300, 18, "U_L", `text-anchor:start;font-size:11px${ch === "L" ? ";fill:#ffd84d" : ""}`);
+      s += SZ.par(245, y0, 1, 0, { side: -1, span: 40, arm: 36 }) + SZ.txt(245, 9, "U_L", "font-size:11px");
       s += SZ.el("R", 360, y0, 360, y1, { at: .5, t: ["R", "100 Ω"], off: 24 });
-      s += SZ.el("meter", 420, 85, 420, 180, { m: "V", side: -1, t: "U_R", off: 22 });
-      s += [[170, y0], [320, y0], [360, 85], [360, 180], [110, y1]].map(p => SZ.dot(...p)).join("");
+      s += SZ.par(360, (y0 + y1) / 2, 0, 1, { side: -1, span: 30, arm: 55, t: "U_R" });
+      s += [[110, y1]].map(p => SZ.dot(...p)).join("");
       s += SZ.toggle([150, y0], [95, y0], [110, y0 + 40], st.on ? "a" : "b", { col: "#ffd84d" });
       s += `<text x="95" y="${y0 - 12}" style="font-size:10px">ein</text><text x="96" y="${y0 + 44}" style="font-size:10px;text-anchor:end">aus</text><text x="118" y="${y0 + 80}" style="font-size:10px;text-anchor:start">Umschalter: ${st.on ? "ein" : "aus"}</text>`;
       $("slSvg").innerHTML = s;
