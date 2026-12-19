@@ -4730,6 +4730,9 @@ const godMode = () => /^god\s*mode$/i.test(String(game.name || "").trim());
 const escapeOpen = w => IBE_LAB || godMode() || worldPoints(w) >= escapeNeed(w);
 const isFinal = w => !IBE_LAB && w === WORLDS.length; // letzte Welt: Singularität und Hall of Fame
 const finalSolved = () => riddlesIn(WORLDS.length).every(riddleDone);
+// Finale: erst spielbar, wenn alle Escape-Rooms der Welten davor geschafft sind (Tor per Code geöffnet)
+const escapesMissing = () => IBE_LAB || godMode() ? [] : WORLDS.slice(0, -1).map(x => x.n).filter(n => !(game.portals && game.portals[n]));
+const finalChestsOpen = w => escapeOpen(w) && escapesMissing().length === 0;
 const portalOpen = w => IBE_LAB || godMode() || !!(game.portals && game.portals[w]) || (isFinal(w) && finalSolved());
 
 // ---------- Rätsel der Escape-Rooms (Werte je Spielername verschieden, Code daher nicht abschreibbar) ----------
@@ -4839,6 +4842,8 @@ const codeOf = w => riddlesIn(w).map(r => riddleData(r).d).join("");
 const codeShown = w => riddlesIn(w).map(r => riddleDone(r) ? riddleData(r).d : "_").join(" ");
 
 function openRiddle(r) {
+  if (isFinal(r.world) && escapeOpen(r.world) && escapesMissing().length) { const m = escapesMissing();
+    return openModal(`<span class="chip">Finale · Singularität</span><span class="chip k">Truhe ${r.slot} von 4</span><h2 class="px">🔒 ${r.title}</h2><p>Die Singularität lässt sich nur bändigen, wenn du <b>alle Escape-Rooms</b> des Universums geschafft hast. Es fehlen noch <b>${m.length}</b> von ${WORLDS.length - 1}:</p><p>${m.map(n => `<span class="chip">${worldLabel(n)}</span>`).join(" ")}</p><p class="lab-note">Reise dazu durch die Wurmlöcher zurück, löse dort die Rätsel im Escape-Room und öffne das Tor mit dem Code.</p><div class="row"><button class="primary" onclick="closeModal()">Zurück</button></div>`); }
   if (isFinal(r.world) && !escapeOpen(r.world)) { const p = worldPoints(r.world), need = escapeNeed(r.world);
     return openModal(`<span class="chip">Finale · Singularität</span><span class="chip k">Truhe ${r.slot} von 4</span><h2 class="px">🔒 ${r.title}</h2><p>Die Singularität hält die Truhen noch versiegelt. Sie lassen sich erst öffnen, wenn du in dieser Welt <b>${need} Punkte</b> gesammelt hast.</p><div class="meter"><div style="width:${Math.min(100, p / need * 100)}%"></div><span>${p} / ${need} Punkte</span></div><p class="lab-note">Löse dazu Aufgaben und IBE-Aufträge in dieser Welt.</p><div class="row"><button class="primary" onclick="closeModal()">Zurück</button></div>`); }
   const D = riddleData(r), st = game.riddles[r.id];
@@ -5335,7 +5340,7 @@ function placeStationBlocks() {
 }
 function stationTex(s) {
   if (s.kind === "ibe") return ibeDone(s.ref) ? TEX.labDone : TEX.lamp;
-  if (s.kind === "riddle") return riddleDone(s.ref) ? TEX.chestDone : isFinal(s.ref.world) && !escapeOpen(s.ref.world) ? TEX.lock : TEX.chest;
+  if (s.kind === "riddle") return riddleDone(s.ref) ? TEX.chestDone : isFinal(s.ref.world) && !finalChestsOpen(s.ref.world) ? TEX.lock : TEX.chest;
   const st = game.tasks[s.ref.id];
   if (st && st.done) return TEX.done; if (st && st.seen) return TEX.seen;
   return s.ref.type === "num" ? TEX.num : s.ref.type === "order" ? TEX.ord : TEX.mc;
@@ -5421,7 +5426,7 @@ const TAG_H = { task: 2.6, ibe: 4.2, riddle: 1.7, board: 3.3, door: 3.1, portal:
 const TAG_D = { task: 11, ibe: 22, riddle: 8, board: 8, door: 18, portal: 45, back: 30 };
 function tagText(s) {
   const w = game.world || 1;
-  if (s.kind === "riddle" && isFinal(w)) return escapeOpen(w) ? `${riddleDone(s.ref) ? "✓" : "🔐"} Truhe ${s.ref.slot}: Q${s.ref.slot}` : `🔒 Truhe ${s.ref.slot}: ab ${escapeNeed(w)} Punkten`;
+  if (s.kind === "riddle" && isFinal(w)) return finalChestsOpen(w) ? `${riddleDone(s.ref) ? "✓" : "🔐"} Truhe ${s.ref.slot}: Q${s.ref.slot}` : !escapeOpen(w) ? `🔒 Truhe ${s.ref.slot}: ab ${escapeNeed(w)} Punkten` : `🔒 Truhe ${s.ref.slot}: erst alle Escape-Rooms`;
   if (s.kind === "riddle") return `🔐 Tresor ${s.ref.slot}${riddleDone(s.ref) ? ": Ziffer " + riddleData(s.ref).d : ""}`;
   if (s.kind === "board") return isFinal(w) ? `Singularität: ${riddlesIn(w).filter(riddleDone).length}/4 Truhen` : `Code: ${codeShown(w)}`;
   if (s.kind === "door") { const p = worldPoints(w), n = escapeNeed(w); return p >= n ? "🔓 Escape-Room offen" : `🔒 Escape-Room: ${p}/${n} Punkte`; }
@@ -5722,7 +5727,7 @@ function openHelp() {
   <li><b style="color:${TOPICS[AR.E].col}">Osten:</b> ${tl(AR.E)} Aufgaben zu ${TOPICS[AR.E].name}</li>
   <li><b style="color:${TOPICS[AR.N].col}">Norden:</b> ${tl(AR.N)} Aufgaben zu ${TOPICS[AR.N].name}</li>
   <li><b>IBEs:</b> ${ibesIn(w).map(i => i.short).join(", ") || "–"}</li></ul>
-  ${isFinal(w) ? `<p><b>Das Finale:</b> In der Mitte dieser Welt schwebt die <b>Singularität</b>. Um sie herum stehen vier Truhen mit je einer Aufgabe aus Q1, Q2, Q3 und Q4. Sie lassen sich öffnen, sobald du hier <b>${escapeNeed(w)} Punkte</b> gesammelt hast. Sind alle vier gelöst, öffnet sich im Norden das Tor zur <b>Hall of Fame</b>.</p>` : `<p><b>So kommst du weiter:</b> Sammle in dieser Welt mindestens <b>${escapeNeed(w)} Punkte</b>. Dann öffnet sich die Tür des <b>Escape-Rooms</b> in der Mitte. Darin stehen vier Tresore mit Rätseln. Jeder geöffnete Tresor verrät eine Ziffer. Mit dem vierstelligen Code öffnest du das Wurmloch im Norden. Ein geöffnetes Wurmloch bleibt offen, und das Rück-Wurmloch im Süden ist immer offen.</p>`}
+  ${isFinal(w) ? `<p><b>Das Finale:</b> In der Mitte dieser Welt schwebt die <b>Singularität</b>. Um sie herum stehen vier Truhen mit je einer Aufgabe aus Q1, Q2, Q3 und Q4. Sie lassen sich erst öffnen, wenn du <b>alle Escape-Rooms</b> der anderen Welten geschafft und hier <b>${escapeNeed(w)} Punkte</b> gesammelt hast. Sind alle vier gelöst, öffnet sich im Norden das Tor zur <b>Hall of Fame</b>.</p>` : `<p><b>So kommst du weiter:</b> Sammle in dieser Welt mindestens <b>${escapeNeed(w)} Punkte</b>. Dann öffnet sich die Tür des <b>Escape-Rooms</b> in der Mitte. Darin stehen vier Tresore mit Rätseln. Jeder geöffnete Tresor verrät eine Ziffer. Mit dem vierstelligen Code öffnest du das Wurmloch im Norden. Ein geöffnetes Wurmloch bleibt offen, und das Rück-Wurmloch im Süden ist immer offen.</p>`}
   <p>Jede Aufgabe ist ein <b>Block auf einem Holzsockel</b>. Die Farbe verrät den Typ: <b style="color:#f2c230">gelb Σ = Rechnen</b>, <b style="color:#38c8e8">türkis ? = Auswahl</b>, <b style="color:#c06cf0">violett ≡ = Argumentationskette</b>. Gelöste Blöcke werden <b style="color:#3fbf62">grün</b>. Die leuchtenden Labor-Säulen sind die <b>interaktiven Bildschirmexperimente (IBEs)</b>.</p>
   <p>Lauf zu einem Block. Wenn du davor stehst, erscheint unten eine Schaltfläche. Öffnen mit <span class="kbd">E</span>, mit der Schaltfläche oder durch Antippen des Blocks.</p>
   <p>Punkte: volle Punkte beim ersten Versuch, weniger bei weiteren Versuchen. Nach zwei Fehlversuchen kannst du dir die Lösung anzeigen lassen (dann ohne Punkte). Dein Spielstand wird im Browser gemerkt. Mit <b>Speichern</b> erhältst du eine Datei für deine Lehrkraft.</p>
@@ -5837,7 +5842,7 @@ function openFinalIntro() {
   if (modalOpen()) return;
   openModal(`<span class="chip">${curWorld().name}</span><h2 class="px">⚠ Eine Singularität!</h2>
   <p>Im Orbital-Kern ist eine <b>Singularität</b> entstanden, ein winziges Schwarzes Loch. Sie verschluckt Licht und Materie und bringt die Physik im ganzen Universum durcheinander: Feldlinien verknoten sich, Schwingungen geraten aus dem Takt, Photonen verirren sich, Elektronen springen auf falsche Niveaus.</p>
-  <p>Die Singularität schwebt im <b>Escape-Room</b> in der Mitte dieser Welt. Um sie herum stehen <b>vier Truhen</b>, je eine mit einer Aufgabe aus <b>Q1, Q2, Q3 und Q4</b>. Zeig noch einmal dein Wissen aus allen vier Semestern: Jede gelöste Truhe schwächt die Singularität. Sind alle vier offen, ist sie gebändigt, und im Norden öffnet sich das letzte Tor zur <b>Hall of Fame</b>.</p>
+  <p>Die Singularität schwebt frei in der Mitte dieser Welt. Um sie herum stehen <b>vier Truhen</b>, je eine mit einer Aufgabe aus <b>Q1, Q2, Q3 und Q4</b>. Zeig noch einmal dein Wissen aus allen vier Semestern: Jede gelöste Truhe schwächt die Singularität. Sind alle vier offen, ist sie gebändigt, und im Norden öffnet sich das letzte Tor zur <b>Hall of Fame</b>.${escapesMissing().length ? ` <b>Aber Achtung:</b> Die Truhen geben ihr Geheimnis erst preis, wenn du <b>alle Escape-Rooms</b> des Universums geschafft hast. Dir fehlen noch ${escapesMissing().length}.` : ""}</p>
   <div class="row"><button class="primary" onclick="closeModal()">Los geht's</button></div>`);
 }
 
