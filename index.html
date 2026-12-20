@@ -156,6 +156,11 @@ input,textarea,.modal-card{-webkit-user-select:text;user-select:text}
 #hofEnd{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(720px,94vw);background:rgba(12,14,22,.92);border:2px solid #ffd84d;padding:12px 18px;z-index:20;color:var(--text)}
 #hofEnd h2{margin:0 0 6px;color:#ffd84d}
 #hofFade{position:fixed;inset:0;background:#000;pointer-events:none;z-index:19;opacity:1}
+.pf-fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.86em;line-height:1.1;margin:0 .1em}
+.pf-fr>span:first-child{border-bottom:1px solid currentColor;padding:0 .15em}
+.pf-fr>span:last-child{padding:0 .15em}
+.pf-rad{border-top:1px solid currentColor;padding-top:1px;margin-left:1px}
+.pf sub,.pf sup{font-size:.72em}
 </style></head><body>
 <canvas id="worldCanvas"></canvas>
 <div id="tags"></div>
@@ -363,6 +368,72 @@ function closeModal() {
   $("modalOverlay").classList.add("hidden"); syncHUD();
 }
 $("modalOverlay").addEventListener("pointerdown", e => { if (e.target.id === "modalOverlay") closeModal(); });
+
+// ==================== SCHREIBWEISE WIE IM LÖSUNGSBUCH ====================
+// Formatiert angezeigten Text: Brüche gestapelt (m/s → Bruch), Indizes tiefgestellt (F_G → F mit G),
+// ℓ für Längen, Wurzel mit Strich, e^(…) hochgestellt, Tausender mit schmalem Leerzeichen.
+const PF = (() => {
+  const A = "A-Za-z0-9α-ωΑ-ΩµℓäöüÄÖÜ₀-₉⁰-⁹⁻²³½∞√∛·'\uE000-\uE0FF";
+  const RUN = `[${A}]+`, store = [];
+  const ph = h => { store.push(h); return String.fromCharCode(0xE000 + store.length - 1); };
+  const un = s => s.replace(/[\uE000-\uE0FF]/g, c => un(store[c.charCodeAt(0) - 0xE000]));
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const isWord = s => /^[A-Za-zäöüÄÖÜß]{3,}$/.test(s) && !/^(rad|min|mol|kg|keV|MeV|GeV|GHz|MHz|kHz)$/.test(s);
+  const frac = (n, d) => ph(`<span class="pf-fr"><span>${n}</span><span>${d}</span></span>`);
+  const strip = s => { const m = s.match(/^\uE0FF?(.*)$/); return s; };
+  const groups = []; // Platzhalter für Klammern: {inner}
+  function slashes(s) {
+    return s.replace(new RegExp(`(${RUN})/(${RUN})`, "g"), (all, n, d) => {
+      if (n.startsWith("·") || d.startsWith("·")) return all;
+      if (isWord(n) && isWord(d)) return all;
+      const g = x => { const k = x.length === 1 && groups[x.charCodeAt(0) - 0xE000]; return k ? k : x; };
+      return frac(g(n), g(d));
+    });
+  }
+  function fmt(text) {
+    store.length = 0; groups.length = 0;
+    let s = esc(text);
+    if (!/[\/_^]|\d\.\d{3}|[με]r|(?<![A-Za-zäöüÄÖÜß])l(?![A-Za-zäöüß])/.test(s)) return null;
+    s = s.replace(/Linien\/mm/g, "Linien pro mm");
+    s = s.replace(/(\d)\.(\d{3})(?!\d)/g, "$1\u202F$2");
+    s = s.replace(/(?<![A-Za-zäöüÄÖÜß-])l(?![A-Za-zäöüß'-])/g, "ℓ");
+    s = s.replace(/(?<![A-Za-zäöüÄÖÜß])([A-Za-zα-ωΑ-ΩΔΦλ])_([A-Za-z0-9äöü½]+(?:,max)?)/g, (a, x, i) => x + ph(`<sub>${i}</sub>`));
+    s = s.replace(/([με])r(?![A-Za-zäöüß])/g, (a, x) => x + ph("<sub>r</sub>"));
+    // Klammern von innen nach außen
+    for (let k = 0; k < 40; k++) {
+      const m = s.match(/(\^|√|∛)?\(([^()]*)\)/); if (!m) break;
+      const inner = slashes(m[2]);
+      let rep;
+      if (m[1] === "^") rep = ph(`<sup>${inner}</sup>`);
+      else if (m[1]) rep = ph(`${m[1]}<span class="pf-rad">${inner}</span>`);
+      else { rep = ph(`(${inner})`); groups[rep.charCodeAt(0) - 0xE000] = inner; }
+      s = s.slice(0, m.index) + rep + s.slice(m.index + m[0].length);
+    }
+    s = slashes(s);
+    const out = un(s);
+    return out === esc(text) ? null : out;
+  }
+  const SKIP = "svg,input,textarea,script,style,a,.pf,.nofmt,code";
+  function walk(root) {
+    if (!root || root.nodeType === 3 && !root.parentElement) return;
+    if (root.nodeType === 3) { node(root); return; }
+    if (root.nodeType !== 1 || root.closest(SKIP)) return;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = [];
+    while (tw.nextNode()) L.push(tw.currentNode);
+    L.forEach(node);
+  }
+  function node(t) {
+    const p = t.parentElement; if (!p || p.closest(SKIP)) return;
+    const h = fmt(t.nodeValue); if (h == null) return;
+    const sp = document.createElement("span"); sp.className = "pf"; sp.innerHTML = h; t.replaceWith(sp);
+  }
+  function watch(el) {
+    walk(el);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === "characterData") node(m.target); else m.addedNodes.forEach(walk); } }).observe(el, { childList: true, subtree: true, characterData: true });
+  }
+  return { fmt, walk, watch };
+})();
+PF.watch($("modalBody")); PF.watch($("toast"));
 
 // ==================== SVG-FIGUREN ====================
 // Diagramm: o = {w,h,x:[x0,x1,step],y:[y0,y1,step],xl,yl,series:[{f|pts,col,dash,w,dots}],ann:[svg strings using X(),Y()]}
@@ -653,8 +724,8 @@ const KE = {
   diel: "Vorgänge in einem Dielektrikum deuten.",
   iq: "die Stromstärke mit I = ΔQ/Δt berechnen.",
   wel: "die elektrische Arbeit W = Q·U bestimmen und daraus die Geschwindigkeit beschleunigter Ladungsträger berechnen.",
-  cad: "die Abhängigkeit der Kapazität von A, d und εr beschreiben (C = ε₀εr·A/d).",
-  en: "die Energie eines geladenen Kondensators berechnen (E = ½CU²).",
+  cad: "die Abhängigkeit der Kapazität von A, d und εr beschreiben (C = ε₀·εr·A/d).",
+  en: "die Energie eines geladenen Kondensators berechnen (E = ½·C·U²).",
   exp: "ein Experiment zum Auf- und Entladen eines Kondensators planen, durchführen und auswerten.",
   th: "experimentell die Halbwertszeit ermitteln und damit die Kapazität bestimmen (T½ = ln2·R·C).",
   herl: "die Formel T½ = ln(2)·R·C herleiten.",
@@ -701,7 +772,7 @@ T({ id: "E5", topic: "E", type: "mc", title: "Probekörper", k: KE.begr,
   a: 0, sol: "Ein Probekörper soll das Feld ausmessen, nicht verändern. Eine große Probeladung würde durch Influenz die Ladungsverteilung der felderzeugenden Körper verschieben." });
 T({ id: "E6", topic: "E", type: "num", title: "Coulombkraft zweier Kugeln", k: KE.coul,
   q: "Zwei kleine geladene Kugeln tragen jeweils Q = 2,0 nC und sind 3,0 cm voneinander entfernt (Luft). Berechne den Betrag der Coulombkraft in <b>µN</b>.",
-  a: 39.95, unit: "µN", hint: "F = 1/(4πε₀) · Q₁Q₂/r² mit 1/(4πε₀) ≈ 8,988·10⁹ Nm²/C². Umrechnen: 1 nC = 10⁻⁹ C, 3 cm = 0,03 m.",
+  a: 39.95, unit: "µN", hint: "F = 1/(4π·ε₀) · Q₁·Q₂/r² mit 1/(4π·ε₀) ≈ 8,988·10⁹ N·m²/C². Umrechnen: 1 nC = 10⁻⁹ C, 3 cm = 0,03 m.",
   sol: "F = 8,988·10⁹ · (2·10⁻⁹)² / (0,03)² N ≈ 4,0·10⁻⁵ N = 40 µN." });
 T({ id: "E7", topic: "E", type: "num", title: "Wasserstoffatom", k: KE.coul,
   q: "Im Wasserstoffatom ist das Elektron im Mittel r = 5,29·10⁻¹¹ m vom Proton entfernt. Berechne die Coulombkraft in N.",
@@ -713,13 +784,13 @@ T({ id: "E8", topic: "E", type: "mc", title: "Coulombkraft skalieren", k: KE.cou
   a: 0, hint: "F ∼ Q₁·Q₂ und F ∼ 1/r².", sol: "Halber Abstand: Faktor 4. Doppelte Ladung: Faktor 2. Zusammen: 4 · 2 = 8." });
 T({ id: "E9", topic: "E", type: "num", title: "Feldstärke einer Punktladung", k: KE.fs,
   q: "Berechne die Feldstärke im Abstand 10 cm von einer Punktladung Q = 5,0 nC in <b>N/C</b>.",
-  a: 4494, unit: "N/C", hint: "E = 1/(4πε₀) · Q/r²", sol: "E = 8,988·10⁹ · 5·10⁻⁹ / 0,1² N/C ≈ 4,49·10³ N/C." });
+  a: 4494, unit: "N/C", hint: "E = 1/(4π·ε₀) · Q/r²", sol: "E = 8,988·10⁹ · 5·10⁻⁹ / 0,1² N/C ≈ 4,49·10³ N/C." });
 T({ id: "E10", topic: "E", type: "num", title: "Feldstärke aus Kraftmessung", k: KE.fs,
   q: "Auf eine Probeladung q = 8,0 nC wirkt im Feld die Kraft F = 0,32 mN. Berechne den Betrag der Feldstärke in N/C.",
   a: 4e4, unit: "N/C", hint: "Definition: E = F/q.", sol: "E = 3,2·10⁻⁴ N / 8·10⁻⁹ C = 4,0·10⁴ N/C." });
 T({ id: "E11", topic: "E", type: "order", title: "Herleitung der Feldstärke einer Punktladung", k: KE.fs,
   q: "Leite die Feldstärke einer Punktladung Q her.",
-  steps: ["Eine kleine Probeladung q wird im Abstand r von Q in das Feld gebracht.", "Auf q wirkt die Coulombkraft F = 1/(4πε₀) · Q·q/r².", "Die Feldstärke ist definiert als E = F/q.", "Einsetzen: E = 1/(4πε₀) · Q·q/(r²·q).", "q kürzt sich: E = 1/(4πε₀) · Q/r². Die Feldstärke hängt nur von Q und r ab, nicht von der Probeladung."],
+  steps: ["Eine kleine Probeladung q wird im Abstand r von Q in das Feld gebracht.", "Auf q wirkt die Coulombkraft F = 1/(4π·ε₀) · Q·q/r².", "Die Feldstärke ist definiert als E = F/q.", "Einsetzen: E = 1/(4π·ε₀) · Q·q/(r²·q).", "q kürzt sich: E = 1/(4π·ε₀) · Q/r². Die Feldstärke hängt nur von Q und r ab, nicht von der Probeladung."],
   sol: "Weil sich q herauskürzt, beschreibt E eine Eigenschaft des Feldes selbst." });
 T({ id: "E12", topic: "E", type: "mc", title: "Influenz oder Polarisation?", k: KE.infl,
   q: "Was unterscheidet Influenz von Polarisation?",
@@ -758,13 +829,13 @@ T({ id: "E20", topic: "E", type: "num", title: "Mittlere Stromstärke", k: KE.iq
   a: 4.7, unit: "mA", hint: "I = ΔQ/Δt", sol: "I = 2,35·10⁻³ C / 0,5 s = 4,7·10⁻³ A = 4,7 mA." });
 T({ id: "E21", topic: "E", type: "num", title: "Elektronenkanone", k: KE.wel,
   q: "Ein Elektron startet in Ruhe und wird mit U = 200 V beschleunigt. Berechne seine Endgeschwindigkeit in <b>10⁶ m/s</b>.",
-  a: 8.387, unit: "·10⁶ m/s", hint: "e·U = ½·m·v², m = 9,109·10⁻³¹ kg.", sol: "v = √(2eU/m) = √(2 · 1,602·10⁻¹⁹ · 200 / 9,109·10⁻³¹) m/s ≈ 8,39·10⁶ m/s." });
+  a: 8.387, unit: "·10⁶ m/s", hint: "e·U = ½·m·v², m = 9,109·10⁻³¹ kg.", sol: "v = √(2·e·U/m) = √(2 · 1,602·10⁻¹⁹ · 200 / 9,109·10⁻³¹) m/s ≈ 8,39·10⁶ m/s." });
 T({ id: "E22", topic: "E", type: "order", title: "Geschwindigkeit nach Beschleunigung", k: KE.wel,
   q: "Leite die Geschwindigkeit eines Elektrons nach Durchlaufen der Beschleunigungsspannung U her.",
   steps: ["Das Feld verrichtet an der Ladung e die Arbeit W_el = e·U (aus U = W/Q).", "Das Elektron startet aus der Ruhe.", "Energieerhaltung: Die gesamte Arbeit wird zu kinetischer Energie, W_el = E_kin.", "e·U = ½·m·v²", "Umstellen: v = √(2·e·U/m)"] });
 T({ id: "E23", topic: "E", type: "num", title: "Kapazität eines Plattenkondensators", k: KE.cad,
   q: "Quadratische Platten mit 20 cm Kantenlänge stehen d = 2,0 mm auseinander (Luft, εr = 1). Berechne die Kapazität in <b>pF</b>.",
-  a: 177.1, unit: "pF", hint: "C = ε₀·εr·A/d mit ε₀ = 8,854·10⁻¹² As/(Vm), A = 0,04 m².", sol: "C = 8,854·10⁻¹² · 0,04 / 0,002 F ≈ 1,77·10⁻¹⁰ F = 177 pF." });
+  a: 177.1, unit: "pF", hint: "C = ε₀·εr·A/d mit ε₀ = 8,854·10⁻¹² A·s/(V·m), A = 0,04 m².", sol: "C = 8,854·10⁻¹² · 0,04 / 0,002 F ≈ 1,77·10⁻¹⁰ F = 177 pF." });
 T({ id: "E24", topic: "E", type: "mc", title: "Abstand und Dielektrikum", k: KE.cad,
   q: "Der Plattenabstand eines Plattenkondensators wird halbiert und ein Dielektrikum mit εr = 2 eingeschoben. Wie ändert sich die Kapazität?",
   opts: ["Sie vervierfacht sich.", "Sie bleibt gleich.", "Sie verdoppelt sich.", "Sie halbiert sich."],
@@ -775,18 +846,18 @@ T({ id: "E25", topic: "E", type: "order", title: "Warum ein Dielektrikum C vergr
 T({ id: "E26", topic: "E", type: "mc", title: "Kondensator von der Quelle getrennt", k: KE.cad,
   q: "Ein geladener Plattenkondensator wird von der Spannungsquelle getrennt. Danach wird der Plattenabstand verdoppelt. Was passiert?",
   opts: ["Q bleibt gleich, C halbiert sich, U verdoppelt sich, E bleibt gleich.", "U bleibt gleich, Q halbiert sich, E halbiert sich.", "Q und U bleiben gleich, nur C halbiert sich.", "Q halbiert sich, weil die Platten weiter auseinander sind."],
-  a: 0, hint: "Ohne Quelle kann keine Ladung zu- oder abfließen.", sol: "Q = konst. C = ε₀A/d halbiert sich, also U = Q/C verdoppelt sich. E = U/d = (2U)/(2d) bleibt gleich. Die gespeicherte Energie ½QU verdoppelt sich: Die Arbeit beim Auseinanderziehen steckt jetzt im Feld." });
+  a: 0, hint: "Ohne Quelle kann keine Ladung zu- oder abfließen.", sol: "Q = konst. C = ε₀·A/d halbiert sich, also U = Q/C verdoppelt sich. E = U/d = (2U)/(2d) bleibt gleich. Die gespeicherte Energie ½QU verdoppelt sich: Die Arbeit beim Auseinanderziehen steckt jetzt im Feld." });
 T({ id: "E27", topic: "E", type: "num", title: "Energie im Kondensator (Versuch 4)", k: KE.en,
   q: "Berechne die im 470-µF-Kondensator gespeicherte Energie bei U = 8,0 V in <b>mJ</b>.",
   a: 15.04, unit: "mJ", hint: "E = ½·C·U²", sol: "E = ½ · 470·10⁻⁶ F · (8 V)² = 0,01504 J ≈ 15 mJ." });
 T({ id: "E28", topic: "E", type: "num", title: "Defibrillator", k: KE.anw,
   q: "Ein Defibrillator gibt aus einem 150-µF-Kondensator eine Energie von 270 J ab. Auf welche Spannung muss der Kondensator geladen sein? Angabe in V.",
-  a: 1897, unit: "V", hint: "E = ½CU², nach U umstellen.", sol: "U = √(2E/C) = √(2·270 / 150·10⁻⁶) V ≈ 1,9 kV. Kondensatoren können Energie sehr schnell abgeben, das braucht man hier." });
+  a: 1897, unit: "V", hint: "E = ½·C·U², nach U umstellen.", sol: "U = √(2E/C) = √(2·270 / 150·10⁻⁶) V ≈ 1,9 kV. Kondensatoren können Energie sehr schnell abgeben, das braucht man hier." });
 T({ id: "E29", topic: "E", type: "mc", title: "Welcher Graph zeigt E(U)?", k: KE.en,
   fig: () => { const g = (f, t) => svgPlot({ w: 220, h: 150, x: [0, 10, 5], y: [0, 10, 5], xl: "U", yl: "E", series: [{ f, col: "#ffd84d" }], ann: [`<text x="200" y="30" fill="#ff9a4d" font-size="18" font-weight="700">${t}</text>`] }); return fig(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${g(u => u, "A")}${g(u => u * u / 10, "B")}${g(u => 10 - u, "C")}${g(u => 3.16 * Math.sqrt(u), "D")}</div>`, "Vier mögliche Verläufe der gespeicherten Energie E über der Ladespannung U (C fest)"); },
   q: "Welcher Graph beschreibt die Energie E eines Kondensators mit fester Kapazität in Abhängigkeit von der Ladespannung U?",
   opts: ["Graph B (Parabel)", "Graph A (Ursprungsgerade)", "Graph C (fallende Gerade)", "Graph D (Wurzelfunktion)"], a: 0,
-  sol: "E = ½CU² ist bei festem C eine Parabel. Doppelte Spannung bedeutet vierfache Energie." });
+  sol: "E = ½·C·U² ist bei festem C eine Parabel. Doppelte Spannung bedeutet vierfache Energie." });
 T({ id: "E30", topic: "E", type: "num", title: "Theoretische Halbwertszeit (Versuch 1)", k: KE.th,
   q: "Berechne die theoretische Halbwertszeit der Entladung für R = 5,1 kΩ und C = 470 µF in s.",
   a: 1.6615, unit: "s", hint: "T½ = ln(2)·R·C", sol: "T½ = 0,693 · 5100 Ω · 470·10⁻⁶ F ≈ 1,66 s. Gemessen wurden im Versuch 1,67 s." });
@@ -805,11 +876,11 @@ T({ id: "E33", topic: "E", type: "order", title: "Herleitung von T½", k: KE.her
   steps: ["Für die Entladung gilt U(t) = U₀ · e^(−t/(R·C)).", "Nach der Halbwertszeit gilt U(T½) = ½·U₀.", "Einsetzen und durch U₀ teilen: ½ = e^(−T½/(R·C)).", "Logarithmieren: ln(½) = −T½/(R·C).", "Mit ln(½) = −ln 2 folgt T½ = ln(2) · R · C."] });
 T({ id: "E34", topic: "E", type: "mc", title: "Ladevorgang mathematisch", k: KE.math,
   q: "Welche Funktionen beschreiben Kondensatorspannung U_C und Stromstärke I beim <b>Laden</b> über einen Widerstand R?",
-  opts: ["U_C(t) = U₀·(1 − e^(−t/RC)) und I(t) = (U₀/R)·e^(−t/RC)", "U_C(t) = U₀·e^(−t/RC) und I(t) = (U₀/R)·(1 − e^(−t/RC))", "U_C(t) = U₀·t/(RC) und I(t) = U₀/R", "U_C(t) = U₀·(1 − e^(−t/RC)) und I(t) = (U₀/R)·(1 − e^(−t/RC))"],
+  opts: ["U_C(t) = U₀·(1 − e^(−t/(R·C))) und I(t) = (U₀/R)·e^(−t/(R·C))", "U_C(t) = U₀·e^(−t/(R·C)) und I(t) = (U₀/R)·(1 − e^(−t/(R·C)))", "U_C(t) = U₀·t/(R·C) und I(t) = U₀/R", "U_C(t) = U₀·(1 − e^(−t/(R·C))) und I(t) = (U₀/R)·(1 − e^(−t/(R·C)))"],
   a: 0, sol: "Am Anfang ist der Kondensator leer: U_C = 0, die ganze Spannung liegt an R, der Strom ist maximal (U₀/R). Mit wachsender Ladung steigt U_C und der Strom nimmt exponentiell ab." });
 T({ id: "E35", topic: "E", type: "num", title: "Spannung nach 2 Sekunden", k: KE.math,
   q: "Ein Kondensator (C = 470 µF) ist auf U₀ = 10 V geladen und wird über R = 10 kΩ entladen. Berechne die Spannung nach t = 2,0 s in V.",
-  a: 6.534, unit: "V", hint: "U(t) = U₀·e^(−t/(RC)) mit RC = 4,7 s.", sol: "U = 10 V · e^(−2/4,7) ≈ 6,53 V." });
+  a: 6.534, unit: "V", hint: "U(t) = U₀·e^(−t/(R·C)) mit RC = 4,7 s.", sol: "U = 10 V · e^(−2/4,7) ≈ 6,53 V." });
 T({ id: "E36", topic: "E", type: "num", title: "Halblogarithmische Auswertung", k: KE.math,
   fig: () => fig(svgPlot({ w: 500, h: 260, x: [0, 6, 1], y: [-1, 3, 1], xl: "t in s", yl: "ln(U / 1 V)", minor: true, series: [{ pts: [[0, 2.3], [1, 1.82], [2, 1.28], [3, .82], [4, .28], [5, -.18], [6, -.72]], col: "#ffd84d", dots: true, dotsOnly: true }, { f: t => 2.3 - .5 * t, col: "#ffd84d", dash: "6 4", w: 1.5 }] }), "Entladung über R = 4,7 kΩ: ln(U) über t aufgetragen, mit Ausgleichsgerade"),
   q: "Trägt man ln(U) über t auf, erhält man eine Gerade mit der Steigung −1/(R·C). Bestimme daraus die Kapazität in <b>µF</b>.",
@@ -835,7 +906,7 @@ T({ id: "E41", topic: "E", type: "multi", title: "Abweichungsursachen", k: KE.ex
   a: [0, 1, 2], sol: "T½ = ln2·R·C hängt nicht von U₀ ab. Elektrolytkondensatoren haben oft Toleranzen von 10 bis 20 %." });
 T({ id: "E42", topic: "E", type: "order", title: "Warum Blitzgeräte hohe Spannungen nutzen", k: KE.anw,
   q: "Begründe, warum in Blitzgeräten hohe Spannungen statt großer Kapazitäten verwendet werden.",
-  steps: ["Ein Blitz braucht eine sehr hohe Lichtleistung in sehr kurzer Zeit.", "Dafür muss viel Energie im Kondensator gespeichert sein.", "Wegen E = ½CU² wächst die Energie quadratisch mit U, aber nur linear mit C.", "Außerdem ist die Anfangsleistung P = U²/R unabhängig von C und wächst mit U².", "Eine größere Kapazität würde vor allem die Leuchtdauer verlängern, was unerwünscht ist.", "Daher lädt man Blitzkondensatoren auf einige hundert Volt."] });
+  steps: ["Ein Blitz braucht eine sehr hohe Lichtleistung in sehr kurzer Zeit.", "Dafür muss viel Energie im Kondensator gespeichert sein.", "Wegen E = ½·C·U² wächst die Energie quadratisch mit U, aber nur linear mit C.", "Außerdem ist die Anfangsleistung P = U²/R unabhängig von C und wächst mit U².", "Eine größere Kapazität würde vor allem die Leuchtdauer verlängern, was unerwünscht ist.", "Daher lädt man Blitzkondensatoren auf einige hundert Volt."] });
 
 // ==================== AUFGABEN: GRAVITATION ====================
 const KG = {
@@ -850,7 +921,7 @@ const KG = {
   rad: "erklären, dass das Gravitationsfeld der Erde ein Radialfeld ist, in Erdnähe aber als homogen angesehen werden kann.",
   r2: "aus dem Gravitationsgesetz die 1/r²-Abhängigkeit folgern und grafisch darstellen bzw. erkennen.",
   modell: "Feldlinienbilder deuten und weiß, dass das Feldlinienmodell ein Modell ist.",
-  fr: "erkennen, wann die Gravitationskraft als Radialkraft wirkt, und mit F_G = F_R argumentieren und rechnen.",
+  fr: "erkennen, wann die Gravitationskraft als Radialkraft wirkt, und mit F_G = F_r argumentieren und rechnen.",
   geo: "die Höhe der geostationären Bahn herleiten und berechnen.",
   v1: "die 1. kosmische Geschwindigkeit herleiten und ihre Masseunabhängigkeit begründen.",
   hub: "die Arbeit im Gravitationsfeld mit W = G·m·M·(1/r₁ − 1/r₂) bestimmen.",
@@ -900,14 +971,14 @@ T({ id: "G7", topic: "G", type: "num", title: "Bahnradius des Jupiter", k: KG.ke
   a: 5.2, unit: "AE", sol: "a = 11,86^(2/3) AE ≈ 5,20 AE." });
 T({ id: "G8", topic: "G", type: "order", title: "Vom Gravitationsgesetz zu Kepler 3", k: KG.herl,
   q: "Leite das 3. Keplersche Gesetz für Kreisbahnen aus dem Gravitationsgesetz her.",
-  steps: ["Die Gravitationskraft der Sonne wirkt als Radialkraft: F_G = F_R.", "G·m·M/r² = m·ω²·r", "Mit ω = 2π/T: G·M/r² = 4π²·r/T²", "Umstellen: T²/r³ = 4π²/(G·M)", "Die rechte Seite hängt nur von der Zentralmasse M ab, also ist T²/r³ für alle Planeten gleich."] });
+  steps: ["Die Gravitationskraft der Sonne wirkt als Radialkraft: F_G = F_r.", "G·m·M/r² = m·ω²·r", "Mit ω = 2π/T: G·M/r² = 4π²·r/T²", "Umstellen: T²/r³ = 4π²/(G·M)", "Die rechte Seite hängt nur von der Zentralmasse M ab, also ist T²/r³ für alle Planeten gleich."] });
 T({ id: "G9", topic: "G", type: "num", title: "Sonnenmasse aus der Erdbahn", k: KG.herl,
   q: "Die Erde umläuft die Sonne in 365,25 d auf einer Bahn mit r = 1,496·10¹¹ m. Berechne die Sonnenmasse in kg.",
   a: 1.989e30, unit: "kg", hint: "M = 4π²·r³/(G·T²), T in Sekunden.", sol: "T = 3,156·10⁷ s. M = 4π² · (1,496·10¹¹)³ / (6,674·10⁻¹¹ · (3,156·10⁷)²) kg ≈ 1,99·10³⁰ kg." });
 T({ id: "G10", topic: "G", type: "num", title: "Jupitermasse aus Mondbahnen", k: KG.kepR,
   fig: () => fig(`<table style="max-width:420px;margin:auto"><tr><th>Mond</th><th>Bahnradius a</th><th>Umlaufzeit T</th></tr><tr><td>Io</td><td>4,217·10⁸ m</td><td>1,769 d</td></tr><tr><td>Europa</td><td>6,709·10⁸ m</td><td>3,551 d</td></tr><tr><td>Ganymed</td><td>1,070·10⁹ m</td><td>7,155 d</td></tr></table>`, "Daten der Galileischen Monde"),
   q: "Berechne mit den Daten von Io die Masse des Jupiter in kg.",
-  a: 1.899e27, unit: "kg", hint: "Gleicher Ansatz wie bei der Sonnenmasse. T zuerst in Sekunden umrechnen.", sol: "M = 4π²a³/(G·T²) mit T = 152 842 s: M ≈ 1,90·10²⁷ kg. Mit Europa oder Ganymed erhältst du denselben Wert, denn T²/a³ ist für alle Jupitermonde gleich." });
+  a: 1.899e27, unit: "kg", hint: "Gleicher Ansatz wie bei der Sonnenmasse. T zuerst in Sekunden umrechnen.", sol: "M = 4π²·a³/(G·T²) mit T = 152 842 s: M ≈ 1,90·10²⁷ kg. Mit Europa oder Ganymed erhältst du denselben Wert, denn T²/a³ ist für alle Jupitermonde gleich." });
 T({ id: "G11", topic: "G", type: "mc", title: "G oder g?", k: KG.Gg,
   q: "Welche Aussage unterscheidet G und g korrekt?",
   opts: ["G ist eine universelle Naturkonstante (6,674·10⁻¹¹ N·m²/kg²), g ist die ortsabhängige Feldstärke eines bestimmten Himmelskörpers.", "G und g sind dieselbe Größe in verschiedenen Einheiten.", "g ist überall im Universum 9,81 N/kg, G hängt vom Ort ab.", "G ist die Gewichtskraft, g die Masse."], a: 0 });
@@ -952,10 +1023,10 @@ T({ id: "G21", topic: "G", type: "multi", title: "Feldlinienmodell", k: KG.model
   a: [0, 1, 2], sol: "Das Feld existiert an jedem Punkt, auch zwischen den gezeichneten Linien. Die Linien zeigen zum Zentralkörper hin." });
 T({ id: "G22", topic: "G", type: "order", title: "1. kosmische Geschwindigkeit", k: KG.v1,
   q: "Leite die Kreisbahngeschwindigkeit eines Satelliten her.",
-  steps: ["Auf einer Kreisbahn wirkt die Gravitationskraft als Radialkraft: F_G = F_R.", "G·m·M/r² = m·v²/r", "Die Satellitenmasse m kürzt sich heraus.", "v² = G·M/r", "v = √(G·M/r): Die Geschwindigkeit hängt nur von M und r ab, nicht von der Masse des Satelliten."] });
+  steps: ["Auf einer Kreisbahn wirkt die Gravitationskraft als Radialkraft: F_G = F_r.", "G·m·M/r² = m·v²/r", "Die Satellitenmasse m kürzt sich heraus.", "v² = G·M/r", "v = √(G·M/r): Die Geschwindigkeit hängt nur von M und r ab, nicht von der Masse des Satelliten."] });
 T({ id: "G23", topic: "G", type: "num", title: "Die ISS", k: KG.fr,
   q: "Die ISS kreist in 400 km Höhe. Berechne ihre Umlaufzeit in Minuten.",
-  a: 92.42, unit: "min", hint: "Erst v = √(GM/r) mit r = 6771 km, dann T = 2πr/v.", sol: "v ≈ 7,67 km/s, T = 2π · 6,771·10⁶ m / 7672 m/s ≈ 5545 s ≈ 92,4 min." });
+  a: 92.42, unit: "min", hint: "Erst v = √(G·M/r) mit r = 6771 km, dann T = 2π·r/v.", sol: "v ≈ 7,67 km/s, T = 2π · 6,771·10⁶ m / 7672 m/s ≈ 5545 s ≈ 92,4 min." });
 T({ id: "G24", topic: "G", type: "mc", title: "Newtons Kanone", k: KG.v1,
   fig: () => fig(cannonSVG(), "Bahnen A bis D bei immer größerer Abschussgeschwindigkeit"),
   q: "Welche Bahn gehört zur 1. kosmischen Geschwindigkeit, welche zu einer Geschwindigkeit über der Fluchtgeschwindigkeit?",
@@ -966,7 +1037,7 @@ T({ id: "G25", topic: "G", type: "order", title: "Geostationäre Bahn herleiten"
   steps: ["Der Satellit muss die Erde in einem Sterntag (T ≈ 23 h 56 min) über dem Äquator umlaufen.", "Die Gravitationskraft wirkt als Radialkraft: G·m·M/r² = m·4π²·r/T².", "Umstellen nach r: r³ = G·M·T²/(4π²).", "r = ∛(G·M·T²/(4π²)) ≈ 42 160 km.", "Die Höhe ergibt sich als h = r − R_E ≈ 35 800 km."] });
 T({ id: "G26", topic: "G", type: "num", title: "Geostationäre Höhe", k: KG.geo,
   q: "Berechne die Höhe der geostationären Bahn über der Erdoberfläche in km (T = 86 164 s).",
-  a: 35792, unit: "km", tol: .01, sol: "r = ∛(GMT²/4π²) ≈ 4,216·10⁷ m, h = r − R_E ≈ 35 790 km." });
+  a: 35792, unit: "km", tol: .01, sol: "r = ∛(G·M·T²/(4π²)) ≈ 4,216·10⁷ m, h = r − R_E ≈ 35 790 km." });
 T({ id: "G27", topic: "G", type: "num", title: "Hubarbeit bis zur ISS", k: KG.hub,
   q: "Berechne die Arbeit, die nötig ist, um 1000 kg von der Erdoberfläche auf 400 km Höhe zu heben, in <b>GJ</b>.",
   a: 3.696, unit: "GJ", hint: "W = G·m·M·(1/r₁ − 1/r₂) mit r₁ = 6371 km und r₂ = 6771 km. Rechne nicht mit m·g·h.", sol: "W = 6,674·10⁻¹¹ · 1000 · 5,972·10²⁴ · (1/6,371·10⁶ − 1/6,771·10⁶) J ≈ 3,70·10⁹ J. Mit m·g·h erhielte man 3,92 GJ, also zu viel, da g mit der Höhe abnimmt." });
@@ -983,7 +1054,7 @@ T({ id: "G30", topic: "G", type: "num", title: "Fluchtgeschwindigkeit der Erde",
   a: 11.19, unit: "km/s", sol: "v = √(2·6,674·10⁻¹¹·5,972·10²⁴ / 6,371·10⁶) m/s ≈ 11,2 km/s." });
 T({ id: "G31", topic: "G", type: "num", title: "Fluchtgeschwindigkeit des Mondes", k: KG.v2,
   q: "Der Mond hat die Masse 7,35·10²² kg und den Radius 1737 km. Berechne seine Fluchtgeschwindigkeit in km/s.",
-  a: 2.377, unit: "km/s", sol: "v = √(2GM/R) ≈ 2,38 km/s. Darum konnte die Apollo-Kapsel mit einer kleinen Rakete vom Mond starten." });
+  a: 2.377, unit: "km/s", sol: "v = √(2·G·M/R) ≈ 2,38 km/s. Darum konnte die Apollo-Kapsel mit einer kleinen Rakete vom Mond starten." });
 T({ id: "G32", topic: "G", type: "order", title: "Swing-by-Manöver", k: KG.swing,
   q: "Erkläre, wie eine Raumsonde beim Swing-by an einem Planeten Geschwindigkeit gewinnt.",
   steps: ["Die Fluchtgeschwindigkeit ist zwar masseunabhängig, schwere Sonden brauchen dafür aber enorm viel Treibstoff.", "Die Sonde fliegt hinter einem Planeten in dessen Bewegungsrichtung an ihm vorbei.", "Im Bezugssystem des Planeten ist der Betrag der Geschwindigkeit vor und nach dem Vorbeiflug gleich, nur die Richtung ändert sich.", "Im Bezugssystem der Sonne addiert sich die Planetengeschwindigkeit vektoriell, die Sonde ist danach schneller.", "Die Energie stammt aus der Bahnbewegung des Planeten, der dadurch unmessbar wenig langsamer wird."] });
@@ -999,7 +1070,7 @@ const KI = {
   L: "die Induktivität einer langen Spule berechnen und aus Messkurven bestimmen.",
   en: "die Energie des Magnetfelds einer Spule berechnen (E = ½·L·I²).",
   tr: "den Transformator erklären und mit U₂/U₁ = N₂/N₁ rechnen.",
-  gen: "den Generator erklären, U(t) = N·B·A·ω·sin(ωt) herleiten und Effektivwerte berechnen.",
+  gen: "den Generator erklären, U(t) = N·B·A·ω·sin(ω·t) herleiten und Effektivwerte berechnen.",
   exp: "Experimente zur Induktion planen, auswerten und Abhängigkeiten begründen."
 };
 T({ id: "I1", topic: "I", w: 1, type: "multi", title: "Wege zur Induktionsspannung", k: KI.wege,
@@ -1123,7 +1194,7 @@ T({ id: "I32", topic: "I", w: 4, type: "multi", title: "Energie für ein Implant
 // ==================== AUFGABEN Q2: BEWEGUNG VON LADUNGEN IN FELDERN ====================
 const KL = {
   gl: "Glühemission und Elektronenstrahlerzeugung beschreiben.",
-  lae: "die Geschwindigkeit einer im elektrischen Längsfeld beschleunigten Ladung mit dem Energieerhaltungssatz bestimmen (v = √(2QU/m)).",
+  lae: "die Geschwindigkeit einer im elektrischen Längsfeld beschleunigten Ladung mit dem Energieerhaltungssatz bestimmen (v = √(2·Q·U/m)).",
   que: "die Bahn einer Ladung im elektrischen Querfeld beschreiben und die Ablenkung berechnen.",
   mil: "den Millikan-Versuch erklären, auswerten und die Quantelung der Ladung begründen.",
   kr: "die Kreisbahn geladener Teilchen im Magnetfeld mit Lorentz- und Zentripetalkraft beschreiben und berechnen.",
@@ -1222,7 +1293,7 @@ T({ id: "L22", topic: "L", w: 4, type: "mc", title: "Grenzen des Zyklotrons", k:
   opts: ["Elektronen erreichen schon bei kleinen Energien fast Lichtgeschwindigkeit. Ihre relativistische Masse wächst, die Umlaufzeit nimmt zu und sie geraten aus dem Takt der Wechselspannung.", "Elektronen werden im Magnetfeld nicht abgelenkt.", "Die Ladung der Elektronen ist zu klein.", "Elektronen bewegen sich im Magnetfeld auf Parabelbahnen."],
   a: 0, sol: "T = 2π·m/(e·B) gilt nur, solange m konstant ist. Nahe c wächst m merklich, die feste Frequenz passt nicht mehr. Abhilfe: Synchrotron mit angepasstem B und f." });
 T({ id: "L23", topic: "L", w: 4, type: "num", title: "Schneller als das Licht?", k: KL.c,
-  q: "Ein Elektron wird mit U = 1,0 MV beschleunigt. Berechne die Geschwindigkeit nach der klassischen Formel v = √(2eU/m) und gib an, das Wievielfache der Lichtgeschwindigkeit c = 3,00·10⁸ m/s herauskäme.",
+  q: "Ein Elektron wird mit U = 1,0 MV beschleunigt. Berechne die Geschwindigkeit nach der klassischen Formel v = √(2·e·U/m) und gib an, das Wievielfache der Lichtgeschwindigkeit c = 3,00·10⁸ m/s herauskäme.",
   a: 1.977, unit: "· c", hint: "Erst v berechnen, dann durch c teilen.", sol: "v = √(2 · 1,602·10⁻¹⁹ · 10⁶ / 9,109·10⁻³¹) m/s ≈ 5,93·10⁸ m/s ≈ 1,98·c. Das ist unmöglich: Die klassische Rechnung versagt, wenn E_kin in der Größenordnung von m·c² (511 keV) liegt." });
 T({ id: "L24", topic: "L", w: 4, type: "mc", title: "Gemessene Elektronengeschwindigkeiten", k: KL.c,
   fig: () => fig(svgPlot({ w: 520, h: 290, x: [0, 2, .25], y: [0, 4, .5], xl: "U in MV", yl: "v in 10⁸ m/s", series: [{ f: U => Math.sqrt(2 * 1.602e-19 * U * 1e6 / 9.109e-31) / 1e8, col: "#ff7a59", label: "A", labelAt: 120, dx: 6 }, { f: U => 3 * Math.sqrt(1 - 1 / (1 + U / .511) ** 2), col: "#5cf2a0", label: "B", labelAt: 300, dy: -8, anchor: "end" }, { f: () => 3, col: "#9fb0bb", dash: "5 4", w: 1.4, label: "c", labelAt: 2, dy: -6 }] }), "Zwei Kurven v(U) für beschleunigte Elektronen"),
@@ -1241,7 +1312,7 @@ const KM = {
   fl: "Feldlinienbilder für Permanentmagnete, gerade Leiter und Spulen zeichnen und mit Feldliniendichte und Homogenität argumentieren.",
   info: "Feldlinienbildern Informationen entnehmen.",
   bil: "die magnetische Flussdichte mit B = F/(I·l) berechnen.",
-  sp: "die Flussdichte im Inneren einer langen Spule berechnen und den Einfluss von Materie erläutern (B = μ₀μr·N·I/l).",
+  sp: "die Flussdichte im Inneren einer langen Spule berechnen und den Einfluss von Materie erläutern (B = μ₀·μr·N·I/l).",
   begr: "mit den Fachbegriffen magnetische Flussdichte, magnetische Feldkonstante und Permeabilitätszahl souverän umgehen.",
   mess: "die magnetische Flussdichte mit Sensoren ausmessen.",
   erd: "die Horizontalkomponente des Erdmagnetfelds aus der Überlagerung mit dem Feld einer Spule ermitteln.",
@@ -1286,7 +1357,7 @@ T({ id: "M6", topic: "M", type: "mc", title: "Richtung der Kraft auf die Leiters
   a: 0, hint: "Rechte Hand: Daumen = technische Stromrichtung, Zeigefinger = B, Mittelfinger = F.", sol: "Daumen nach rechts, Zeigefinger in die Bildebene: Der Mittelfinger zeigt nach oben. (Mit F = I·l × B: x × (−z) = +y.)" });
 T({ id: "M7", topic: "M", type: "num", title: "Lange Spule", k: KM.sp,
   q: "Eine lange Luftspule hat N = 1200 Windungen und ist l = 30 cm lang. Es fließt I = 0,50 A. Berechne B in <b>mT</b>.",
-  a: 2.513, unit: "mT", hint: "B = μ₀·N·I/l mit μ₀ = 1,257·10⁻⁶ Tm/A.", sol: "B = 1,257·10⁻⁶ · 1200 · 0,5 / 0,3 T ≈ 2,51·10⁻³ T = 2,5 mT." });
+  a: 2.513, unit: "mT", hint: "B = μ₀·N·I/l mit μ₀ = 1,257·10⁻⁶ T·m/A.", sol: "B = 1,257·10⁻⁶ · 1200 · 0,5 / 0,3 T ≈ 2,51·10⁻³ T = 2,5 mT." });
 T({ id: "M8", topic: "M", type: "mc", title: "Spule umbauen", k: KM.sp,
   q: "Man verdoppelt bei einer langen Spule die Windungszahl und zieht sie gleichzeitig auf die doppelte Länge. Der Strom bleibt gleich. Was gilt für B im Inneren?",
   opts: ["B bleibt gleich, weil die Windungsdichte N/l gleich bleibt.", "B verdoppelt sich wegen der doppelten Windungszahl.", "B halbiert sich wegen der doppelten Länge.", "B vervierfacht sich."], a: 0 });
@@ -1297,15 +1368,15 @@ T({ id: "M10", topic: "M", type: "order", title: "Wirkung eines Eisenkerns", k: 
   q: "Erkläre, warum ein Eisenkern das Magnetfeld einer Spule verstärkt.",
   steps: ["Der Spulenstrom erzeugt im Inneren ein Magnetfeld B₀.", "Eisen ist ferromagnetisch und enthält Bereiche mit ausgerichteten Elementarmagneten (Weiss-Bezirke).", "Im Feld B₀ richten sich diese Bereiche zunehmend in Feldrichtung aus.", "Ihre Felder überlagern sich mit B₀ und verstärken es.", "Die Flussdichte wächst um den Faktor μr: B = μ₀·μr·N·I/l."] });
 T({ id: "M11", topic: "M", type: "num", title: "μ₀ bestimmen (Versuch 7)", k: KM.begr,
-  q: "Messwerte aus Versuch 7: Spule mit N = 600, l = 5,0 cm, I = 0,808 A, in der Spulenmitte B = 10,8 mT. Berechne μ₀ in <b>10⁻⁶ Tm/A</b>.",
-  a: 1.114, unit: "·10⁻⁶ Tm/A", hint: "μ₀ = B·l/(N·I)", sol: "μ₀ = 0,0108 T · 0,05 m / (600 · 0,808 A) ≈ 1,11·10⁻⁶ Tm/A. Der Tabellenwert ist 1,257·10⁻⁶ Tm/A." });
+  q: "Messwerte aus Versuch 7: Spule mit N = 600, l = 5,0 cm, I = 0,808 A, in der Spulenmitte B = 10,8 mT. Berechne μ₀ in <b>10⁻⁶ T·m/A</b>.",
+  a: 1.114, unit: "·10⁻⁶ T·m/A", hint: "μ₀ = B·l/(N·I)", sol: "μ₀ = 0,0108 T · 0,05 m / (600 · 0,808 A) ≈ 1,11·10⁻⁶ T·m/A. Der Tabellenwert ist 1,257·10⁻⁶ T·m/A." });
 T({ id: "M12", topic: "M", type: "num", title: "Abweichung von μ₀", k: KM.mess,
-  q: "Berechne die prozentuale Abweichung des Messwerts μ₀ = 1,11·10⁻⁶ Tm/A vom Tabellenwert 1,257·10⁻⁶ Tm/A (Betrag, in %).",
+  q: "Berechne die prozentuale Abweichung des Messwerts μ₀ = 1,11·10⁻⁶ T·m/A vom Tabellenwert 1,257·10⁻⁶ T·m/A (Betrag, in %).",
   a: 11.7, unit: "%", tol: .04, sol: "|1,11 − 1,257| / 1,257 · 100 % ≈ 11,7 %." });
 T({ id: "M13", topic: "M", type: "multi", title: "Gründe für die Abweichung", k: KM.mess,
   q: "Welche Gründe erklären, dass das in Versuch 7 bestimmte μ₀ zu klein ist?",
   opts: ["Die Spule ist keine ideal lange Spule, das Feld innen ist nicht homogen.", "Der Sensor war nicht genau in der Mitte bzw. nicht genau in Feldrichtung ausgerichtet.", "Das Erdmagnetfeld wurde nicht kompensiert (Nullpunkt nicht gesetzt).", "μ₀ hängt von der Stromstärke ab.", "μr von Luft ist genau 0."],
-  a: [0, 1, 2], sol: "Die Formel B = μ₀NI/l gilt nur für lange Spulen. Bei der kurzen Spule ist B in der Mitte kleiner, also wird μ₀ zu klein berechnet." });
+  a: [0, 1, 2], sol: "Die Formel B = μ₀·N·I/l gilt nur für lange Spulen. Bei der kurzen Spule ist B in der Mitte kleiner, also wird μ₀ zu klein berechnet." });
 T({ id: "M14", topic: "M", type: "mc", title: "B(x)-Diagramm deuten (Versuch 6)", k: KM.info,
   fig: () => fig(svgPlot({ w: 500, h: 260, x: [0, 5, .5], y: [0, 8, 1], xl: "x in cm (Eintauchtiefe)", yl: "B in mT", series: [{ pts: [[0, .7], [.5, 4.1], [1, 5.2], [1.5, 5.9], [2, 6.7], [2.5, 6.8], [3, 6.6], [3.5, 6.3], [4, 5.7], [4.5, 4.9], [5, 3.5]], col: "#ff7a59", dots: true }] }), "Messwerte entlang der Achse einer Spule mit 1200 Windungen (Länge 5 cm)"),
   q: "Kann diese Spule als lange Spule mit homogenem Feld im Inneren angesehen werden?",
@@ -1318,9 +1389,9 @@ T({ id: "M15", topic: "M", type: "mc", title: "Feld am Ende einer langen Spule",
   a: 0, sol: "Abgelesen: innen ca. 1,3 mT, an den Enden ca. 0,65 mT. Das passt zur Theorie: Am Ende einer langen Spule fehlt die Hälfte der Windungen." });
 T({ id: "M16", topic: "M", type: "num", title: "μ₀ aus dem B(I)-Diagramm", k: KM.mess,
   fig: () => fig(svgPlot({ w: 500, h: 260, x: [0, 2.5, .5], y: [0, 8, 1], xl: "I in A", yl: "B in mT", minor: true, series: [{ pts: [[0, 0], [.5, 1.55], [1, 3.2], [1.5, 4.7], [2, 6.3], [2.5, 7.85]], col: "#ff7a59", dots: true, dotsOnly: true }, { f: i => 3.15 * i, col: "#ff7a59", dash: "6 4", w: 1.5 }] }), "Lange Spule: N = 500, l = 20 cm. Messwerte mit Ausgleichsgerade"),
-  q: "Bestimme aus der Steigung der Ausgleichsgeraden die magnetische Feldkonstante in <b>10⁻⁶ Tm/A</b>.",
-  a: 1.26, unit: "·10⁻⁶ Tm/A", tol: .04, hint: "Steigung = ΔB/ΔI = μ₀·N/l. Lies z. B. bei I = 2 A ab.",
-  sol: "Steigung ≈ 6,3 mT / 2 A = 3,15·10⁻³ T/A. μ₀ = Steigung · l/N = 3,15·10⁻³ · 0,2/500 ≈ 1,26·10⁻⁶ Tm/A." });
+  q: "Bestimme aus der Steigung der Ausgleichsgeraden die magnetische Feldkonstante in <b>10⁻⁶ T·m/A</b>.",
+  a: 1.26, unit: "·10⁻⁶ T·m/A", tol: .04, hint: "Steigung = ΔB/ΔI = μ₀·N/l. Lies z. B. bei I = 2 A ab.",
+  sol: "Steigung ≈ 6,3 mT / 2 A = 3,15·10⁻³ T/A. μ₀ = Steigung · l/N = 3,15·10⁻³ · 0,2/500 ≈ 1,26·10⁻⁶ T·m/A." });
 T({ id: "M17", topic: "M", type: "order", title: "Versuch planen: B(I) (Versuch 5)", k: KM.mess,
   q: "Ordne die Schritte, um den Zusammenhang zwischen I und B in einer Spule zu untersuchen.",
   steps: ["Spule mit Gleichstromquelle verbinden, Strommessgerät in Reihe schalten.", "Magnetfeldsensor mittig in der Spule parallel zur Spulenachse ausrichten.", "Bei I = 0 den Nullpunkt setzen, um das Erdmagnetfeld zu kompensieren.", "Stromstärke schrittweise erhöhen und jeweils I und B notieren.", "B-I-Diagramm zeichnen und eine Ausgleichsgerade (keine Verbindungslinien) einzeichnen.", "Ergebnis: Ursprungsgerade, also B ∼ I, wie B = μ₀·N·I/l vorhersagt."] });
@@ -1337,7 +1408,7 @@ T({ id: "M19", topic: "M", type: "num", title: "Erdmagnetfeld: Horizontalkompone
   sol: "B_h = B_S / tan α = 16 µT / tan 40° ≈ 19,1 µT." });
 T({ id: "M20", topic: "M", type: "order", title: "Messprinzip: Erdmagnetfeld", k: KM.erd,
   q: "Ordne die Argumentation zur Bestimmung der Horizontalkomponente B_h.",
-  steps: ["Ohne Spulenstrom zeigt die Kompassnadel in Richtung der Horizontalkomponente B_h (Nord).", "Die Spulenachse wird senkrecht dazu (Ost-West) ausgerichtet.", "Mit Strom erzeugt die Spule am Kompass das bekannte Feld B_S = μ₀·N·I/l.", "Beide Felder überlagern sich vektoriell, die Nadel stellt sich in Richtung des resultierenden Felds.", "Aus dem rechtwinkligen Dreieck folgt tan α = B_S/B_h, also B_h = B_S/tan α."] });
+  steps: ["Ohne Spulenstrom zeigt die Kompassnadel in Richtung der Horizontalkomponente B_h (Nord).", "Die Spulenachse wird senkrecht dazu (Ost-West) ausgerichtet.", "Mit Strom erzeugt die Spule am Kompass das bekannte Feld B_S = μ₀·N·I/l.", "Beide Felder überlagern sich vektoriell, die Nadel stellt sich in Richtung des resultierenden Felds.", "Aus dem rechtwinkligen Dreieck folgt tan α = B_S/B_h, also B_h = B_S/(tan α)."] });
 T({ id: "M21", topic: "M", type: "multi", title: "Wann wirkt keine Lorentzkraft?", k: KM.lor,
   q: "In welchen Fällen wirkt auf ein Teilchen im homogenen Magnetfeld <b>keine</b> Lorentzkraft?",
   opts: ["Ein Elektron ruht im Feld.", "Ein Proton fliegt parallel zu den Feldlinien.", "Ein Neutron fliegt senkrecht zu den Feldlinien.", "Ein Elektron fliegt senkrecht zu den Feldlinien.", "Ein Proton fliegt unter 30° zu den Feldlinien."],
@@ -1356,7 +1427,7 @@ T({ id: "M24", topic: "M", type: "num", title: "Schräger Einschuss", k: KM.flr,
   a: 4.806e-15, unit: "N", hint: "sin 30° = 0,5", sol: "F = e·v·B·sin α = 1,602·10⁻¹⁹ · 3·10⁷ · 2·10⁻³ · 0,5 N ≈ 4,8·10⁻¹⁵ N." });
 T({ id: "M25", topic: "M", type: "order", title: "Radius der Kreisbahn", k: KM.lor,
   q: "Leite den Bahnradius eines Elektrons her, das senkrecht in ein homogenes Magnetfeld eintritt.",
-  steps: ["Die Lorentzkraft steht stets senkrecht zur Geschwindigkeit.", "Sie ändert nur die Richtung, nicht den Betrag von v, und wirkt daher als Radialkraft.", "Ansatz: F_L = F_R, also e·v·B = m·v²/r.", "Umstellen: r = m·v/(e·B).", "Mit v = √(2eU/m) aus der Beschleunigung folgt e/m = 2U/(B²r²)."] });
+  steps: ["Die Lorentzkraft steht stets senkrecht zur Geschwindigkeit.", "Sie ändert nur die Richtung, nicht den Betrag von v, und wirkt daher als Radialkraft.", "Ansatz: F_L = F_r, also e·v·B = m·v²/r.", "Umstellen: r = m·v/(e·B).", "Mit v = √(2·e·U/m) aus der Beschleunigung folgt e/m = 2·U/(B²·r²)."] });
 T({ id: "M26", topic: "M", type: "num", title: "Bahnradius im Fadenstrahlrohr", k: KM.flr,
   q: "Ein Elektron hat nach der Beschleunigung mit 200 V die Geschwindigkeit v = 8,39·10⁶ m/s und tritt senkrecht in ein Feld mit B = 1,0 mT ein. Berechne den Bahnradius in <b>cm</b>.",
   a: 4.769, unit: "cm", hint: "r = m·v/(e·B)", sol: "r = 9,109·10⁻³¹ · 8,39·10⁶ / (1,602·10⁻¹⁹ · 10⁻³) m ≈ 0,048 m = 4,8 cm." });
@@ -1365,7 +1436,7 @@ T({ id: "M27", topic: "M", type: "num", title: "Spezifische Ladung aus dem Foto"
     for (let d = 2; d <= 10; d += 2) { const y = 250 - d * 20; s += `<line x1="226" y1="${y}" x2="244" y2="${y}" stroke="#ffd84d" stroke-width="2"/><text x="252" y="${y + 4}" fill="#ffd84d" text-anchor="start">${d} cm</text>`; }
     return fig(s + `</svg>`, "Leuchtspur im Fadenstrahlrohr, die Marken geben den Abstand von der Kathode an"); },
   q: "Beschleunigungsspannung U = 250 V, Flussdichte B = 1,33 mT. Lies den <b>Durchmesser</b> der Bahn an den Marken ab und berechne e/m in C/kg.",
-  a: 1.767e11, unit: "C/kg", tol: .05, hint: "Die Bahn reicht von der Kathode (unten) bis zur Marke 8 cm: Durchmesser 8 cm, also r = 4 cm. e/m = 2U/(B²r²).",
+  a: 1.767e11, unit: "C/kg", tol: .05, hint: "Die Bahn reicht von der Kathode (unten) bis zur Marke 8 cm: Durchmesser 8 cm, also r = 4 cm. e/m = 2·U/(B²·r²).",
   sol: "r = 0,04 m. e/m = 2·250 V / ((1,33·10⁻³ T)² · (0,04 m)²) ≈ 1,77·10¹¹ C/kg (Literatur: 1,76·10¹¹ C/kg)." });
 T({ id: "M28", topic: "M", type: "mc", title: "Arbeit der Lorentzkraft", k: KM.lor,
   q: "Warum bleibt der Betrag der Geschwindigkeit eines Elektrons im homogenen Magnetfeld konstant?",
@@ -1410,7 +1481,7 @@ T({ id: "M36", topic: "M", type: "order", title: "So funktioniert ein Lautsprech
   steps: ["Die Schwingspule sitzt im Spalt eines Dauermagneten, dort verlaufen die Feldlinien radial und damit überall senkrecht zum Draht.", "Fließt Strom durch die Spule, wirkt auf jedes Drahtstück eine Kraft F = I·l·B, die für alle Windungen in dieselbe Richtung längs der Spulenachse zeigt.", "Die Spule und die mit ihr verbundene Membran werden deshalb nach vorn oder hinten bewegt.", "Beim Wechselstrom des Verstärkers kehrt sich die Stromrichtung ständig um, damit auch die Kraftrichtung.", "Die Membran schwingt im Takt des Signals und regt die Luft zu Schallwellen gleicher Frequenz an."] });
 T({ id: "M37", topic: "M", type: "num", title: "Einen Elektromagneten auslegen", k: KM.sp, tol: .04,
   q: "Ein Elektromagnet soll im Inneren eine Flussdichte von B = 0,60 T erzeugen. Er wird als lange Spule mit l = 12 cm und einem Eisenkern (μr = 400) gebaut, die Stromstärke beträgt I = 1,5 A. Berechne die nötige Windungszahl N.",
-  a: 95.5, unit: "Windungen", hint: "B = μ₀·μr·N·I/l nach N umstellen. μ₀ = 1,257·10⁻⁶ Tm/A.",
+  a: 95.5, unit: "Windungen", hint: "B = μ₀·μr·N·I/l nach N umstellen. μ₀ = 1,257·10⁻⁶ T·m/A.",
   sol: "N = B·l/(μ₀·μr·I) = 0,6 · 0,12 / (1,257·10⁻⁶ · 400 · 1,5) ≈ 95,5, also mindestens 96 Windungen. Ohne Eisenkern bräuchte man 400-mal so viele." });
 T({ id: "M38", topic: "M", type: "mc", title: "Messreihe mit Offset", k: KM.mess,
   fig: () => fig(svgPlot({ w: 520, h: 290, minor: true, x: [0, 1, .1], y: [0, 3, .5], xl: "I in A", yl: "B in mT", series: [{ pts: [[0, .31], [.2, .74], [.4, 1.15], [.6, 1.6], [.8, 2.02], [1, 2.45]], col: "#ff7a59", dots: true, dotsOnly: true }, { f: x => .3 + 2.14 * x, col: "#ffd84d", dash: "6 4", w: 1.6 }] }), "Messreihe B(I) mit einem Hall-Sensor in der Mitte einer langen Spule"),
@@ -1698,10 +1769,10 @@ T({ id: "QO17", topic: "QO", w: 3, type: "num", title: "De-Broglie-Wellenlänge"
   a: 19.39, unit: "pm", hint: "λ = h/√(2·m·e·U)", sol: "p = √(2 · 9,109·10⁻³¹ · 1,602·10⁻¹⁹ · 4000) ≈ 3,42·10⁻²³ kg·m/s, λ = h/p ≈ 1,94·10⁻¹¹ m = 19,4 pm." });
 T({ id: "QO18", topic: "QO", w: 3, type: "order", title: "Elektronenbeugungsröhre", k: KQ.eb,
   q: "Ordne die Beschreibung und Deutung der Elektronenbeugungsröhre.",
-  steps: ["Elektronen werden mit einer Spannung U beschleunigt und treffen auf eine dünne Graphitfolie.", "Auf dem Leuchtschirm erscheinen konzentrische Ringe um einen hellen Mittelpunkt.", "Die Ringe entstehen durch Interferenz der an den Netzebenen der vielen kleinen Kristalle gebeugten Elektronenwellen (Bragg).", "Erhöht man U, werden die Ringe kleiner, weil die De-Broglie-Wellenlänge λ = h/√(2meU) abnimmt.", "Der Versuch zeigt: Elektronen haben Welleneigenschaften."] });
+  steps: ["Elektronen werden mit einer Spannung U beschleunigt und treffen auf eine dünne Graphitfolie.", "Auf dem Leuchtschirm erscheinen konzentrische Ringe um einen hellen Mittelpunkt.", "Die Ringe entstehen durch Interferenz der an den Netzebenen der vielen kleinen Kristalle gebeugten Elektronenwellen (Bragg).", "Erhöht man U, werden die Ringe kleiner, weil die De-Broglie-Wellenlänge λ = h/√(2·m·e·U) abnimmt.", "Der Versuch zeigt: Elektronen haben Welleneigenschaften."] });
 T({ id: "QO19", topic: "QO", w: 3, type: "num", title: "Ringe auswerten", k: KQ.eb, tol: .04,
   q: "In einer Elektronenbeugungsröhre (Abstand Folie–Schirm L = 13,5 cm) erscheint bei U = 5,0 kV ein Ring mit dem Radius r = 1,13 cm. Berechne den zugehörigen Netzebenenabstand im Graphit in <b>pm</b>. Nutze die Näherung d = λ·L/r (n = 1).",
-  a: 207.2, unit: "pm", hint: "Erst λ aus U berechnen.", sol: "λ = h/√(2meU) ≈ 17,3 pm, d = 17,3 pm · 13,5/1,13 ≈ 207 pm. Der Tabellenwert für Graphit ist 213 pm." });
+  a: 207.2, unit: "pm", hint: "Erst λ aus U berechnen.", sol: "λ = h/√(2·m·e·U) ≈ 17,3 pm, d = 17,3 pm · 13,5/1,13 ≈ 207 pm. Der Tabellenwert für Graphit ist 213 pm." });
 T({ id: "QO20", topic: "QO", w: 3, type: "mc", title: "Ringradius und Spannung", k: KQ.eb,
   q: "Die Beschleunigungsspannung wird vervierfacht. Wie ändert sich der Radius eines Beugungsrings?",
   opts: ["Er halbiert sich, weil λ ~ 1/√U.", "Er wird viermal kleiner.", "Er verdoppelt sich.", "Er bleibt gleich, weil sich der Kristall nicht ändert."],
@@ -1733,7 +1804,7 @@ T({ id: "QO27", topic: "QO", w: 4, type: "mc", title: "Doppelspalt mit Elektrone
   a: 0, sol: "Einzelereignisse sind zufällig, die Verteilung folgt der Wahrscheinlichkeitsdichte |ψ|². Teilchen- und Welleneigenschaft treten gemeinsam auf." });
 T({ id: "QO28", topic: "QO", w: 4, type: "num", title: "Röntgenphoton und Elektron", k: KQ.dbr, tol: .03,
   q: "Welche Beschleunigungsspannung braucht ein Elektron, damit seine De-Broglie-Wellenlänge 0,10 nm beträgt (so groß wie ein Atomabstand)? Angabe in <b>V</b>.",
-  a: 150.4, unit: "V", hint: "λ = h/√(2meU) nach U umstellen: U = h²/(2·m·e·λ²).", sol: "U = (6,626·10⁻³⁴)²/(2 · 9,109·10⁻³¹ · 1,602·10⁻¹⁹ · 10⁻²⁰) V ≈ 150 V." });
+  a: 150.4, unit: "V", hint: "λ = h/√(2·m·e·U) nach U umstellen: U = h²/(2·m·e·λ²).", sol: "U = (6,626·10⁻³⁴)²/(2 · 9,109·10⁻³¹ · 1,602·10⁻¹⁹ · 10⁻²⁰) V ≈ 150 V." });
 T({ id: "QO29", topic: "QO", w: 4, type: "multi", title: "Quantenobjekte", k: KQ.kom,
   q: "Welche Aussagen über Quantenobjekte sind richtig?",
   opts: ["Quantenobjekte sind weder klassische Teilchen noch klassische Wellen.", "Für ein einzelnes Quantenobjekt lässt sich nur die Wahrscheinlichkeit für einen Messwert vorhersagen.", "Ort und Impuls können nicht gleichzeitig beliebig genau festgelegt sein.", "Ein Elektron fliegt immer auf einer genau bestimmten Bahn, wir kennen sie nur nicht.", "Interferenz tritt nur bei Licht auf, nicht bei Materie."],
@@ -2282,7 +2353,7 @@ IBES.push({
   },
   auftraege: [
     { id: "v", kind: "num", unit: "·10⁷ m/s", text: "Berechne die Geschwindigkeit der Elektronen bei U_B = 3,0 kV in 10⁷ m/s.",
-      check(v) { return near(v, 3.249, .02) ? { ok: true, msg: "v = √(2eU_B/m) ≈ 3,25·10⁷ m/s, also gut 10 % der Lichtgeschwindigkeit." } : { ok: false, msg: "e·U_B = ½·m·v²" }; } },
+      check(v) { return near(v, 3.249, .02) ? { ok: true, msg: "v = √(2·e·U_B/m) ≈ 3,25·10⁷ m/s, also gut 10 % der Lichtgeschwindigkeit." } : { ok: false, msg: "e·U_B = ½·m·v²" }; } },
     { id: "UAcalc", kind: "num", unit: "V", text: "Berechne, welche Ablenkspannung U_A nötig ist, damit der Strahl bei U_B = 3,0 kV den Punkt <b>x = 10 cm, y = 2,0 cm</b> trifft (ohne Magnetfeld).",
       check(v) { return near(v, 1296, .02) ? { ok: true, msg: "Aus y = U_A·x²/(4·U_B·d) folgt U_A = 4·U_B·d·y/x² = 4 · 3000 V · 0,054 m · 0,02 m / (0,1 m)² ≈ 1300 V." } : { ok: false, msg: "Bahngleichung y = U_A·x²/(4·U_B·d) nach U_A umstellen. Alle Längen in Meter." }; } },
     { id: "hit", kind: "check", btn: "Einstellung prüfen", text: "Stelle U_B = 3,0 kV und deine berechnete Ablenkspannung ein (B = 0). Trifft der Strahl den Punkt (10 cm | 2,0 cm)?",
@@ -2678,7 +2749,7 @@ IBES.push({
     { id: "e8", kind: "num", unit: "mJ", text: "Berechne die Energie, die der 470-µF-Kondensator bei 8 V speichert, in mJ.",
       check(v) { return near(v, 15.04, .02) ? { ok: true, msg: "E = ½·470 µF·(8 V)² ≈ 15 mJ. Beim 4700-µF-Kondensator sind es 150 mJ." } : { ok: false, msg: "E = ½·C·U², C in Farad einsetzen (470 µF = 4,7·10⁻⁴ F), Ergebnis in mJ." }; } },
     { id: "fak", kind: "num", unit: "", text: "Um welchen Faktor steigt die gespeicherte Energie, wenn du die Ladespannung von 4 V auf 8 V erhöhst?",
-      check(v) { return near(v, 4, .01) ? { ok: true, msg: "E ∼ U²: doppelte Spannung, vierfache Energie. Deshalb ist eine höhere Spannung so wirkungsvoll." } : { ok: false, msg: "Setze in E = ½CU² beide Spannungen ein und bilde den Quotienten." }; } },
+      check(v) { return near(v, 4, .01) ? { ok: true, msg: "E ∼ U²: doppelte Spannung, vierfache Energie. Deshalb ist eine höhere Spannung so wirkungsvoll." } : { ok: false, msg: "Setze in E = ½·C·U² beide Spannungen ein und bilde den Quotienten." }; } },
     { id: "kaputt", kind: "mc", text: "Expert:innen-Ecke: Warum brennt das 3,8-V-Lämpchen bei 8 V nicht durch?",
       opts: ["Die gespeicherte Energie ist begrenzt und wird in wenigen Millisekunden abgegeben. Der Glühfaden ist thermisch träge und erwärmt sich nicht stark genug.", "Der Kondensator begrenzt die Spannung automatisch auf 3,8 V.", "Glühlampen halten jede Spannung aus.", "Die Lampe bekommt nur die halbe Spannung, weil der Kondensator die andere Hälfte behält."], a: 0,
       sol: "Es fließt nur ein kurzer Stromimpuls. Die Spannung sinkt exponentiell, bevor der Faden überhitzen kann." }
@@ -2907,7 +2978,7 @@ IBES.push({
     { id: "null", kind: "check", btn: "Position prüfen", text: "Stelle zwei <b>gleichnamige</b> Ladungen ein (Vorlage „Gleichnamig“ oder selbst gebaut) und schiebe die Probeladung genau auf den <b>feldfreien Punkt</b> zwischen ihnen (|E| unter 50 N/C).",
       check() { const ibe = IBES.find(i => i.id === "feld"), st = ibe._st; if (!st || st.q.length !== 2 || Math.sign(st.q[0].q) !== Math.sign(st.q[1].q)) return { ok: false, msg: "Es müssen genau zwei gleichnamige Ladungen im Feld sein." }; if (!st.probe.on) return { ok: false, msg: "Schalte die Probeladung ein." }; const [a, b] = st.q, p = st.probe, vx = b.x - a.x, vy = b.y - a.y, t = ((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy); const [ex, ey] = ibe._E(p.x, p.y); const E = Math.hypot(ex, ey); return t > .05 && t < .95 && E < 50 ? { ok: true, msg: `Gefunden: |E| = ${de(E, 0)} N/C. ${Math.abs(a.q) === Math.abs(b.q) ? "Bei gleich großen Ladungen liegt der Punkt genau in der Mitte." : "Bei ungleich großen Ladungen liegt er näher an der kleineren Ladung."}` } : { ok: false, msg: `Aktuell |E| = ${de(E, 0)} N/C. Die Probeladung muss zwischen den Ladungen liegen, dort wo sich beide Feldstärken aufheben.` }; } },
     { id: "fc", kind: "num", unit: "µN", text: "Vorlage „Rechenaufgabe“: +2 nC und −2 nC im Abstand 12 cm. Berechne die Coulombkraft zwischen den beiden Ladungen in µN.",
-      check(v) { return near(v, 2.497, .02) ? { ok: true, msg: "F = 8,988·10⁹ · (2·10⁻⁹)² / 0,12² N ≈ 2,5·10⁻⁶ N = 2,5 µN (anziehend)." } : { ok: false, msg: "F = k·Q₁Q₂/r² mit k = 8,988·10⁹ Nm²/C², r = 0,12 m." }; } },
+      check(v) { return near(v, 2.497, .02) ? { ok: true, msg: "F = 8,988·10⁹ · (2·10⁻⁹)² / 0,12² N ≈ 2,5·10⁻⁶ N = 2,5 µN (anziehend)." } : { ok: false, msg: "F = k·Q₁·Q₂/r² mit k = 8,988·10⁹ N·m²/C², r = 0,12 m." }; } },
     { id: "e3", kind: "num", unit: "N/C", text: "Berechne die Feldstärke im Abstand 10 cm von einer Einzelladung +3 nC. Kontrolliere dein Ergebnis anschließend mit der Probeladung (2 Gitterkästchen = 10 cm).",
       check(v) { return near(v, 2696, .02) ? { ok: true, msg: "E = k·Q/r² = 8,988·10⁹ · 3·10⁻⁹ / 0,01 N/C ≈ 2,7·10³ N/C." } : { ok: false, msg: "E = k·Q/r² mit r = 0,1 m." }; } },
     { id: "ungl", kind: "mc", text: "Wähle „+2 nC / −1 nC“. Was zeigt das Feldlinienbild?",
@@ -3049,10 +3120,10 @@ IBES.push({
   },
   auftraege: [
     { id: "v", kind: "num", unit: "·10⁶ m/s", text: "Berechne die Geschwindigkeit der Elektronen bei U_B = 200 V in 10⁶ m/s.",
-      check(v) { return near(v, 8.387, .02) ? { ok: true, msg: "v = √(2eU/m) ≈ 8,39·10⁶ m/s, das sind fast 3 % der Lichtgeschwindigkeit." } : { ok: false, msg: "e·U = ½·m·v² nach v umstellen." }; } },
+      check(v) { return near(v, 8.387, .02) ? { ok: true, msg: "v = √(2·e·U/m) ≈ 8,39·10⁶ m/s, das sind fast 3 % der Lichtgeschwindigkeit." } : { ok: false, msg: "e·U = ½·m·v² nach v umstellen." }; } },
     { id: "hit", kind: "check", btn: "Einstellung prüfen", text: "Stelle <b>U_B = 200 V</b> ein und regle den Spulenstrom so, dass die Bahn genau die <b>8-cm-Marke</b> trifft.",
       check() { const ibe = IBES.find(i => i.id === "fstr"), st = ibe._st; if (!st) return { ok: false, msg: "Öffne das Experiment." }; if (st.U !== 200) return { ok: false, msg: "U_B muss 200 V betragen." }; return ibe._hit() === 8 ? { ok: true, msg: `Treffer mit I = ${de(st.I, 2)} A. Notiere diesen Wert für den nächsten Auftrag.` } : { ok: false, msg: "Die Bahn trifft die 8-cm-Marke noch nicht. Größeres I bedeutet einen kleineren Kreis." }; } },
-    { id: "em", kind: "num", unit: "·10¹¹ C/kg", text: "Berechne aus deiner Einstellung (U_B = 200 V, Durchmesser 8 cm, dein Strom I) die spezifische Ladung e/m in 10¹¹ C/kg. Benutze B = 0,78 mT/A · I und e/m = 2U/(B²r²).",
+    { id: "em", kind: "num", unit: "·10¹¹ C/kg", text: "Berechne aus deiner Einstellung (U_B = 200 V, Durchmesser 8 cm, dein Strom I) die spezifische Ladung e/m in 10¹¹ C/kg. Benutze B = 0,78 mT/A · I und e/m = 2·U/(B²·r²).",
       check(v) { const st = IBES.find(i => i.id === "fstr")._st; const B = .78e-3 * (st ? st.I : 1.53), exp = 2 * 200 / (B * B * .04 * .04) / 1e11; return near(v, exp, .03) ? { ok: true, msg: `e/m ≈ ${de(exp, 2)}·10¹¹ C/kg. Literaturwert: 1,76·10¹¹ C/kg.` } : { ok: false, msg: `Mit deinem Strom I = ${de(st ? st.I : 0, 2)} A ist B = 0,78 mT/A · I. Radius r = 4 cm = 0,04 m.` }; } },
     { id: "pol", kind: "mc", text: "Polst du den Spulenstrom um, ändert sich die Bahn. Warum?",
       opts: ["B zeigt in die Gegenrichtung, damit kehrt sich auch die Lorentzkraft um: Die Bahn krümmt sich nach unten.", "Die Elektronen werden langsamer.", "Die Ladung der Elektronen wird positiv.", "Die Lorentzkraft verschwindet."], a: 0, sol: "F_L = −e·v × B: Mit B kehrt sich die Kraftrichtung um, der Betrag bleibt gleich." },
@@ -3567,7 +3638,7 @@ IBES.push({
   ]
 });
 
-// ==================== IBE: Plattenkondensator C = ε₀εr·A/d ====================
+// ==================== IBE: Plattenkondensator C = ε₀·εr·A/d ====================
 IBES.push({
   id: "platte", topic: "E", short: "Plattenkondensator", title: "Plattenkondensator: Kapazität, Feldstärke und Dielektrikum",
   intro: "Ein Plattenkondensator ist an ein Hochspannungsnetzgerät angeschlossen. Verändere Spannung, Plattenabstand, Plattenfläche und das Material zwischen den Platten. Die Ladung misst du mit einem Messverstärker. Du kannst den Kondensator auch von der Quelle trennen.",
@@ -3636,7 +3707,7 @@ IBES.push({
     { id: "c1", kind: "num", unit: "pF", text: "Stelle A = 20 cm × 20 cm, d = 2,0 mm, Luft und U = 200 V ein. Miss die Ladung und berechne die Kapazität C = Q/U in pF.",
       check(v) { return near(v, 177.1, .025) ? { ok: true, msg: "C ≈ 177 pF. Theoretisch C = ε₀·A/d = 8,854·10⁻¹² · 0,04 / 0,002 F = 177 pF." } : { ok: false, msg: "Q in Coulomb (1 nC = 10⁻⁹ C) durch U teilen, Ergebnis in pF (1 pF = 10⁻¹² F)." }; } },
     { id: "cd", kind: "mc", text: "Nimm bei fester Spannung eine Messreihe für verschiedene Plattenabstände auf und betrachte das Diagramm C(d). Welcher Zusammenhang besteht?",
-      opts: ["C ist umgekehrt proportional zu d: Doppelter Abstand, halbe Kapazität.", "C ist proportional zu d.", "C hängt nicht von d ab.", "C nimmt linear mit d ab und wird bei 10 mm null."], a: 0, sol: "C = ε₀εr·A/d. Im C(d)-Diagramm ergibt sich eine Hyperbel, im C(1/d)-Diagramm wäre es eine Ursprungsgerade." },
+      opts: ["C ist umgekehrt proportional zu d: Doppelter Abstand, halbe Kapazität.", "C ist proportional zu d.", "C hängt nicht von d ab.", "C nimmt linear mit d ab und wird bei 10 mm null."], a: 0, sol: "C = ε₀·εr·A/d. Im C(d)-Diagramm ergibt sich eine Hyperbel, im C(1/d)-Diagramm wäre es eine Ursprungsgerade." },
     { id: "eps", kind: "num", unit: "", text: "Bestimme die Permittivitätszahl εr von <b>Material X</b>. Miss dazu Q bei gleicher Spannung und Geometrie einmal mit Luft und einmal mit Material X.",
       check(v) { const e = IBES.find(i => i.id === "platte")._epsX; return near(v, e, .03) ? { ok: true, msg: `εr ≈ ${de(e, 2)}. Bei gleicher Spannung gilt εr = Q_Material / Q_Luft = C_Material / C_Luft.` } : { ok: false, msg: "εr = Q(mit Material X) / Q(mit Luft), bei sonst gleichen Einstellungen." }; } },
     { id: "trenn", kind: "mc", text: "Lade den Kondensator, <b>trenne ihn von der Quelle</b> und verdopple dann den Plattenabstand. Was beobachtest du?",
@@ -4225,15 +4296,15 @@ IBES.push({
     { id: "v1", kind: "num", unit: "km/s", text: "Berechne die Kreisbahngeschwindigkeit für h = 400 km mit v = √(G·M/r) und vergleiche mit deinem Experiment.",
       check(v) { return near(v, 7.672, .01) ? { ok: true, msg: "v = √(G·M/(R+h)) ≈ 7,67 km/s." } : { ok: false, msg: "r = R + h = 6771 km in Metern einsetzen." }; } },
     { id: "geo", kind: "check", btn: "Letzten Start prüfen", text: "Finde eine <b>geostationäre Bahn</b>: Kreisbahn (e < 0,02) mit einer Umlaufzeit von einem Sterntag (23 h 56 min ≈ 86 164 s, Toleranz 1,5 %). Wähle h und v passend.",
-      check() { const st = IBES.find(i => i.id === "sat")._st, r = st && st.runs[st.runs.length - 1]; if (!r || !r.T) return { ok: false, msg: "Der letzte Start hat keinen geschlossenen Umlauf ergeben." }; const ok = Math.abs(r.T - 86164) / 86164 < .015 && r.e < .02; return ok ? { ok: true, msg: `Geostationär! h = ${de(r.h, 0)} km, v = ${de(r.v, 2)} km/s.` } : { ok: false, msg: `T = ${de(r.T / 3600, 2)} h, e = ${de(r.e, 3)}. ${r.T < 86164 ? "Die Bahn muss weiter außen liegen." : "Die Bahn muss weiter innen liegen."} Für eine Kreisbahn gilt v = √(GM/r).` }; } },
+      check() { const st = IBES.find(i => i.id === "sat")._st, r = st && st.runs[st.runs.length - 1]; if (!r || !r.T) return { ok: false, msg: "Der letzte Start hat keinen geschlossenen Umlauf ergeben." }; const ok = Math.abs(r.T - 86164) / 86164 < .015 && r.e < .02; return ok ? { ok: true, msg: `Geostationär! h = ${de(r.h, 0)} km, v = ${de(r.v, 2)} km/s.` } : { ok: false, msg: `T = ${de(r.T / 3600, 2)} h, e = ${de(r.e, 3)}. ${r.T < 86164 ? "Die Bahn muss weiter außen liegen." : "Die Bahn muss weiter innen liegen."} Für eine Kreisbahn gilt v = √(G·M/r).` }; } },
     { id: "hgeo", kind: "num", unit: "km", text: "Berechne die Höhe der geostationären Bahn über der Erdoberfläche in km.",
-      check(v) { return near(v, 35790, .01) ? { ok: true, msg: "r = ∛(GMT²/4π²) ≈ 42 160 km, h ≈ 35 790 km." } : { ok: false, msg: "F_G = F_R mit ω = 2π/T, nach r umstellen, dann den Erdradius abziehen." }; } },
+      check(v) { return near(v, 35790, .01) ? { ok: true, msg: "r = ∛(G·M·T²/(4π²)) ≈ 42 160 km, h ≈ 35 790 km." } : { ok: false, msg: "F_G = F_r mit ω = 2π/T, nach r umstellen, dann den Erdradius abziehen." }; } },
     { id: "v2", kind: "num", unit: "km/s", text: "Finde experimentell für h = 400 km die kleinste Startgeschwindigkeit, bei der der Satellit das Schwerefeld verlässt. Berechne sie auch und gib den Wert in km/s an.",
       check(v) { return near(v, 10.85, .01) ? { ok: true, msg: "v₂ = √(2GM/r) ≈ 10,85 km/s, also √2-mal die Kreisbahngeschwindigkeit." } : { ok: false, msg: "Ansatz: ½mv² = G·m·M/r." }; } },
     { id: "kep", kind: "mc", text: "Vergleiche im Startprotokoll die Werte T²/a³ verschiedener geschlossener Bahnen. Was fällt auf?",
       opts: ["T²/a³ ist für alle Bahnen um die Erde gleich (≈ 9,9·10⁻¹⁴ s²/m³). Das ist das 3. Keplersche Gesetz.", "T²/a³ ist bei Kreisbahnen größer als bei Ellipsen.", "T²/a³ hängt von der Startgeschwindigkeit ab.", "T²/a³ ist für niedrige Bahnen null."], a: 0, sol: "T²/a³ = 4π²/(G·M_E) hängt nur von der Zentralmasse ab." },
     { id: "masse", kind: "mc", text: "Warum gibt es in diesem Experiment keinen Regler für die Masse des Satelliten?",
-      opts: ["Die Satellitenmasse kürzt sich in F_G = F_R und in der Energiebilanz heraus. Bahn, Kreisbahngeschwindigkeit und Fluchtgeschwindigkeit hängen nicht von ihr ab.", "Alle Satelliten haben dieselbe Masse.", "Die Masse ist zu klein, um gemessen zu werden.", "Schwere Satelliten fallen schneller, das wurde vereinfacht."], a: 0, sol: "Technisch braucht ein schwerer Satellit aber viel mehr Energie und Treibstoff, um dieselbe Geschwindigkeit zu erreichen." }
+      opts: ["Die Satellitenmasse kürzt sich in F_G = F_r und in der Energiebilanz heraus. Bahn, Kreisbahngeschwindigkeit und Fluchtgeschwindigkeit hängen nicht von ihr ab.", "Alle Satelliten haben dieselbe Masse.", "Die Masse ist zu klein, um gemessen zu werden.", "Schwere Satelliten fallen schneller, das wurde vereinfacht."], a: 0, sol: "Technisch braucht ein schwerer Satellit aber viel mehr Energie und Treibstoff, um dieselbe Geschwindigkeit zu erreichen." }
   ]
 });
 
@@ -4404,8 +4475,8 @@ IBES.push({
     { id: "hom", kind: "mc", text: "Beurteile anhand deines B(x)-Diagramms: Kann die Spule als lange Spule mit homogenem Feld im Inneren angesehen werden?",
       opts: ["Nein. B ist in der Mitte am größten und fällt zu beiden Enden deutlich ab. Ein Plateau fehlt, die Spule ist zu kurz.", "Ja, das Feld ist im ganzen Inneren konstant.", "Ja, denn B ist an den Enden genau halb so groß wie in der Mitte.", "Nein, denn B ist außerhalb der Spule größer als innen."], a: 0,
       sol: "Eine lange Spule hätte ein breites Plateau mit konstantem B. Unsere Spule ist kaum länger als breit." },
-    { id: "mu", kind: "num", unit: "·10⁻⁶ Tm/A", text: "<b>Versuch 7:</b> Wähle die <b>600er-Spule</b>, stelle I ≈ 0,8 A ein, positioniere den Sensor in der Mitte (x = 2,5 cm) und übernimm den Messwert. Berechne μ₀ = B·l/(N·I) aus deinem Messwert (l = 5,0 cm) in 10⁻⁶ Tm/A.",
-      check(v) { const st = IBES.find(i => i.id === "spule")._st, r = (st?.rows || []).filter(r => r.N === 600 && Math.abs(r.x - 2.5) <= .25 && r.I > .5).pop(); if (!r) return { ok: false, msg: "Übernimm zuerst einen Messwert mit der 600er-Spule bei x ≈ 2,5 cm und I ≈ 0,8 A in die Tabelle." }; const m = Math.abs(r.B) * 1e-3 * .05 / (600 * r.I) * 1e6; return near(v, m, .03) ? { ok: true, msg: `μ₀ ≈ ${de(m, 2)}·10⁻⁶ Tm/A. Tabellenwert 1,257·10⁻⁶ Tm/A, Abweichung ≈ ${de(Math.abs(m - 1.2566) / 1.2566 * 100, 1)} %. Hauptgrund: Die Spule ist keine lange Spule.` } : { ok: false, msg: `Verwende deinen Tabellenwert (B = ${de(r.B, 2)} mT, I = ${de(r.I, 3)} A): μ₀ = B·l/(N·I), B in Tesla und l in Metern.` }; } },
+    { id: "mu", kind: "num", unit: "·10⁻⁶ T·m/A", text: "<b>Versuch 7:</b> Wähle die <b>600er-Spule</b>, stelle I ≈ 0,8 A ein, positioniere den Sensor in der Mitte (x = 2,5 cm) und übernimm den Messwert. Berechne μ₀ = B·l/(N·I) aus deinem Messwert (l = 5,0 cm) in 10⁻⁶ T·m/A.",
+      check(v) { const st = IBES.find(i => i.id === "spule")._st, r = (st?.rows || []).filter(r => r.N === 600 && Math.abs(r.x - 2.5) <= .25 && r.I > .5).pop(); if (!r) return { ok: false, msg: "Übernimm zuerst einen Messwert mit der 600er-Spule bei x ≈ 2,5 cm und I ≈ 0,8 A in die Tabelle." }; const m = Math.abs(r.B) * 1e-3 * .05 / (600 * r.I) * 1e6; return near(v, m, .03) ? { ok: true, msg: `μ₀ ≈ ${de(m, 2)}·10⁻⁶ T·m/A. Tabellenwert 1,257·10⁻⁶ T·m/A, Abweichung ≈ ${de(Math.abs(m - 1.2566) / 1.2566 * 100, 1)} %. Hauptgrund: Die Spule ist keine lange Spule.` } : { ok: false, msg: `Verwende deinen Tabellenwert (B = ${de(r.B, 2)} mT, I = ${de(r.I, 3)} A): μ₀ = B·l/(N·I), B in Tesla und l in Metern.` }; } },
     { id: "grund", kind: "mc", text: "Was ist der wichtigste Grund, warum dein μ₀ kleiner als der Tabellenwert ist?",
       opts: ["Die Spule ist zu kurz: In der Mitte ist B kleiner als μ₀·N·I/l, die Formel für lange Spulen gilt nur näherungsweise.", "Der Strommesser zeigt zu viel an.", "Das Erdmagnetfeld verstärkt das Feld.", "μ₀ ist eigentlich kleiner als in der Formelsammlung."], a: 0,
       sol: "Weitere Gründe: Sensorposition und -ausrichtung, Messunsicherheiten, schwankender Strom, nicht kompensierte Störfelder." }
@@ -4795,12 +4866,12 @@ const RIDDLES = [
   // ---------- Welt 3 ----------
   { id: "W3R1", world: 3, slot: 1, topic: "E", title: "Die Elektronenkanone", gen: (d, u) => {
     const U = r3(ME_ * (d * 1e7) ** 2 / (2 * E_)), a = Math.sqrt(2 * E_ * U / ME_) / 1e7;
-    return { q: `Eine Elektronenkanone im Tresor beschleunigt Elektronen aus der Ruhe mit <b>U = ${de(U)} V</b>. Die Ziffer ist die Endgeschwindigkeit in <b>10⁷ m/s</b> (nichtrelativistisch rechnen).`, a, unit: "·10⁷ m/s", hint: "e·U = ½·m·v², also v = √(2eU/m), mₑ = 9,109·10⁻³¹ kg.", sol: `v = √(2 · 1,602·10⁻¹⁹ C · ${de(U)} V / 9,109·10⁻³¹ kg) ≈ ${de(a, 2)}·10⁷ m/s` };
+    return { q: `Eine Elektronenkanone im Tresor beschleunigt Elektronen aus der Ruhe mit <b>U = ${de(U)} V</b>. Die Ziffer ist die Endgeschwindigkeit in <b>10⁷ m/s</b> (nichtrelativistisch rechnen).`, a, unit: "·10⁷ m/s", hint: "e·U = ½·m·v², also v = √(2·e·U/m), mₑ = 9,109·10⁻³¹ kg.", sol: `v = √(2 · 1,602·10⁻¹⁹ C · ${de(U)} V / 9,109·10⁻³¹ kg) ≈ ${de(a, 2)}·10⁷ m/s` };
   } },
   { id: "W3R2", world: 3, slot: 2, topic: "M", title: "Der abgelenkte Kompass", gen: (d, u) => {
     const N = pick([200, 300, 400], u), l = pick([20, 25, 30], (u * 5) % 1), al = pick([35, 40, 50, 55], (u * 13) % 1), t = Math.tan(al * Math.PI / 180);
     const Im = r3(d * 1e-5 * t * (l / 100) / (MU0_ * N) * 1e3), I = Im / 1e3, a = MU0_ * N * I / (l / 100) / t / 1e-5;
-    return { q: `Im Tresor liegt ein Kompass in der Mitte einer langen Spule, deren Achse in Ost-West-Richtung zeigt: <b>N = ${N}</b>, <b>l = ${l} cm</b>. Ohne Strom zeigt die Nadel nach Norden. Bei <b>I = ${de(Im)} mA</b> dreht sie sich um <b>α = ${al}°</b>. Die Ziffer ist die Horizontalkomponente des Erdmagnetfelds in <b>10⁻⁵ T</b>.`, a, unit: "·10⁻⁵ T", hint: "Spulenfeld B_S = μ₀·N·I/l steht senkrecht zu B_h. Die Nadel zeigt in Richtung des resultierenden Feldes: tan α = B_S/B_h.", sol: `B_S = 4π·10⁻⁷ · ${N} · ${de(Im)}·10⁻³ A / ${de(l / 100)} m = ${sciTxt(MU0_ * N * I / (l / 100))} T, B_h = B_S/tan ${al}° ≈ ${de(a, 2)}·10⁻⁵ T` };
+    return { q: `Im Tresor liegt ein Kompass in der Mitte einer langen Spule, deren Achse in Ost-West-Richtung zeigt: <b>N = ${N}</b>, <b>l = ${l} cm</b>. Ohne Strom zeigt die Nadel nach Norden. Bei <b>I = ${de(Im)} mA</b> dreht sie sich um <b>α = ${al}°</b>. Die Ziffer ist die Horizontalkomponente des Erdmagnetfelds in <b>10⁻⁵ T</b>.`, a, unit: "·10⁻⁵ T", hint: "Spulenfeld B_S = μ₀·N·I/l steht senkrecht zu B_h. Die Nadel zeigt in Richtung des resultierenden Feldes: tan α = B_S/B_h.", sol: `B_S = 4π·10⁻⁷ · ${N} · ${de(Im)}·10⁻³ A / ${de(l / 100)} m = ${sciTxt(MU0_ * N * I / (l / 100))} T, B_h = B_S/(tan ${al}°) ≈ ${de(a, 2)}·10⁻⁵ T` };
   } },
   { id: "W3R3", world: 3, slot: 3, topic: "G", title: "Die Raumstation im Orbit", gen: (d, u) => {
     const M = pick([2, 4, 6, 8], u) * 1e24, r = r3(G_ * M / (d * 1e3) ** 2 / 1e3);
@@ -4816,7 +4887,7 @@ const RIDDLES = [
   { id: "W4R1", world: 4, slot: 1, topic: "G", title: "Flucht vom Zwergplaneten", gen: (d, u) => {
     const R = pick([1500, 2500, 3500], u), M = r3((d * 1e3) ** 2 * R * 1e3 / (2 * G_));
     const a = Math.sqrt(2 * G_ * M / (R * 1e3)) / 1e3;
-    return { q: `Der Zwergplanet <i>Nyx</i> hat die Masse <b>M = ${sciTxt(M)} kg</b> und den Radius <b>R = ${de(R)} km</b>. Die Ziffer ist die Fluchtgeschwindigkeit (2. kosmische Geschwindigkeit) von seiner Oberfläche in <b>km/s</b>.`, a, unit: "km/s", hint: "½·m·v² = G·M·m/R, also v = √(2GM/R).", sol: `v = √(2 · 6,674·10⁻¹¹ · ${sciTxt(M)} / ${sciTxt(R * 1e3)} m) ≈ ${de(a, 2)} km/s` };
+    return { q: `Der Zwergplanet <i>Nyx</i> hat die Masse <b>M = ${sciTxt(M)} kg</b> und den Radius <b>R = ${de(R)} km</b>. Die Ziffer ist die Fluchtgeschwindigkeit (2. kosmische Geschwindigkeit) von seiner Oberfläche in <b>km/s</b>.`, a, unit: "km/s", hint: "½·m·v² = G·M·m/R, also v = √(2·G·M/R).", sol: `v = √(2 · 6,674·10⁻¹¹ · ${sciTxt(M)} / ${sciTxt(R * 1e3)} m) ≈ ${de(a, 2)} km/s` };
   } },
   { id: "W4R2", world: 4, slot: 2, topic: "M", title: "Das schräge Proton", gen: (d, u) => {
     const B = pick([0.2, 0.4, 0.5, 0.8], u), al = pick([30, 45, 60], (u * 7) % 1), sa = Math.sin(al * Math.PI / 180);
@@ -4826,7 +4897,7 @@ const RIDDLES = [
   { id: "W4R3", world: 4, slot: 3, topic: "E", title: "Der gefüllte Kondensator", gen: (d, u) => {
     const s = pick([20, 30, 40], u), dp = pick([1, 2, 3], (u * 7) % 1), er = pick([2.2, 3.3, 4.7], (u * 11) % 1), A = (s / 100) ** 2;
     const U = r3(Math.sqrt(2 * d * 1e-6 * dp * 1e-3 / (EPS0_ * er * A))), a = .5 * EPS0_ * er * A / (dp * 1e-3) * U * U * 1e6;
-    return { q: `Ein Plattenkondensator mit quadratischen Platten (Kantenlänge <b>${s} cm</b>), Plattenabstand <b>${dp} mm</b>, ist vollständig mit einem Dielektrikum (<b>ε<sub>r</sub> = ${de(er)}</b>) gefüllt und liegt an <b>U = ${de(U)} V</b>. Die Ziffer ist die gespeicherte Energie in <b>µJ</b>.`, a, unit: "µJ", hint: "C = ε₀·ε_r·A/d und E = ½·C·U².", sol: `C = ε₀·ε_r·A/d = ${sciTxt(EPS0_ * er * A / (dp * 1e-3))} F, E = ½CU² ≈ ${de(a, 2)} µJ` };
+    return { q: `Ein Plattenkondensator mit quadratischen Platten (Kantenlänge <b>${s} cm</b>), Plattenabstand <b>${dp} mm</b>, ist vollständig mit einem Dielektrikum (<b>ε<sub>r</sub> = ${de(er)}</b>) gefüllt und liegt an <b>U = ${de(U)} V</b>. Die Ziffer ist die gespeicherte Energie in <b>µJ</b>.`, a, unit: "µJ", hint: "C = ε₀·ε_r·A/d und E = ½·C·U².", sol: `C = ε₀·ε_r·A/d = ${sciTxt(EPS0_ * er * A / (dp * 1e-3))} F, E = ½·C·U² ≈ ${de(a, 2)} µJ` };
   } },
   { id: "W4R4", world: 4, slot: 4, topic: "G", title: "Die Masse des Riesen", gen: (d, u) => {
     const a1 = pick([2, 3, 4], u) * 1e5, T = r3(Math.sqrt(4 * Math.PI ** 2 * (a1 * 1e3) ** 3 / (G_ * d * 1e24)) / 86400);
@@ -4962,7 +5033,7 @@ RIDDLES.push(
   { id: "Q2W1R4", world: 5, slot: 4, topic: "L", title: "Der leuchtende Kreis", gen: (d, u) => {
     const U = pick([150, 200, 250, 300], u), B = r3(Math.sqrt(2 * ME_ * U / E_) / (d / 100) * 1e3);
     const a = Math.sqrt(2 * ME_ * U / E_) / (B / 1e3) * 100;
-    return { q: `In einem Fadenstrahlrohr werden Elektronen mit <b>U<sub>B</sub> = ${U} V</b> beschleunigt und laufen senkrecht in ein homogenes Magnetfeld mit <b>B = ${de(B)} mT</b>. Die Ziffer ist der Radius der Kreisbahn in <b>cm</b>.`, a, unit: "cm", hint: "Lorentzkraft = Zentripetalkraft: r = m·v/(e·B), und v = √(2eU/m).", sol: `v = √(2eU/m) = ${sciTxt(Math.sqrt(2 * E_ * U / ME_))} m/s, r = m·v/(e·B) ≈ ${de(a, 2)} cm` };
+    return { q: `In einem Fadenstrahlrohr werden Elektronen mit <b>U<sub>B</sub> = ${U} V</b> beschleunigt und laufen senkrecht in ein homogenes Magnetfeld mit <b>B = ${de(B)} mT</b>. Die Ziffer ist der Radius der Kreisbahn in <b>cm</b>.`, a, unit: "cm", hint: "Lorentzkraft = Zentripetalkraft: r = m·v/(e·B), und v = √(2·e·U/m).", sol: `v = √(2·e·U/m) = ${sciTxt(Math.sqrt(2 * E_ * U / ME_))} m/s, r = m·v/(e·B) ≈ ${de(a, 2)} cm` };
   } },
   // ---------- Q2 · Welt 2 ----------
   { id: "Q2W2R1", world: 6, slot: 1, topic: "I", title: "Der abschaltende Magnet", gen: (d, u) => {
@@ -4995,7 +5066,7 @@ RIDDLES.push(
   } },
   { id: "Q2W3R3", world: 7, slot: 3, topic: "S", title: "Abgestimmt", gen: (d, u) => {
     const f = pick([1, 2, 5], u), C = r3(1 / (d * 1e-3 * (2 * Math.PI * f * 1e3) ** 2) * 1e9), a = 1 / (C * 1e-9 * (2 * Math.PI * f * 1e3) ** 2) * 1e3;
-    return { q: `Ein Schwingkreis mit dem Kondensator <b>C = ${de(C)} nF</b> zeigt seine größte Stromstärke, wenn der Generator auf <b>f = ${f} kHz</b> steht. Die Ziffer ist die Induktivität der Spule in <b>mH</b>.`, a, unit: "mH", hint: "Resonanz bei der Eigenfrequenz: f = 1/(2π·√(LC)), nach L umstellen.", sol: `L = 1/(4π²·f²·C) ≈ ${de(a, 2)} mH` };
+    return { q: `Ein Schwingkreis mit dem Kondensator <b>C = ${de(C)} nF</b> zeigt seine größte Stromstärke, wenn der Generator auf <b>f = ${f} kHz</b> steht. Die Ziffer ist die Induktivität der Spule in <b>mH</b>.`, a, unit: "mH", hint: "Resonanz bei der Eigenfrequenz: f = 1/(2π·√(L·C)), nach L umstellen.", sol: `L = 1/(4π²·f²·C) ≈ ${de(a, 2)} mH` };
   } },
   { id: "Q2W3R4", world: 7, slot: 4, topic: "I", title: "Der Kurbelgenerator", gen: (d, u) => {
     const N = pick([100, 200, 250], u), B = pick([50, 80, 100], (u * 3) % 1), f = pick([2, 4, 5], (u * 7) % 1), A = r3(d / (N * B * 1e-3 * 2 * Math.PI * f) * 1e4);
