@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /highscore/{id} {
+      allow read: if true;
+      allow create, update: if id == request.resource.data.name.lower()
+        && request.resource.data.keys().hasOnly(['name', 'xp', 'level', 'diff', 'welt', 'a', 'i', 't', 'saved', 'uploaded'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp <= 200000
+        && request.resource.data.level == request.resource.data.xp / 250 + 1
+        && request.resource.data.welt is int && request.resource.data.welt >= 1 && request.resource.data.welt <= 14
+        && request.resource.data.a is int && request.resource.data.a >= 0 && request.resource.data.a <= 346
+        && request.resource.data.i is int && request.resource.data.i >= 0 && request.resource.data.i <= 30
+        && request.resource.data.t is int && request.resource.data.t >= 0 && request.resource.data.t <= 60
+        && request.resource.data.diff is string && request.resource.data.diff.size() <= 20;
+      allow delete: if false;
+    }
+  }
+}

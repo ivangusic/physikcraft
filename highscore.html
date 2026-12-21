@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PhysikCraft · Highscore</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#091018;--panel:#1d2329;--text:#eef3f6;--muted:#9fb0bb;--accent:#62aef5;--accent2:#ffd84d;--good:#3fbf5a;--bad:#e2534b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1d3550 0,#091018 60%) fixed}
+.px{font-family:'VT323',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3px}
+button{font:inherit;color:var(--text);background:#2a3540;border:2px solid #0b0f13;box-shadow:inset 2px 2px #4d5d6b,inset -2px -2px #151b21;padding:6px 14px;min-height:40px;cursor:pointer}
+button:hover{background:#3a4a59}
+button.primary{background:#3f7d2a;box-shadow:inset 2px 2px #6fb04f,inset -2px -2px #234716}
+button.primary:hover{background:#4c9433}
+button.warn{background:#8a2f2a;box-shadow:inset 2px 2px #c0605a,inset -2px -2px #4d1510}
+button.small{min-height:30px;padding:0 8px;font-size:14px}
+.wrap{max-width:1150px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:64px;margin:4px 0 0;text-align:center;color:var(--accent2);text-shadow:4px 4px #000}
+.sub{text-align:center;color:var(--muted);margin:0 0 18px;font-size:18px}
+.panel{background:#1d2329e6;border:3px solid #000;box-shadow:inset 2px 2px #5a6670,inset -2px -2px #0e1215;padding:14px 16px;margin-bottom:16px}
+#drop{border:3px dashed #5a6670;padding:22px;text-align:center;font-size:20px;cursor:pointer;transition:background .15s}
+#drop.over{background:#2c3f1f;border-color:var(--good)}
+#drop b{color:var(--accent2)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+#msg{margin-top:10px;font-size:15px;text-align:center;min-height:1.4em}
+#msg .ok{color:var(--good)} #msg .err{color:var(--bad)}
+/* Podium */
+#podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:8px 0 22px;min-height:40px}
+.pod{width:220px;text-align:center}
+.pod .who{font-size:30px;line-height:1.05;word-break:break-word}
+.pod .xp{font-size:24px;color:var(--accent2)}
+.pod .blk{border:3px solid #000;margin-top:6px;display:flex;align-items:flex-start;justify-content:center;font-size:54px;color:#000a;padding-top:4px;
+  background:repeating-linear-gradient(0deg,#0002 0 3px,#0000 3px 22px),var(--c);box-shadow:inset 4px 4px #fff5,inset -4px -4px #0005}
+.p1 .blk{height:150px;--c:#e6b923} .p2 .blk{height:110px;--c:#b8c4cc} .p3 .blk{height:80px;--c:#c27c3a}
+.p1 .who{font-size:36px;color:#fff6c4}
+/* Tabelle */
+table{width:100%;border-collapse:collapse}
+th,td{padding:7px 8px;text-align:left;border-bottom:1px solid #344750;white-space:nowrap}
+th{font-family:'VT323',monospace;font-size:20px;color:var(--accent);font-weight:normal;border-bottom:2px solid #000}
+td.name{white-space:normal;font-weight:600}
+td.xp{font-family:'VT323',monospace;font-size:24px;color:var(--accent2);text-align:right}
+th.r{text-align:right}
+tr.top1 tr.bad td{opacity:.5}
+td.rank{color:#e6b923} tr.top2 tr.bad td{opacity:.5}
+td.rank{color:#b8c4cc} tr.top3 tr.bad td{opacity:.5}
+td.rank{color:#c27c3a}
+tr.bad td{opacity:.5}
+td.rank{font-family:'VT323',monospace;font-size:24px}
+.warnTag{color:var(--bad);cursor:help;margin-left:6px}
+.muted{color:var(--muted);font-size:13px}
+.bar{display:inline-block;width:70px;height:9px;background:#060a10;border:1px solid #000;vertical-align:middle;margin-left:6px}
+.bar i{display:block;height:100%;background:#80ff20}
+.scroll{overflow-x:auto}
+#empty{text-align:center;color:var(--muted);padding:26px;font-size:18px}
+.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:12px}
+.hidden{display:none!important}
+body.beamer .admin, body.beamer .del, body.online .local{display:none!important}
+body.beamer h1{font-size:84px}
+body.beamer table{font-size:20px}
+@media (max-width:700px){h1{font-size:46px}.pod{width:31%}.pod .who{font-size:22px}.p1 .who{font-size:26px}.hideS{display:none}}
+</style></head><body>
+<div class="wrap">
+  <h1 class="px">PhysikCraft Highscore</h1>
+  <p class="sub px">Hall of Fame des Physik-LK</p>
+
+  <div class="panel admin">
+    <div id="drop">Gespeicherte Spielstände <b>PhysikCraft_&lt;Name&gt;.json</b> hierher ziehen<br>oder antippen, um Dateien auszuwählen</div>
+    <input type="file" id="file" accept=".json,application/json" multiple class="hidden">
+    <div id="msg"></div>
+  </div>
+
+  <div id="podium"></div>
+
+  <div class="panel">
+    <div class="scroll"><table id="tbl"></table></div>
+    <div id="empty">Noch keine Spielstände hochgeladen.</div>
+    <div class="foot">
+      <span class="muted" id="info"></span>
+      <span class="row" style="margin:0">
+        <button id="btnBeamer">Beamer-Ansicht</button>
+        <button class="admin" id="btnExport">Liste sichern</button>
+        <button class="admin local" id="btnImport">Liste laden</button>
+        <button class="admin local warn" id="btnClear">Alle löschen</button>
+      </span>
+    </div>
+    <input type="file" id="listFile" accept=".json,application/json" class="hidden">
+  </div>
+  <p class="muted admin" id="note" style="text-align:center">Die Highscore-Liste wird im Browser dieses Geräts gespeichert. Mit „Liste sichern“ erhältst du eine Datei, die du auf einem anderen Gerät mit „Liste laden“ einlesen kannst. Lädt jemand mit gleichem Namen erneut hoch, wird der alte Eintrag ersetzt.</p>
+</div>
+<script>
+"use strict";
+// ==== ONLINE-LISTE: hier die Daten aus Firebase eintragen (siehe Anleitung). Leer = Liste nur auf diesem Gerät. ====
+const ONLINE = { projectId: "", apiKey: "" };
+const IS_ONLINE = !!(ONLINE.projectId && ONLINE.apiKey);
+const DB = `${ONLINE.host || "https://firestore.googleapis.com"}/v1/projects/${ONLINE.projectId}/databases/(default)/documents/highscore`;
+const KEY = "physikcraft_highscore_v1";
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const fmt = n => Number(n || 0).toLocaleString("de-DE");
+// Welten des Spiels: Semester, Nummer, Faktor f
+const WORLDS = [["Q1",1,1],["Q1",2,1.5],["Q1",3,2],["Q1",4,2.5],["Q2",1,1],["Q2",2,1.5],["Q2",3,2],["Q2",4,2.5],["Q3",1,1],["Q3",2,1.5],["Q3",3,2],["Q3",4,2.5],["Q4",1,1.5],["Q4",2,2.5]];
+const GALAXY_END = { 4: 1, 8: 1, 12: 1 };
+const TOTAL_TASKS = 346, TOTAL_IBES = 30;
+const worldLabel = w => WORLDS[w - 1] ? `${WORLDS[w - 1][0]} · Welt ${WORLDS[w - 1][1]}` : "–";
+const cleanName = s => String(s || "").trim().replace(/\s+/g, " ").replace(/\//g, "-").slice(0, 40);
+const normName = s => cleanName(s).toLowerCase();
+
+let list = IS_ONLINE ? {} : load();
+// Firestore (REST): Eintrag <-> Dokument
+const FIELDS = { name: "s", xp: "i", level: "i", diff: "s", welt: "i", a: "i", i: "i", t: "i", saved: "s", uploaded: "s" };
+function toDoc(e) { const f = {}; for (const [k, t] of Object.entries(FIELDS)) f[k] = t === "i" ? { integerValue: String(Math.round(+e[k] || 0)) } : { stringValue: String(e[k] ?? "") }; return { fields: f }; }
+function fromDoc(d) { const e = {}, f = d.fields || {}; for (const [k, t] of Object.entries(FIELDS)) { const v = f[k] || {}; e[k] = t === "i" ? +(v.integerValue ?? 0) : (v.stringValue ?? ""); } e.saved = e.saved || null; return e; }
+async function fetchOnline() {
+  const out = {}; let tok = "";
+  do { const r = await fetch(`${DB}?pageSize=300&key=${encodeURIComponent(ONLINE.apiKey)}${tok ? "&pageToken=" + encodeURIComponent(tok) : ""}`);
+    if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json();
+    for (const d of j.documents || []) { const e = fromDoc(d); if (e.name) out[normName(e.name)] = e; } tok = j.nextPageToken || ""; } while (tok);
+  return out;
+}
+async function putOnline(e) {
+  const r = await fetch(`${DB}/${encodeURIComponent(normName(e.name))}?key=${encodeURIComponent(ONLINE.apiKey)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(toDoc(e)) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+}
+let lastSync = null, syncErr = false;
+async function refresh(quiet) {
+  if (!IS_ONLINE) return;
+  try { list = await fetchOnline(); lastSync = new Date(); syncErr = false; } catch (err) { syncErr = true; if (!quiet) $("msg").innerHTML = `<span class="err">Die Online-Liste ist gerade nicht erreichbar. Prüfe die Internetverbindung.</span>`; }
+  render();
+}
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || "{}"); return d && typeof d === "object" ? d : {}; } catch (e) { return {}; } }
+function store() { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { } }
+
+// Punkte aus den Einzelergebnissen nachrechnen (Schutz gegen bearbeitete Dateien)
+function recompute(d) {
+  const mult = +d.multiplikator || 2.5; let s = 0;
+  for (const st of Object.values(d.aufgaben || {})) if (st && st.done) s += +st.xp || 0;
+  for (const ib of Object.values(d.ibe || {})) for (const v of Object.values(ib || {})) s += +v || 0;
+  for (const r of Object.values(d.tresore || {})) s += (r && +r.xp) || 0;
+  for (const w of Object.keys(d.wurmloecher || {})) { const W = WORLDS[+w - 1]; if (W && d.wurmloecher[w]) s += Math.round((GALAXY_END[+w] ? 200 : 100) * W[2] * mult); }
+  return s;
+}
+function entryFrom(d) {
+  if (!d || typeof d !== "object" || !/PhysikCraft/i.test(d.spiel || "") || typeof d.punkte_xp !== "number") return null;
+  const name = cleanName(d.spielername); if (!name) return null;
+  const xp = Math.max(0, Math.round(d.punkte_xp)), calc = recompute(d);
+  return {
+    name, xp, level: Math.floor(xp / 250) + 1, diff: String(d.schwierigkeitsgrad || "–").replace(/\s*\(.*\)/, ""),
+    welt: +d.welt || 1, a: +d.aufgaben_geloest || 0, i: +d.ibes_abgeschlossen || 0, t: +d.tresore_geoeffnet || 0,
+    saved: d.gespeichert_am || null, uploaded: new Date().toISOString(), ok: xp <= calc + 5
+  };
+}
+function addFiles(files) {
+  files = [...files]; if (!files.length) return;
+  let n = files.length; const neu = [], upd = [], bad = [], edited = [], failed = [], jobs = [];
+  files.forEach(f => {
+    const r = new FileReader();
+    r.onload = e => {
+      let d = null; try { d = JSON.parse(e.target.result); } catch (_) { }
+      const en = entryFrom(d);
+      if (!en) bad.push(f.name);
+      else if (IS_ONLINE && !en.ok) edited.push(en.name);
+      else { const k = normName(en.name); (list[k] ? upd : neu).push(en.name); list[k] = en; if (IS_ONLINE) jobs.push(putOnline(en).catch(() => { failed.push(en.name); })); }
+      if (--n === 0) done();
+    };
+    r.onerror = () => { bad.push(f.name); if (--n === 0) done(); };
+    r.readAsText(f);
+  });
+  async function done() {
+    if (IS_ONLINE) { await Promise.all(jobs); await refresh(true); } else { store(); render(); }
+    const p = [];
+    if (neu.length) p.push(`<span class="ok">Neu: ${esc(neu.join(", "))}</span>`);
+    if (upd.length) p.push(`<span class="ok">Aktualisiert: ${esc(upd.join(", "))}</span>`);
+    if (edited.length) p.push(`<span class="err">Nicht übernommen, Punkte passen nicht zu den gelösten Aufgaben: ${esc(edited.join(", "))}</span>`);
+    if (failed.length) p.push(`<span class="err">Hochladen fehlgeschlagen: ${esc(failed.join(", "))}. Bitte später noch einmal versuchen.</span>`);
+    if (bad.length) p.push(`<span class="err">Kein PhysikCraft-Spielstand: ${esc(bad.join(", "))}</span>`);
+    $("msg").innerHTML = p.join(" · ");
+  }
+}
+function sorted() { return Object.entries(list).sort((a, b) => (b[1].ok !== false) - (a[1].ok !== false) || b[1].xp - a[1].xp || a[1].name.localeCompare(b[1].name, "de")); }
+function render() {
+  const rows = sorted();
+  $("empty").classList.toggle("hidden", rows.length > 0);
+  $("tbl").classList.toggle("hidden", rows.length === 0);
+  // Podium (Platz 2 links, 1 Mitte, 3 rechts)
+  const pod = [1, 0, 2].filter(i => rows[i] && rows[i][1].ok !== false).map(i => { const e = rows[i][1];
+    return `<div class="pod p${i + 1}"><div class="who px">${esc(e.name)}</div><div class="xp px">${fmt(e.xp)} XP</div><div class="blk px">${i + 1}</div></div>`; });
+  $("podium").innerHTML = pod.join("");
+  let rank = 0, last = null;
+  $("tbl").innerHTML = `<tr><th>Rang</th><th>Name</th><th>Level</th><th class="hideS">Stufe</th><th class="hideS">Welt</th><th>Aufgaben</th><th class="hideS">IBEs</th><th class="hideS">Tresore</th><th class="r">XP</th><th class="admin local"></th></tr>` +
+    rows.map(([k, e], idx) => { const bad = e.ok === false; if (!bad && e.xp !== last) { rank = idx + 1; last = e.xp; }
+      const pa = Math.min(100, Math.round(e.a / TOTAL_TASKS * 100));
+      const when = e.saved ? new Date(e.saved).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "";
+      return `<tr class="${bad ? "bad" : rank <= 3 ? "top" + rank : ""}"><td class="rank">${bad ? "–" : "#" + rank}</td>
+        <td class="name">${esc(e.name)}${!bad ? "" : `<span class="warnTag" title="Die Punktzahl passt nicht zu den gelösten Aufgaben. Die Datei wurde vermutlich bearbeitet. Der Eintrag zählt nicht für die Rangliste.">⚠</span>`}${when ? `<div class="muted">Stand ${esc(when)}</div>` : ""}</td>
+        <td>${e.level}</td><td class="hideS">${esc(e.diff)}</td><td class="hideS">${esc(worldLabel(e.welt))}</td>
+        <td>${e.a}/${TOTAL_TASKS}<span class="bar hideS"><i style="width:${pa}%"></i></span></td><td class="hideS">${e.i}/${TOTAL_IBES}</td><td class="hideS">${e.t}</td>
+        <td class="xp">${fmt(e.xp)}</td><td class="admin local"><button class="small del" data-k="${esc(k)}" title="Eintrag entfernen">✕</button></td></tr>`; }).join("");
+  $("info").textContent = (rows.length ? `${rows.length} Spieler${rows.length === 1 ? "" : "innen und Spieler"}` : "") +
+    (IS_ONLINE ? (syncErr ? " · Online-Liste nicht erreichbar" : lastSync ? ` · Online-Liste, Stand ${lastSync.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr` : " · Online-Liste wird geladen …") : "");
+}
+// Ereignisse
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+document.addEventListener("dragover", e => e.preventDefault()); document.addEventListener("drop", e => e.preventDefault());
+$("tbl").addEventListener("click", e => { const b = e.target.closest("button.del"); if (!b) return; const k = b.dataset.k;
+  if (list[k] && confirm(`Eintrag „${list[k].name}“ entfernen?`)) { delete list[k]; store(); render(); } });
+$("btnClear").onclick = () => { if (Object.keys(list).length && confirm("Wirklich alle Einträge löschen?")) { list = {}; store(); render(); $("msg").innerHTML = ""; } };
+$("btnExport").onclick = () => {
+  const blob = new Blob([JSON.stringify({ physikcraft_highscore: 1, eintraege: list }, null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `PhysikCraft_Highscore_${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("btnImport").onclick = () => $("listFile").click();
+$("listFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const r = new FileReader();
+  r.onload = ev => { try { const d = JSON.parse(ev.target.result); if (!d.physikcraft_highscore) throw 0; let n = 0;
+      for (const [k, en] of Object.entries(d.eintraege || {})) if (en && typeof en.xp === "number" && en.name && (!list[k] || (en.saved || "") >= (list[k].saved || ""))) { list[k] = en; n++; }
+      store(); render(); $("msg").innerHTML = `<span class="ok">${n} Einträge aus der Liste übernommen.</span>`;
+    } catch (_) { $("msg").innerHTML = `<span class="err">Das ist keine gesicherte Highscore-Liste.</span>`; } };
+  r.readAsText(f); };
+$("btnBeamer").onclick = () => { const on = document.body.classList.toggle("beamer"); $("btnBeamer").textContent = on ? "Verwaltung anzeigen" : "Beamer-Ansicht";
+  if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen(); };
+if (IS_ONLINE) {
+  document.body.classList.add("online");
+  $("note").textContent = "Diese Liste ist online und für alle gleich. Lade deinen Spielstand hoch: Gibt es deinen Namen schon, wird dein alter Eintrag ersetzt.";
+  setInterval(() => { if (!document.hidden) refresh(true); }, 30000);
+}
+render(); refresh();
+</script>
+</body></html>
