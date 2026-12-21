@@ -55,7 +55,7 @@ td.rank{font-family:'VT323',monospace;font-size:24px}
 #empty{text-align:center;color:var(--muted);padding:26px;font-size:18px}
 .foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:12px}
 .hidden{display:none!important}
-body.beamer .admin, body.beamer .del{display:none!important}
+body.beamer .admin, body.beamer .del, body.online .local{display:none!important}
 body.beamer h1{font-size:84px}
 body.beamer table{font-size:20px}
 @media (max-width:700px){h1{font-size:46px}.pod{width:31%}.pod .who{font-size:22px}.p1 .who{font-size:26px}.hideS{display:none}}
@@ -80,16 +80,20 @@ body.beamer table{font-size:20px}
       <span class="row" style="margin:0">
         <button id="btnBeamer">Beamer-Ansicht</button>
         <button class="admin" id="btnExport">Liste sichern</button>
-        <button class="admin" id="btnImport">Liste laden</button>
-        <button class="admin warn" id="btnClear">Alle löschen</button>
+        <button class="admin local" id="btnImport">Liste laden</button>
+        <button class="admin local warn" id="btnClear">Alle löschen</button>
       </span>
     </div>
     <input type="file" id="listFile" accept=".json,application/json" class="hidden">
   </div>
-  <p class="muted admin" style="text-align:center">Die Highscore-Liste wird im Browser dieses Geräts gespeichert. Mit „Liste sichern“ erhältst du eine Datei, die du auf einem anderen Gerät mit „Liste laden“ einlesen kannst. Lädt jemand mit gleichem Namen erneut hoch, wird der alte Eintrag ersetzt.</p>
+  <p class="muted admin" id="note" style="text-align:center">Die Highscore-Liste wird im Browser dieses Geräts gespeichert. Mit „Liste sichern“ erhältst du eine Datei, die du auf einem anderen Gerät mit „Liste laden“ einlesen kannst. Lädt jemand mit gleichem Namen erneut hoch, wird der alte Eintrag ersetzt.</p>
 </div>
 <script>
 "use strict";
+// ==== ONLINE-LISTE: hier die Daten aus Firebase eintragen (siehe Anleitung). Leer = Liste nur auf diesem Gerät. ====
+const ONLINE = { projectId: "", apiKey: "" };
+const IS_ONLINE = !!(ONLINE.projectId && ONLINE.apiKey);
+const DB = `${ONLINE.host || "https://firestore.googleapis.com"}/v1/projects/${ONLINE.projectId}/databases/(default)/documents/highscore`;
 const KEY = "physikcraft_highscore_v1";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -99,9 +103,31 @@ const WORLDS = [["Q1",1,1],["Q1",2,1.5],["Q1",3,2],["Q1",4,2.5],["Q2",1,1],["Q2"
 const GALAXY_END = { 4: 1, 8: 1, 12: 1 };
 const TOTAL_TASKS = 346, TOTAL_IBES = 30;
 const worldLabel = w => WORLDS[w - 1] ? `${WORLDS[w - 1][0]} · Welt ${WORLDS[w - 1][1]}` : "–";
-const normName = s => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+const cleanName = s => String(s || "").trim().replace(/\s+/g, " ").replace(/\//g, "-").slice(0, 40);
+const normName = s => cleanName(s).toLowerCase();
 
-let list = load();
+let list = IS_ONLINE ? {} : load();
+// Firestore (REST): Eintrag <-> Dokument
+const FIELDS = { name: "s", xp: "i", level: "i", diff: "s", welt: "i", a: "i", i: "i", t: "i", saved: "s", uploaded: "s" };
+function toDoc(e) { const f = {}; for (const [k, t] of Object.entries(FIELDS)) f[k] = t === "i" ? { integerValue: String(Math.round(+e[k] || 0)) } : { stringValue: String(e[k] ?? "") }; return { fields: f }; }
+function fromDoc(d) { const e = {}, f = d.fields || {}; for (const [k, t] of Object.entries(FIELDS)) { const v = f[k] || {}; e[k] = t === "i" ? +(v.integerValue ?? 0) : (v.stringValue ?? ""); } e.saved = e.saved || null; return e; }
+async function fetchOnline() {
+  const out = {}; let tok = "";
+  do { const r = await fetch(`${DB}?pageSize=300&key=${encodeURIComponent(ONLINE.apiKey)}${tok ? "&pageToken=" + encodeURIComponent(tok) : ""}`);
+    if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json();
+    for (const d of j.documents || []) { const e = fromDoc(d); if (e.name) out[normName(e.name)] = e; } tok = j.nextPageToken || ""; } while (tok);
+  return out;
+}
+async function putOnline(e) {
+  const r = await fetch(`${DB}/${encodeURIComponent(normName(e.name))}?key=${encodeURIComponent(ONLINE.apiKey)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(toDoc(e)) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+}
+let lastSync = null, syncErr = false;
+async function refresh(quiet) {
+  if (!IS_ONLINE) return;
+  try { list = await fetchOnline(); lastSync = new Date(); syncErr = false; } catch (err) { syncErr = true; if (!quiet) $("msg").innerHTML = `<span class="err">Die Online-Liste ist gerade nicht erreichbar. Prüfe die Internetverbindung.</span>`; }
+  render();
+}
 function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || "{}"); return d && typeof d === "object" ? d : {}; } catch (e) { return {}; } }
 function store() { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { } }
 
@@ -116,7 +142,7 @@ function recompute(d) {
 }
 function entryFrom(d) {
   if (!d || typeof d !== "object" || !/PhysikCraft/i.test(d.spiel || "") || typeof d.punkte_xp !== "number") return null;
-  const name = String(d.spielername || "").trim(); if (!name) return null;
+  const name = cleanName(d.spielername); if (!name) return null;
   const xp = Math.max(0, Math.round(d.punkte_xp)), calc = recompute(d);
   return {
     name, xp, level: Math.floor(xp / 250) + 1, diff: String(d.schwierigkeitsgrad || "–").replace(/\s*\(.*\)/, ""),
@@ -126,23 +152,27 @@ function entryFrom(d) {
 }
 function addFiles(files) {
   files = [...files]; if (!files.length) return;
-  let n = files.length; const neu = [], upd = [], bad = [];
+  let n = files.length; const neu = [], upd = [], bad = [], edited = [], failed = [], jobs = [];
   files.forEach(f => {
     const r = new FileReader();
     r.onload = e => {
       let d = null; try { d = JSON.parse(e.target.result); } catch (_) { }
       const en = entryFrom(d);
-      if (!en) bad.push(f.name); else { const k = normName(en.name); (list[k] ? upd : neu).push(en.name); list[k] = en; }
+      if (!en) bad.push(f.name);
+      else if (IS_ONLINE && !en.ok) edited.push(en.name);
+      else { const k = normName(en.name); (list[k] ? upd : neu).push(en.name); list[k] = en; if (IS_ONLINE) jobs.push(putOnline(en).catch(() => { failed.push(en.name); })); }
       if (--n === 0) done();
     };
     r.onerror = () => { bad.push(f.name); if (--n === 0) done(); };
     r.readAsText(f);
   });
-  function done() {
-    store(); render();
+  async function done() {
+    if (IS_ONLINE) { await Promise.all(jobs); await refresh(true); } else { store(); render(); }
     const p = [];
     if (neu.length) p.push(`<span class="ok">Neu: ${esc(neu.join(", "))}</span>`);
     if (upd.length) p.push(`<span class="ok">Aktualisiert: ${esc(upd.join(", "))}</span>`);
+    if (edited.length) p.push(`<span class="err">Nicht übernommen, Punkte passen nicht zu den gelösten Aufgaben: ${esc(edited.join(", "))}</span>`);
+    if (failed.length) p.push(`<span class="err">Hochladen fehlgeschlagen: ${esc(failed.join(", "))}. Bitte später noch einmal versuchen.</span>`);
     if (bad.length) p.push(`<span class="err">Kein PhysikCraft-Spielstand: ${esc(bad.join(", "))}</span>`);
     $("msg").innerHTML = p.join(" · ");
   }
@@ -157,16 +187,17 @@ function render() {
     return `<div class="pod p${i + 1}"><div class="who px">${esc(e.name)}</div><div class="xp px">${fmt(e.xp)} XP</div><div class="blk px">${i + 1}</div></div>`; });
   $("podium").innerHTML = pod.join("");
   let rank = 0, last = null;
-  $("tbl").innerHTML = `<tr><th>Rang</th><th>Name</th><th>Level</th><th class="hideS">Stufe</th><th class="hideS">Welt</th><th>Aufgaben</th><th class="hideS">IBEs</th><th class="hideS">Tresore</th><th class="r">XP</th><th class="admin"></th></tr>` +
+  $("tbl").innerHTML = `<tr><th>Rang</th><th>Name</th><th>Level</th><th class="hideS">Stufe</th><th class="hideS">Welt</th><th>Aufgaben</th><th class="hideS">IBEs</th><th class="hideS">Tresore</th><th class="r">XP</th><th class="admin local"></th></tr>` +
     rows.map(([k, e], idx) => { const bad = e.ok === false; if (!bad && e.xp !== last) { rank = idx + 1; last = e.xp; }
       const pa = Math.min(100, Math.round(e.a / TOTAL_TASKS * 100));
       const when = e.saved ? new Date(e.saved).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "";
       return `<tr class="${bad ? "bad" : rank <= 3 ? "top" + rank : ""}"><td class="rank">${bad ? "–" : "#" + rank}</td>
-        <td class="name">${esc(e.name)}${e.ok ? "" : `<span class="warnTag" title="Die Punktzahl passt nicht zu den gelösten Aufgaben. Die Datei wurde vermutlich bearbeitet. Der Eintrag zählt nicht für die Rangliste.">⚠</span>`}${when ? `<div class="muted">Stand ${esc(when)}</div>` : ""}</td>
+        <td class="name">${esc(e.name)}${!bad ? "" : `<span class="warnTag" title="Die Punktzahl passt nicht zu den gelösten Aufgaben. Die Datei wurde vermutlich bearbeitet. Der Eintrag zählt nicht für die Rangliste.">⚠</span>`}${when ? `<div class="muted">Stand ${esc(when)}</div>` : ""}</td>
         <td>${e.level}</td><td class="hideS">${esc(e.diff)}</td><td class="hideS">${esc(worldLabel(e.welt))}</td>
         <td>${e.a}/${TOTAL_TASKS}<span class="bar hideS"><i style="width:${pa}%"></i></span></td><td class="hideS">${e.i}/${TOTAL_IBES}</td><td class="hideS">${e.t}</td>
-        <td class="xp">${fmt(e.xp)}</td><td class="admin"><button class="small del" data-k="${esc(k)}" title="Eintrag entfernen">✕</button></td></tr>`; }).join("");
-  $("info").textContent = rows.length ? `${rows.length} Spieler${rows.length === 1 ? "" : "innen und Spieler"}` : "";
+        <td class="xp">${fmt(e.xp)}</td><td class="admin local"><button class="small del" data-k="${esc(k)}" title="Eintrag entfernen">✕</button></td></tr>`; }).join("");
+  $("info").textContent = (rows.length ? `${rows.length} Spieler${rows.length === 1 ? "" : "innen und Spieler"}` : "") +
+    (IS_ONLINE ? (syncErr ? " · Online-Liste nicht erreichbar" : lastSync ? ` · Online-Liste, Stand ${lastSync.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr` : " · Online-Liste wird geladen …") : "");
 }
 // Ereignisse
 const drop = $("drop");
@@ -193,6 +224,11 @@ $("listFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""
   r.readAsText(f); };
 $("btnBeamer").onclick = () => { const on = document.body.classList.toggle("beamer"); $("btnBeamer").textContent = on ? "Verwaltung anzeigen" : "Beamer-Ansicht";
   if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { }); else if (!on && document.fullscreenElement) document.exitFullscreen(); };
-render();
+if (IS_ONLINE) {
+  document.body.classList.add("online");
+  $("note").textContent = "Diese Liste ist online und für alle gleich. Lade deinen Spielstand hoch: Gibt es deinen Namen schon, wird dein alter Eintrag ersetzt.";
+  setInterval(() => { if (!document.hidden) refresh(true); }, 30000);
+}
+render(); refresh();
 </script>
 </body></html>
