@@ -25,6 +25,9 @@ h2{font-size:19px;margin:4px 0 6px;line-height:1.25}h3{font-size:15px;margin:16p
 @media(max-width:1250px){#tabs button{font-size:12px;padding:10px 0;letter-spacing:-.3px}body{grid-template-columns:200px 1fr 340px}body.noside{grid-template-columns:200px 1fr 0}body.notray{grid-template-columns:0 1fr 340px}#tray summary{font-size:13px;padding:8px 6px;letter-spacing:-.2px}.it svg{width:50px}header button{padding:7px 9px;font-size:13px}}
 @media(max-width:999px){body,body.noside,body.notray{grid-template-columns:172px 1fr 0}body.notray,body.notray.noside{grid-template-columns:0 1fr 0}body.notray main{grid-column:1/-1}aside{grid-column:1/-1;position:absolute;right:0;top:52px;bottom:0;width:min(380px,92vw);z-index:10;box-shadow:-4px 0 18px #0004}.it svg{width:42px}}
 .skala{width:100%;border:1px solid #cfd7df;border-radius:8px;background:#fff;display:block;pointer-events:none}
+.hide{display:none}.fall{cursor:pointer}.fall:hover rect{fill:#2b7de0}#dim>path,#dim>text{pointer-events:none}
+.trig{background:#eaf0f7;border-radius:9px;padding:7px 10px;margin:8px 0}.tr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0;font-size:14px}.tr b{width:92px;font-weight:600}.tr input{font:inherit;width:64px;padding:5px 6px;border:1px solid #b8c2cd;border-radius:6px;text-align:right}.tr i{font-style:normal}.tr small{color:#5b6875;flex:1;line-height:1.25}
+#vt{height:430px;overflow-y:auto;border:1px solid #cfd7df;border-radius:8px;background:#fff;overflow-anchor:none}#vt .dt{margin:0;table-layout:fixed}#vt th{position:sticky;top:0}
 </style></head><body>
 <header><h1><em>e</em>-Labor</h1><button data-c="tray">Bauteile</button><button data-c="undo">Rückgängig</button><button data-c="clear">Tisch abräumen</button><button data-c="savef">Speichern</button><button data-c="loadf">Laden</button><span class="sp"></span><button data-c="zout" title="Verkleinern">−</button><button data-c="fit">Alles zeigen</button><button data-c="zin" title="Vergrößern">+</button><button data-c="hints" class="on">Hinweise</button><button data-c="help">Hilfe</button><button data-c="side">Seitenfeld</button></header>
 <nav id="tray"></nav>
@@ -130,12 +133,12 @@ const DEVS = {
   fg: { n: 'Funktionsgenerator', s: 'Student Function Generator', cat: 'Spannungsversorgung', w: 430, h: 226, sym: 'U', max: 1, def: { wave: 'off', f: 1000, a: 5 } },
   esc: { n: 'Multimeter ESCOLA 10', s: 'Analog, V und A', cat: 'Messgeräte', w: 236, h: 400, sym: 'M', max: 4, def: { rng: 'V600', mode: 'dc' } },
   sv: { n: 'Spannungssensor', s: 'PHYWE SMARTsense ±30 V', cat: 'Messgeräte', w: 206, h: 92, sym: 'U', max: 3, def: {} },
-  si: { n: 'Stromstärkesensor', s: 'PHYWE SMARTsense ±1 A', cat: 'Messgeräte', w: 206, h: 92, sym: 'I', max: 2, def: {} },
+  si: { n: 'Stromstärkesensor', s: 'PHYWE SMARTsense ±1 A', cat: 'Messgeräte', w: 128, h: 190, sym: 'I', max: 2, def: {} },
   sb: { n: 'Magnetfeldsensor', s: 'PHYWE SMARTsense ±5 mT / ±130 mT', cat: 'Messgeräte', w: 420, h: 60, sym: 'B', max: 1, def: { rng: 130, zero: 0 } },
   l300: coil('Spule 300 / 600 Windungen', 600, 4, 0.9, 'ø 0,6', '54096'),
   l600: coil('Spule 600 / 1200 Windungen', 1200, 18, 0.4, 'ø 0,4', '54093'),
   l10k: coil('Spule 10 000 Windungen', 10000, 2600, 0.03, 'ø 0,1', 'Sammlung'),
-  mag: { n: 'Magnet', s: 'Stabmagnet oder Neodym', cat: 'Spulen und Magnete', w: 100, h: 26, max: 2, def: { kind: 'neo', rot: 0, flip: false } },
+  mag: { n: 'Magnet', s: 'Stabmagnet oder Neodym', cat: 'Spulen und Magnete', w: 100, h: 26, max: 2, def: { kind: 'neo', rot: 0, flip: false, h: 7, al: 90 } },
   spring: { n: 'Federpendel mit Magnet', s: 'schwingt über der Spule', cat: 'Spulen und Magnete', w: 150, h: 470, max: 1, def: { m: 100, D: 10, A: 2 } },
 };
 function coil(n, N, Rw, Imax, wire, nr) {
@@ -173,7 +176,8 @@ function devTerms(d) {
     case 'blue': return { 'dc-': [66, 196], 'dc+': [126, 196], ac1: [230, 196], ac2: [290, 196] };
     case 'fg': return { lo: [334, 74], hi: [382, 74] };
     case 'esc': return { com: [44, 14], '10A': [92, 14], A: [146, 14], V: [198, 14] };
-    case 'sv': case 'si': return { '+': [14, 30], '-': [14, 62] };
+    case 'sv': return { '+': [14, 30], '-': [14, 62] };
+    case 'si': return { '-': [1, 31], '+': [127, 31] };         // seitliche Buchsen
     case 'coil': {
       const t = { a: [40, 50], m: [98, 50], e: [156, 50] };
       if (d.p.rot) for (const k in t) { const [x, y] = t[k], cx = 98, cy = 75; t[k] = [cx - (y - cy), cy + (x - cx)]; }
@@ -577,9 +581,12 @@ class Phys {
     if (s.x === undefined) { s.x = d.x + 50; s.y = d.y + 13; s.vx = s.vy = 0; }
     return { x: s.x, y: s.y, rot: d.p.rot, sg: d.p.flip ? -1 : 1, k: d.p.kind };
   }
-  drop(d, coil, alpha) {
-    const [cx, cy] = coilC(coil), s = this.S(d);
-    s.fall = { x: cx, y0: cy - 10 * PXCM, s: 0, v: 0, a: 981 * Math.sin(alpha * Math.PI / 180), end: 21 };
+  /* Abstand Magnetmitte – Spulenmitte in cm, wenn der Magnet h cm über dem oberen Spulenrand hängt */
+  top(d) { return (d.p.h ?? 7) + 98 / PXCM + (d.p.kind === 'bar' ? 50 : 24) / PXCM; }
+  /* freier Fall aus der Höhe h: a = g = 981 cm/s², im geneigten Rohr g·sin(α) */
+  drop(d, coil, alpha = 90) {
+    const [cx, cy] = coilC(coil), s = this.S(d), D = this.top(d);
+    s.fall = { x: cx, y0: cy - D * PXCM, s: 0, v: 0, a: 981 * Math.sin(alpha * Math.PI / 180), end: D + 9 };
     d.p.rot = 1; s.x = cx; s.y = s.fall.y0; s.vx = s.vy = 0; this.reset();
   }
   start(d) { const s = this.S(d); s.on = true; s.tau = 0; s.A = d.p.A; }
@@ -594,7 +601,7 @@ class Phys {
       } else if (d.type === 'mag') {
         this.pos(d); const s = this.S(d); any = true;
         if (s.fall) {
-          const f = s.fall; f.v += f.a * dt; f.s += f.v * dt; s.y = f.y0 + f.s * PXCM; s.x = f.x;
+          const f = s.fall; f.s += f.v * dt + f.a * dt * dt / 2; f.v += f.a * dt; s.y = f.y0 + f.s * PXCM; s.x = f.x;
           if (f.s >= f.end) { d.x = s.x - 50; d.y = s.y - 13; delete s.fall; s.vx = s.vy = 0; }
         } else {
           const w = 55, tx = d.x + 50, ty = d.y + 13;           // folgt der Hand weich nach
@@ -674,19 +681,19 @@ const EXPS = [
     mat: ['Netzgerät LN-1803C (glatte Gleichspannung)', 'Steckplatte', 'Widerstand 100 Ω', 'Spannungssensor', 'Stromstärkesensor'],
     steps: ['Stelle im Messfenster „Punktuelle Messung“ ein, x-Achse: Stromstärke.', 'Erhöhe die Spannung in 2-V-Schritten von 0 V bis 14 V und nimm jeweils einen Messpunkt auf.', 'Lege eine Ausgleichsgerade durch die Messpunkte.'],
     ausw: 'U ist proportional zu I. Die Steigung der Ausgleichsgeraden im U(I)-Diagramm ist R.',
-    build(b) { b.std({ on: true, u: 2 }); b.col(4, ['bridge', null, 'r100']); sens(b, 'si', [4, 2], [4, 3], 1010, 60); sens(b, 'sv', [5, 4], [5, 5], 1010, 230); } },
+    build(b) { b.std({ on: true, u: 2 }); b.col(4, ['bridge', null, 'r100']); sens(b, 'si', [4, 2], [4, 3], 1080, 70); sens(b, 'sv', [5, 4], [5, 5], 1050, 350); } },
   { id: 'gluehl', grp: 'Kennlinien', t: 'Kennlinie einer Glühlampe', q: 'Point-by-Point-Messung', chan: 'xy', x: 'sv', y: 'si',
     ziel: 'Zeige, dass die Glühlampe kein ohmscher Widerstand ist.',
     mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Lampe 6 V / 0,3 A', 'Spannungssensor', 'Stromstärkesensor'],
     steps: ['Punktuelle Messung, x-Achse: Spannung.', 'Erhöhe die Spannung in 0,5-V-Schritten bis 6 V.', 'Vergleiche den Widerstand der kalten und der heißen Lampe.'],
     ausw: 'Der Graph wird flacher: Mit der Temperatur des Glühdrahts steigt der Widerstand.',
-    build(b) { b.std({ on: true, u: 0.5 }); b.col(4, ['bridge', null, 'lamp6']); sens(b, 'si', [4, 2], [4, 3], 1010, 60); sens(b, 'sv', [5, 4], [5, 5], 1010, 230); } },
+    build(b) { b.std({ on: true, u: 0.5 }); b.col(4, ['bridge', null, 'lamp6']); sens(b, 'si', [4, 2], [4, 3], 1080, 70); sens(b, 'sv', [5, 4], [5, 5], 1050, 350); } },
   { id: 'diode', grp: 'Kennlinien', t: 'Kennlinie einer Diode', q: 'Cornelsen Elektronik 2', chan: 'xy', x: 'sv', y: 'si',
     ziel: 'Untersuche Durchlass- und Sperrrichtung einer Diode.',
     mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Diode', 'Widerstand 100 Ω', 'Spannungssensor', 'Stromstärkesensor'],
     steps: ['Punktuelle Messung, x-Achse: Spannung. Erhöhe die Spannung in kleinen Schritten.', 'Drehe die Diode um und wiederhole die Messung.'],
     ausw: 'Bis etwa 0,6 V fließt fast kein Strom, danach steigt die Stromstärke steil an.',
-    build(b) { b.std({ on: true, u: 0.5 }); b.col(4, ['bridge', null, 'diode', 'r100']); sens(b, 'si', [4, 2], [4, 3], 1010, 60); sens(b, 'sv', [5, 4], [5, 5], 1010, 230); } },
+    build(b) { b.std({ on: true, u: 0.5 }); b.col(4, ['bridge', null, 'diode', 'r100']); sens(b, 'si', [4, 2], [4, 3], 1080, 70); sens(b, 'sv', [5, 4], [5, 5], 1050, 350); } },
   { id: 'teiler', grp: 'Grundlagen', t: 'Spannungsteiler mit Leuchtdioden', q: 'Cornelsen Elektronik 5',
     ziel: 'Untersuche, wie der Stellwiderstand die Spannung an der Leuchtdiode bestimmt.',
     mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Stellwiderstand 1 kΩ', 'Leuchtdiode rot und grün', 'Multimeter ESCOLA 10'],
@@ -722,19 +729,19 @@ const EXPS = [
     mat: ['Netzgerät LN-1803C', 'Spule 600 / 1200 Windungen', 'Stromstärkesensor', 'Magnetfeldsensor'],
     steps: ['Drehe den Strom-Regler auf null und die Spannung auf etwa 3/4.', 'Schiebe die Sonde in die Spulenmitte und setze den Nullpunkt.', 'Erhöhe die Stromstärke in 0,05-A-Schritten bis 0,40 A (nur mit dem Strom-Regler) und nimm jeweils einen Messpunkt auf.'],
     ausw: 'B ist proportional zu I. Vergleiche die Steigung mit µ_0·N/ℓ (ℓ = 5,0 cm).',
-    build(b) { const s = b.dev('ln', 24, 40, { on: true, u: 13, i: 0 }), l = b.dev('l600', 420, 300), i = b.dev('si', 640, 70), f = b.dev('sb', 518, 345, {}); b.cab(s, '+', l.id + ':a', 'red').cab(l, 'e', i.id + ':+', 'black').cab(i, '-', s.id + ':-', 'blue'); } },
+    build(b) { const s = b.dev('ln', 24, 40, { on: true, u: 13, i: 0 }), l = b.dev('l600', 600, 300), i = b.dev('si', 350, 70), f = b.dev('sb', 698, 345, {}); b.cab(s, '+', l.id + ':a', 'red').cab(l, 'e', i.id + ':+', 'black').cab(i, '-', s.id + ':-', 'blue'); } },
   { id: 'bx', grp: 'Magnetisches Feld', t: 'Ist das Feld der Spule homogen?', q: 'Schülerexperiment 6', chan: 'xy', x: 'pos', y: 'sb',
     ziel: 'Miss die Flussdichte entlang der Spulenachse.',
     mat: ['Netzgerät LN-1803C', 'Spule 600 / 1200 Windungen', 'Magnetfeldsensor'],
     steps: ['Stelle eine feste Stromstärke ein (0,4 A).', 'Verschiebe die Sonde in 0,5-cm-Schritten und nimm jeweils einen Messpunkt auf (x-Achse: Position).'],
     ausw: 'Nur in der Mitte ist das Feld annähernd homogen, an den Enden sinkt B auf etwa die Hälfte.',
     build(b) { const s = b.dev('ln', 24, 40, { on: true, u: 13, i: 0.4 }), l = b.dev('l600', 420, 300); b.dev('sb', 593, 345, {}); b.cab(s, '+', l.id + ':a', 'red').cab(l, 'e', s.id + ':-', 'blue'); } },
-  { id: 'fall', grp: 'Induktion', t: 'Fallender Magnet durch eine Spule', q: 'Lehrer:innen-Blatt', rec: { fs: 1000, T: 1 }, chan: 't',
+  { id: 'fall', grp: 'Induktion', t: 'Fallender Magnet durch eine Spule', q: 'Lehrer:innen-Blatt', rec: { fs: 1000, T: 0.3, st: { dir: 'up', v: 0.05 }, pre: 0.1 }, chan: 't',
     ziel: 'Nimm die Induktionsspannung auf, während ein Magnet durch die Spule fällt.',
     mat: ['Spule 600 / 1200 Windungen', 'Neodym-Magnet', 'Papierrohr', 'Spannungssensor'],
-    steps: ['Starte die Messung und lass den Magneten fallen (Magnet anklicken).', 'Vergleiche die beiden Ausschläge: Höhe, Breite und Fläche.', 'Verändere den Neigungswinkel des Rohrs und die Windungszahl.'],
-    ausw: 'Die Flächen unter beiden Ausschlägen sind gleich groß: Die Flussänderung ist gleich, nur die Zeit ist verschieden.',
-    build(b) { const l = b.dev('l600', 380, 380, { rot: 1 }), s = b.dev('sv', 760, 420); b.dev('mag', 428, 110, { kind: 'neo', rot: 1 }); b.cab(l, 'a', s.id + ':+', 'red').cab(l, 'e', s.id + ':-', 'blue'); } },
+    steps: ['Starte die Messung im Reiter „Messen“. Der Starttrigger wartet, bis die Spannung über 0,05 V steigt.', 'Klicke auf „Fallen lassen“ am Magneten. Er fällt mit g = 9,81 m/s².', 'Verändere die Fallhöhe (Magnet nach oben ziehen oder Regler) und vergleiche die Graphen.', 'Vergleiche die beiden Ausschläge: Höhe, Breite und Fläche.', 'Verändere den Neigungswinkel des Rohrs und die Windungszahl.'],
+    ausw: 'Die Flächen unter beiden Ausschlägen sind gleich groß: Die Flussänderung ist gleich, nur die Zeit ist verschieden. Je größer die Fallhöhe, desto schneller ist der Magnet: Die Ausschläge werden höher und schmaler.',
+    build(b) { const l = b.dev('l600', 380, 380, { rot: 1 }), s = b.dev('sv', 760, 420); b.dev('mag', 428, 110, { kind: 'neo', rot: 1, h: 7 }); b.cab(l, 'a', s.id + ':+', 'red').cab(l, 'e', s.id + ':-', 'blue'); } },
   { id: 'feder', grp: 'Schwingungen', t: 'Federpendel und Induktionsspannung', q: 'Demoexperiment', rec: { fs: 100, T: 6 }, chan: 't',
     ziel: 'Bestimme die Schwingungsdauer eines Federpendels über die Induktionsspannung.',
     mat: ['Spule 10 000 Windungen', 'Feder, Massestück 100 g, Neodym-Magnet', 'Spannungssensor'],
@@ -758,7 +765,7 @@ const EXPS = [
     mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Spule 1200 Windungen mit U- und I-Kern', 'Widerstand 100 Ω', 'Hebelschalter', 'Spannungssensor'],
     steps: ['Stelle 12 V ein. Starte die Messung und schließe den Schalter.', 'Öffne den Schalter wieder und stoppe die Messung.', 'Miss die Spannung nur am Widerstand. An der Spule entsteht beim Ausschalten eine sehr hohe Spannung.'],
     ausw: 'Die Stromstärke steigt verzögert an. Im Betrieb liegen etwa 10 V am Widerstand und 2 V an der Spule.',
-    build(b) { b.std({ on: true, u: 12 }); b.col(4, ['sw', null, 'r100']); const l = b.dev('l600', 540, 580, { core: 'UI' }); b.cab(l, 'a', [4, 2], 'red').cab(l, 'e', [4, 3], 'blue'); sens(b, 'sv', [5, 4], [5, 5], 1010, 230); } },
+    build(b) { b.std({ on: true, u: 12 }); b.col(4, ['sw', null, 'r100']); const l = b.dev('l600', 540, 580, { core: 'UI' }); b.cab(l, 'a', [4, 2], 'red').cab(l, 'e', [4, 3], 'blue'); sens(b, 'sv', [5, 4], [5, 5], 1050, 350); } },
   { id: 'lc', grp: 'Schwingungen', t: 'Eigenfrequenz eines Schwingkreises', q: 'Schülerexperiment 14',
     ziel: 'Bestimme die Eigenfrequenz eines Schwingkreises aus Spule (600 Windungen, I-Kern) und Kondensator 0,1 µF.',
     mat: ['Funktionsgenerator', 'Steckplatte', 'Kondensator 0,1 µF', 'Spule 300 / 600 Windungen mit I-Kern', 'Multimeter ESCOLA 10'],
@@ -1211,8 +1218,15 @@ function devSVG(d) {
         `<rect x="84" y="38" width="150" height="46" rx="3" fill="#111"/><rect x="92" y="45" width="134" height="32" fill="${d.p.wave === 'off' ? '#5a6a2c' : '#a9c832'}"/>` + T_(219, 67, (d.p.f >= 1000 ? fix(d.p.f / 1000, 3).replace(',', '.') + ' kHz' : fix(d.p.f, 1).replace(',', '.') + ' Hz'), 16, 'text-anchor="end" fill="#1b2a08" font-family="Consolas,monospace" font-weight="700"') + `<path transform="translate(98,61)" d="${{ off: 'M0 0H20', sine: 'M0 0c4-11 7-11 10 0s6 11 10 0', square: 'M0 7V-7H10V7H20V-7', triangle: 'M0 0L5-8L15 8L20 0' }[d.p.wave]}" fill="none" stroke="#1b2a08" stroke-width="2"/>` +
         ['Off', 'Sine', 'Triangle', 'Square'].map((q, i) => `<g class="rng" data-act="wave:${wv[i]}"><rect x="28" y="${142 - i * 13}" width="46" height="13" fill="transparent"/>${T_(32, 152 - i * 13, q, 8.500, `fill="${wv[i] === d.p.wave ? '#b3180d' : '#111'}"`)}</g>`).join('') + dk(98, 140, ia, 'wave') + dk(210, 140, 0, 'f') + dk(350, 140, -135 + 270 * d.p.a / 7.5, 'a') + T_(98, 182, 'Waveform', 8.500, 'text-anchor="middle" fill="#111"') + T_(210, 182, 'Frequency', 8.500, 'text-anchor="middle" fill="#111"') + T_(350, 182, 'Amplitude', 8.500, 'text-anchor="middle" fill="#111"') + T_(358, 46, 'Output', 9, 'text-anchor="middle" fill="#111"') + jack(334, 74, '#17181a') + jack(382, 74, '#d61f1f') + T_(358, 104, '±7,5 V  max. 1 A', 8, 'text-anchor="middle" fill="#111"'); break;
     }
-    case 'sv': case 'si': {
-      const n = D.kind === 'sv' ? 'Voltage' : 'Current';
+    case 'si':
+      s = `<rect x="0" y="17" width="10" height="28" rx="4" fill="#3f63c9" stroke="#27418f"/><rect x="118" y="17" width="10" height="28" rx="4" fill="#a01c1c" stroke="#6d1010"/>` +
+        `<path d="M18 55Q10 76 11 110Q11 150 16 170Q20 188 38 189H90Q108 188 112 170Q117 150 117 110Q118 76 110 55Z" fill="#fbfbfc" stroke="#cfd2d6"/><path d="M11 77H24Q28 77 31 73Q33 68 38 68H90Q95 68 97 73Q100 77 104 77H117" fill="none" stroke="#6d7074" stroke-width=".9"/>` +
+        `<path d="M7 9Q64-6 121 9V44Q121 50 110 57Q64 41 18 57Q7 50 7 44Z" fill="#fdfdfe" stroke="#cfd2d6"/><path d="M8 34Q64 50 120 34V44Q120 50 110 56Q64 41 18 56Q8 50 8 44Z" fill="#e6e7ea"/>` + T_(64, 27, 'Current', 13, 'fill="#777" text-anchor="middle"') +
+        `<path d="M23 109Q24 96 64 95Q104 96 104 109V148Q102 178 95 189H33Q25 178 23 148Z" fill="#38429a"/>` + T_(64, 131, 'PHYWE', 13, 'fill="#fff" font-weight="800" text-anchor="middle" letter-spacing=".6"') +
+        `<circle cx="64" cy="154" r="9.500" fill="#8f9298" stroke="#e6e7ea" stroke-width="1.500"/><path d="M60.500 150.500A5 5 0 1 0 67.500 150.500M64 148V154" fill="none" stroke="#38429a" stroke-width="2"/><circle cx="46" cy="154" r="2.200" fill="#111" stroke="#fff" stroke-width=".8"/><circle cx="82" cy="154" r="2.200" fill="#36e06a" stroke="#fff" stroke-width=".8"/>` +
+        `<path d="M43 162L49 168L46 171V159L49 162L43 168" fill="none" stroke="#fff" stroke-width="1.100"/><path d="M78 162H88V168H78ZM76.500 164V166M80 166L82.500 164L83.500 166L86 164" fill="none" stroke="#fff" stroke-width="1.100"/>` + chip(id, 64, 206); break;
+    case 'sv': {
+      const n = 'Voltage';
       s = `<path d="M10 12Q70-2 150 2Q204 6 204 46Q204 86 150 90Q70 94 10 80Z" fill="#d5d6d8"/><path d="M10 10Q70-4 150 0Q202 4 202 44Q202 84 150 87Q70 91 10 78Z" fill="#fdfdfd" stroke="#d3d5d8"/><path d="M98-1V89" stroke="#e0e1e3"/><rect x="108" y="10" width="80" height="68" rx="16" fill="url(#gBlue)"/>` + T_(0, 0, 'PHYWE', 11, 'fill="#fff" font-weight="700" text-anchor="middle" transform="translate(178,44) rotate(90)" letter-spacing=".5"') + `<circle cx="146" cy="44" r="12" fill="none" stroke="#dfe6ff" stroke-width="1.500"/><circle cx="146" cy="44" r="6" fill="none" stroke="#fff" stroke-width="2"/><path d="M146 36V44" stroke="#fff" stroke-width="2.200"/><circle cx="120" cy="24" r="2.200" fill="#36e06a"/>` + T_(0, 0, n, 10, 'fill="#666" text-anchor="middle" transform="translate(74,44) rotate(90)"') +
         `<circle cx="14" cy="30" r="13" fill="#e02b2b"/><circle cx="14" cy="62" r="13" fill="#1f55c4"/><circle cx="14" cy="30" r="6" fill="#111" stroke="#ccc"/><circle cx="14" cy="62" r="6" fill="#111" stroke="#ccc"/>` + chip(id, 103, 104); break;
     }
@@ -1245,13 +1259,18 @@ function springInner(y, m) {                                     // y: Auslenkun
 }
 /* --- Kabel mit 4-mm-Steckern --- */
 const CABC = { red: ['#c21f2b', '#8d121b'], blue: ['#1f86d6', '#125a96'], black: ['#1d1f22', '#000'], yellow: ['#f0b90b', '#a97f00'], green: ['#2a9d4a', '#17672d'] };
-function termDir(d, t) { switch (DEVS[d.type].kind) { case 'esc': return [0, -1]; case 'ln': case 'blue': return [0, 1]; case 'fg': return [0, -1]; case 'sv': case 'si': return [-1, 0]; case 'coil': return d.p.rot ? [1, 0] : [0, -1]; } return null; }
+function termDir(d, t) { switch (DEVS[d.type].kind) { case 'esc': return [0, -1]; case 'ln': case 'blue': return [0, 1]; case 'fg': return [0, -1]; case 'sv': return [-1, 0]; case 'si': return [t === '+' ? 1 : -1, 0, 1]; case 'coil': return d.p.rot ? [1, 0] : [0, -1]; } return null; }
 function cableSVG(c, A, B, dA, dB, k) {
   const [x0, y0] = A, [x1, y1] = B, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, bow = (k % 3 - 1) * 0.12 + 0.16;
-  const da = dA || [dx / L * 0.6 - dy / L * bow * 2, dy / L * 0.6 + dx / L * bow * 2 - 0.35], db = dB || [-dx / L * 0.6 - dy / L * bow * 2, -dy / L * 0.6 + dx / L * bow * 2 - 0.35], q = 30 + 0.36 * L, n = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l]; }, a = n(da), b = n(db);
-  const p0 = [x0 + a[0] * 24, y0 + a[1] * 24], p1 = [x1 + b[0] * 24, y1 + b[1] * 24], d = `M${p0}C${x0 + a[0] * (24 + q)} ${y0 + a[1] * (24 + q)} ${x1 + b[0] * (24 + q)} ${y1 + b[1] * (24 + q)} ${p1}`, [col, dk2] = CABC[c.color] || CABC.black;
-  const plug = (x, y, v) => { const an = Math.atan2(v[1], v[0]) * 180 / Math.PI; return `<g transform="translate(${x},${y}) rotate(${an})"><rect x="-9" y="-8" width="38" height="19" rx="3" fill="#0004" transform="translate(1,3)"/><path d="M-9-9H16L30-5V5L16 9H-9Z" fill="${col}" stroke="${dk2}"/><path d="M12-8V8M17-7V7M22-6V6" stroke="${dk2}" stroke-width="1.200"/><circle r="4.200" fill="#0b0b0b" stroke="${dk2}"/></g>`; };
-  return `<g data-cable="${c.id}" class="cab"><path d="${d}" stroke="#0003" stroke-width="7" fill="none" transform="translate(4,8)" pointer-events="none"/><path d="${d}" stroke="transparent" stroke-width="18" fill="none"/><path d="${d}" stroke="${dk2}" stroke-width="7.500" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${col}" stroke-width="5.500" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#fff" stroke-opacity=".25" stroke-width="1.500" fill="none" transform="translate(-1,-1.500)"/>${plug(x0, y0, a)}${plug(x1, y1, b)}</g>`;
+  const da = dA || [dx / L * 0.6 - dy / L * bow * 2, dy / L * 0.6 + dx / L * bow * 2 - 0.35], db = dB || [-dx / L * 0.6 - dy / L * bow * 2, -dy / L * 0.6 + dx / L * bow * 2 - 0.35], q = 30 + 0.36 * L, n = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; }, a = n(da), b = n(db);
+  const p0 = [x0 + a[0] * 24, y0 + a[1] * 24], p1 = [x1 + b[0] * 24, y1 + b[1] * 24], d0 = `M${p0}C${x0 + a[0] * (24 + q)} ${y0 + a[1] * (24 + q)} ${x1 + b[0] * (24 + q)} ${y1 + b[1] * (24 + q)} ${p1}`, [col, dk2] = CABC[c.color] || CABC.black;
+  const round = (v, dx) => v && v[2] && v[0] * dx < 0;            // seitliche Buchse zeigt vom Ziel weg: Kabel oben um den Sensor führen
+  let d = d0; if (round(dA, dx) || round(dB, -dx)) {
+    const [P, Q, v, w] = round(dA, dx) ? [p0, p1, a, b] : [p1, p0, b, a], yy = P[1] - 62, xx = P[0] - v[0] * 20, L2 = 30 + 0.36 * Math.hypot(Q[0] - xx, Q[1] - yy);
+    d = `M${P}C${P[0] + v[0] * 34} ${P[1]} ${P[0] + v[0] * 30} ${yy} ${xx} ${yy}C${xx - v[0] * L2} ${yy} ${Q[0] + w[0] * L2} ${Q[1] + w[1] * L2} ${Q}`;
+  }
+  const plug = (x, y, v, side) => { const an = Math.atan2(v[1], v[0]) * 180 / Math.PI; if (side) return `<g transform="translate(${x},${y}) rotate(${an})"><rect x="0" y="-8" width="29" height="19" rx="3" fill="#0004" transform="translate(1,3)"/><path d="M-4-4H1V4H-4Z" fill="#c9ccd0" stroke="#777" stroke-width=".8"/><path d="M0-9H16L30-5V5L16 9H0Z" fill="${col}" stroke="${dk2}"/><path d="M12-8V8M17-7V7M22-6V6" stroke="${dk2}" stroke-width="1.200"/></g>`; return `<g transform="translate(${x},${y}) rotate(${an})"><rect x="-9" y="-8" width="38" height="19" rx="3" fill="#0004" transform="translate(1,3)"/><path d="M-9-9H16L30-5V5L16 9H-9Z" fill="${col}" stroke="${dk2}"/><path d="M12-8V8M17-7V7M22-6V6" stroke="${dk2}" stroke-width="1.200"/><circle r="4.200" fill="#0b0b0b" stroke="${dk2}"/></g>`; };
+  return `<g data-cable="${c.id}" class="cab"><path d="${d}" stroke="#0003" stroke-width="7" fill="none" transform="translate(4,8)" pointer-events="none"/><path d="${d}" stroke="transparent" stroke-width="18" fill="none"/><path d="${d}" stroke="${dk2}" stroke-width="7.500" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${col}" stroke-width="5.500" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#fff" stroke-opacity=".25" stroke-width="1.500" fill="none" transform="translate(-1,-1.500)"/>${plug(x0, y0, a, dA && dA[2])}${plug(x1, y1, b, dB && dB[2])}</g>`;
 }
 
 /* ===== Messdaten, Diagramm, Auswertung ===== */
@@ -1312,6 +1331,36 @@ class Chart {
 }
 const valAt = (x, y, v) => { if (!x.length) return NaN; let lo = 0, hi = x.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (x[m] <= v) lo = m; else hi = m; } const f = clamp((v - x[lo]) / ((x[hi] - x[lo]) || 1), 0, 1); return y[lo] + f * (y[hi] - y[lo]); };
 
+/* ===== Export als echte Excel-Datei (.xlsx, ohne Fremdbibliothek) ===== */
+const CRC = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) {                                       // ZIP ohne Kompression: [[Name, Text], …]
+  const E = new TextEncoder(), parts = [], dir = []; let off = 0, n = 0, dl = 0; const now = new Date(), tm = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, dt = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
+  for (const [name, text] of files) {
+    const f = E.encode(name), d = E.encode(text), crc = crc32(d), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, f.length, true);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x800, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, f.length, true); c.setUint32(42, off, true);
+    parts.push(h.buffer, f, d); dir.push(c.buffer, f); off += 30 + f.length + d.length; dl += 46 + f.length; n++;
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, dl, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...dir, e.buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+/* head: Überschriften, rows: Zahlenzeilen, dec: Nachkommastellen je Spalte */
+function xlsxBlob(head, rows, dec) {
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/', M = NS + 'spreadsheetml/2006/main', R = NS + 'officeDocument/2006/relationships', PK = NS + 'package/2006/', col = i => String.fromCharCode(65 + i);
+  const o = [`<row r="1">${head.map((h, i) => `<c r="${col(i)}1" s="1" t="inlineStr"><is><t>${esc(h)}</t></is></c>`).join('')}</row>`];
+  rows.forEach((r, j) => o.push(`<row r="${j + 2}">${r.map((v, i) => Number.isFinite(v) ? `<c r="${col(i)}${j + 2}" s="${2 + dec[i]}"><v>${+v.toFixed(dec[i])}</v></c>` : '').join('')}</row>`));
+  const fm = Array.from({ length: 7 }, (_, i) => i ? '0.' + '0'.repeat(i) : '0');
+  return zipStore([
+    ['[Content_Types].xml', `${X}<Types xmlns="${PK}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${X}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="Messwerte" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${X}<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `${X}<styleSheet xmlns="${M}"><numFmts count="7">${fm.map((f, i) => `<numFmt numFmtId="${170 + i}" formatCode="${f}"/>`).join('')}</numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F2"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center"/></xf>${fm.map((_, i) => `<xf numFmtId="${170 + i}" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', `${X}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="${head.length}" width="14" customWidth="1"/></cols><sheetData>${o.join('')}</sheetData></worksheet>`],
+  ]);
+}
+
 /* ===== Oberfläche ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let S = newState(), sel = null, tool = null, from = null, cabCol = 'auto', tab = 'exp', curExp = null, tips = true, reveal = {}, undoS = [], hintsNow = [];
@@ -1342,7 +1391,7 @@ function redraw(o) { const g = svg.querySelector(`[data-dev="${o.id}"]`), q = sv
 
 function addDev(type) {
   const D = DEVS[type], n = S.devs.filter(d => d.type === type).length; if (n >= D.max) return toast(`Mehr als ${D.max}× „${D.n}“ ist nicht vorgesehen.`);
-  const w = D.w + 24, h = D.h + 24, hit = (x, y) => S.devs.some(d => { const b = bbox(d); return x < b.x + b.w + 14 && x + w > b.x - 14 && y < b.y + b.h + 14 && y + h > b.y - 14; });
+  const w = D.w + 24, h = D.h + 24, hit = (x, y) => S.devs.some(d => { const b = bbox(d), m = d.type === 'si' || type === 'si' ? 48 : 14; return x < b.x + b.w + m && x + w > b.x - m && y < b.y + b.h + 14 && y + h > b.y - 14; });
   const bd = S.devs.find(d => d.type === 'board'), x0 = type === 'board' ? 300 : bd && D.cat === 'Messgeräte' ? bd.x + 710 : 24; let best = null, bs = 1e9;
   for (let y = 40; y < 1200; y += 20) for (let x = 24; x < 1700; x += 20) { if (hit(x, y)) continue; const c = Math.abs(x - x0) + Math.abs(y - (type.startsWith('l') && type !== 'ln' ? 590 : 40)) * 1.4 + (x + w > 1540 ? 500 : 0) + (y + h > 940 ? 300 : 0); if (c < bs) { bs = c; best = [x, y]; } }
   change(() => { const d = { id: 'g' + S.id++, type, x: best[0], y: best[1], p: { ...D.def } }; S.devs.push(d); sel = d.id; }); if (['ln', 'blue', 'fg', 'esc', 'mag', 'spring', 'sb'].includes(type)) setTab('set'); fitIfOut(); status();
@@ -1421,15 +1470,35 @@ function render() {
   h += '<g id="cabs">' + S.cables.map((c, k) => cab(c, k)).join('') + '</g><g id="terms">';
   for (const d of S.devs) { const t = devTerms(d), B = d.type === 'board'; for (const k in t) { const r = d.id + ':' + k, x = d.x + t[k][0], y = d.y + t[k][1]; if (B && u[r]) continue; const c = tool ? (tool.pins.includes(r) ? 'pk' : tg === 'any' ? (B ? 'ok' : '') : tg ? (tg.includes(r) ? 'ok' : '') : '') : from === r ? 'pk' : ''; h += `<circle data-term="${r}" cx="${x}" cy="${y}" r="${B ? 17 : 16}" class="tm ${c}"><title>${B ? '' : esc((TERMN[DEVS[d.type].kind] || {})[k] || k)}</title></circle>`; } }
   if (tool) tool.pins.forEach(r => { const [x, y] = refPos(r); h += `<circle cx="${x}" cy="${y}" r="15" class="tm pk" pointer-events="none"/>`; });
-  svg.innerHTML = h + '</g></g>'; svg.classList.toggle('picking', !!(tool || from)); frameDyn();
+  svg.innerHTML = h + '</g><g id="dim"></g></g>'; dimDraw(); svg.classList.toggle('picking', !!(tool || from)); frameDyn();
 }
 const cab = (c, k) => { const s = cableSVG(c, refPos(c.a), refPos(c.b), termDir(dev(refDev(c.a)), refT(c.a)), termDir(dev(refDev(c.b)), refT(c.b)), k); return sel === c.id ? s.replace('class="cab"', 'class="cab sel"') : s; };
-function setView() { svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); }
-function sceneBox() { let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (const d of S.devs) { const q = bbox(d); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x + q.w); e = Math.max(e, q.y + q.h); } return a > c ? [0, 0, 1300, 800] : [a, b, c, e]; }
+function setView() { if ($('#dim')) dimDraw(); svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); }
+function sceneBox() { let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (const d of S.devs) { const q = bbox(d); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x + q.w); e = Math.max(e, q.y + q.h); const m = d.type === 'mag' && magOver(d); if (m && Math.abs(m.x) < 70) { a = Math.min(a, m.cx - 210); c = Math.max(c, m.cx + 190); b = Math.min(b, m.cy - phys.top(d) * PXCM - 30); e = Math.max(e, m.cy + 300); } } return a > c ? [0, 0, 1300, 800] : [a, b, c, e]; }
 function fitBox(a, b, c, e, m = 34) { const r = svg.getBoundingClientRect(), k = Math.max((c - a + 2 * m) / r.width, (e - b + 2 * m) / r.height, 0.35), w = r.width * k, h = r.height * k; view = { x: (a + c) / 2 - w / 2, y: (b + e) / 2 - h / 2, w, h }; setView(); }
 const fit = () => fitBox(...sceneBox()); const fitIfOut = () => { const [a, b, c, e] = sceneBox(); if (a < view.x || b < view.y || c > view.x + view.w || e > view.y + view.h) fit(); };
 function zoomAt(f, px, py) { const r = svg.getBoundingClientRect(), x = view.x + (px - r.left) / r.width * view.w, y = view.y + (py - r.top) / r.height * view.h, w = clamp(view.w * f, 200, 7000), q = w / view.w; view = { x: x - (x - view.x) * q, y: y - (y - view.y) * q, w, h: view.h * q }; setView(); }
 const toW = e => { const r = svg.getBoundingClientRect(); return [view.x + (e.clientX - r.left) / r.width * view.w, view.y + (e.clientY - r.top) / r.height * view.h]; };
+
+/* ---------- Magnet über der Spule: Fallhöhe ---------- */
+const halfMag = d => d.p.kind === 'bar' ? 50 : 24;
+function placeMag(d) {                                           // Magnet in der Höhe h senkrecht über die Spule hängen
+  const k = magCoil(); if (!k) return; if (!k.p.rot) k.p.rot = 1; d.p.rot = 1; d.p.h ??= 7; const [cx, cy] = coilC(k); delete phys.S(d).fall; d.x = cx - 50; d.y = cy - phys.top(d) * PXCM - 13;
+}
+function magOver(d) { const k = magCoil(); if (!k || !k.p.rot || !d.p.rot) return null; const [cx, cy] = coilC(k), x = d.x + 50 - cx, h = (cy - 98 - (d.y + 13) - halfMag(d)) / PXCM; return { k, cx, cy, x, h, ok: Math.abs(x) < 70 && h >= -0.01 }; }
+function dropMag(d) {
+  const k = magCoil(); if (!d || !k) return toast('Lege zuerst eine Spule auf den Tisch.'); const turn = !k.p.rot || !d.p.rot; d.p.h ??= 7; placeMag(d); if (turn) after(); fitIfOut(); phys.drop(d, k, d.p.al || 90); dimDraw(); save(); if (!rec.on && sensors().length) toast('Der Magnet fällt. Starte vorher die Messung, wenn du die Spannung aufzeichnen willst.');
+}
+function dimHTML() {                                             // Maßpfeil und Knopf neben dem Magneten
+  return S.devs.filter(d => d.type === 'mag').map(d => {
+    const m = magOver(d); if (!m || phys.S(d).fall || Math.abs(m.x) >= 70) return ''; const y0 = d.y + 13 + halfMag(d), y1 = m.cy - 98, x = m.cx - 42, by = m.ok ? d.y + 13 : d.y + 40, bx = m.cx + 44;
+    const f = clamp(view.w / 1250, 1, 3.2);
+    return (m.ok && m.h > 0.4 ? `<path d="M${x - 8} ${y0}H${m.cx - 14}M${x - 8} ${y1}H${m.cx - 70}M${x} ${y0}V${y1}M${x - 4} ${y0 + 8}L${x} ${y0}L${x + 4} ${y0 + 8}M${x - 4} ${y1 - 8}L${x} ${y1}L${x + 4} ${y1 - 8}" fill="none" stroke="#16305c" stroke-width="${1.6 * f}"/><path d="M${m.cx - 17} ${y0}V${y1}M${m.cx + 17} ${y0}V${y1}" stroke="#a98f5c" stroke-width="${1.5 * f}" stroke-dasharray="7 5"/><text transform="translate(${x - 12},${(y0 + y1) / 2 + 6}) scale(${f})" text-anchor="end" class="nm">h = ${fix(m.h, 1)} cm</text>` : '') +
+      `<g data-fall="${d.id}" class="fall" transform="translate(${bx},${by}) scale(${f})"><rect y="-17" width="134" height="34" rx="9" fill="#1e66c8"/><path d="M17-7V6M11 0L17 7L23 0" fill="none" stroke="#fff" stroke-width="2.4"/><text x="32" y="5" font-size="15" font-weight="600" fill="#fff">${m.ok ? 'Fallen lassen' : 'Nochmal'}</text></g>`;
+  }).join('');
+}
+const dimDraw = () => { const g = $('#dim'); if (g) g.innerHTML = tool || from ? '' : dimHTML(); };
+let falling = false;
 
 /* ---------- laufende Anzeigen ---------- */
 const needle = {};
@@ -1449,6 +1518,7 @@ function sensVal(d) {                                            // Messwert mit
 const chN = { sv: ['U', 'V'], si: ['I', 'A'], sb: ['B_x', 'mT'] };
 let slowT = 0;
 function frameDyn(now = performance.now(), dtR = 0.016) {
+  { const f = S.devs.some(d => d.type === 'mag' && phys.S(d).fall); if (falling && !f) dimDraw(); falling = f; }
   for (const d of S.devs) {
     if (d.type === 'esc') {
       const { f } = escReading(d), cz = d.p.mode === 'cz', t = clamp(cz ? f + 0.5 : f, -0.07, 1.07), n = needle[d.id] ||= { x: 0, v: 0 }, w = 16; for (let i = 0; i < 4; i++) { const h = dtR / 4; n.v += h * (w * w * (t - n.x) - 1.7 * w * n.v); n.x += n.v * h; if (n.x > 1.08) { n.x = 1.08; n.v = 0; } if (n.x < -0.08) { n.x = -0.08; n.v = 0; } }
@@ -1472,7 +1542,7 @@ function frameDyn(now = performance.now(), dtR = 0.016) {
 }
 
 /* ---------- Simulationstakt und Messwertaufnahme ---------- */
-const rec = { on: false, mode: 't', fs: 100, T: 0, t0: 0, next: 0, t: [], ch: {}, pts: [], ids: [], x: 't', ySel: {} };
+const rec = { on: false, mode: 't', fs: 100, T: 0, t0: 0, next: 0, t: [], ch: {}, pts: [], ids: [], x: 't', ySel: {}, st: { ch: '', dir: 'up', v: 0.1 }, sp: { ch: '', dir: 'down', v: 0.1 }, pre: 0, arm: null, end: null, view: 'dia' };
 let last = performance.now(), stepCost = 0.01, speed = 1, avgSpeed = 1;
 function loop(now) {
   const real = clamp((now - last) / 1000, 0.001, 0.05); last = now; const n = Math.max(1, Math.round(real / sim.dt)); let done = 0; const t0 = performance.now();
@@ -1481,15 +1551,27 @@ function loop(now) {
 }
 sim.onBurn = p => toast(`${p.nm || 'Lampe'} ist durchgebrannt: Die Spannung war zu hoch. Bauteil anklicken und Lampe wechseln.`, 1);
 const sensors = () => S.devs.filter(d => ['sv', 'si', 'sb'].includes(d.type));
+const HYST = { sv: 0.015, si: 0.0008, sb: 0.12 };                  // Rauschen darf den Trigger nicht auslösen
+function crossed(tr, st) {                                       // Kanal überschreitet (steigend) bzw. unterschreitet (fallend) den Wert
+  const y = rec.ch[tr.ch], v = y[y.length - 1], h = HYST[dev(tr.ch)?.type] || 0, up = tr.dir === 'up'; if (up ? v < tr.v - h : v > tr.v + h) st.ready = true; return st.ready && (up ? v >= tr.v : v <= tr.v);
+}
 function sample() {
-  while (sim.t >= rec.next) { if (rec.t.length && rec.next - rec.t0 < rec.t.at(-1)) break; rec.t.push(rec.next - rec.t0); for (const id of rec.ids) { const d = dev(id); rec.ch[id].push(d ? sensVal(d) : 0); } rec.next += 1 / rec.fs; if (rec.t.length > 120000 || (rec.T && rec.t.at(-1) >= rec.T)) { recStop(); break; } }
+  while (sim.t >= rec.next) {
+    rec.t.push(rec.next - rec.t0); for (const id of rec.ids) { const d = dev(id); rec.ch[id].push(d ? sensVal(d) : 0); } rec.next += 1 / rec.fs;
+    if (rec.arm) {                                               // Starttrigger: nur den Vorlauf aufbewahren
+      const keep = Math.round(rec.pre * rec.fs) + 1, cut = k => { rec.t.splice(0, k); for (const id of rec.ids) rec.ch[id].splice(0, k); }, go = crossed(rec.st, rec.arm);
+      if (go || rec.t.length > 2 * keep + 200) cut(Math.max(0, rec.t.length - keep)); if (go) { const t = rec.t.at(-1); rec.t0 += t; rec.t = rec.t.map(q => q - t); rec.arm = null; panel(); } continue;
+    }
+    if (rec.end && crossed(rec.sp, rec.end)) { rec.why = 'Der Stopptrigger hat die Messung beendet.'; recStop(); break; }
+    if (rec.t.length > 120000 || (rec.T && rec.t.at(-1) >= rec.T - 1e-9)) { recStop(); break; }
+  }
 }
 function recStart() {
-  const l = sensors(); if (!l.length) return toast('Schließe zuerst einen Sensor an.'); if (rec.mode === 'xy') { rec.pts = []; rec.meta = l.map(meta); rec.active = true; } else { rec.t = []; rec.ch = {}; rec.ids = l.map(d => d.id); rec.meta = l.map(meta); rec.ids.forEach(i => rec.ch[i] = []); rec.t0 = sim.t; rec.next = sim.t; rec.on = true; }
+  const l = sensors(); if (!l.length) return toast('Schließe zuerst einen Sensor an.'); if (rec.mode === 'xy') { rec.pts = []; rec.meta = l.map(meta); rec.active = true; } else { rec.t = []; rec.ch = {}; rec.ids = l.map(d => d.id); rec.meta = l.map(meta); rec.ids.forEach(i => rec.ch[i] = []); rec.t0 = sim.t; rec.next = sim.t; rec.why = ''; rec.arm = rec.ids.includes(rec.st.ch) ? {} : null; rec.end = rec.ids.includes(rec.sp.ch) ? {} : null; rec.on = true; }
   chart.fit = null; chart.cur = null; chart.zoom = null; chart.area = false; $('#out') && ($('#out').innerHTML = ''); panel();
 }
 const meta = d => ({ id: d.id, type: d.type, nm: d.type === 'sb' ? 'B_x' : d.nm, u: chN[d.type][1] });
-function recStop() { rec.on = false; rec.active = false; panel(); rec.dirty = true; }
+function recStop() { if (rec.arm) { rec.t = []; rec.ids.forEach(i => rec.ch[i] = []); rec.arm = null; } rec.on = false; rec.active = false; panel(); rec.dirty = true; }
 function recPoint() {
   const l = sensors(), p = {}, blue = S.devs.some(d => d.type === 'blue' && d.p.on), go = d => { let s = 0; for (let i = 0; i < 12; i++) s += sensVal(d); return blue ? sensVal(d) : s / 12; };
   l.forEach((d, i) => { p[d.id] = go(d); if (blue) for (let k = 0; k < 30; k++) sim.step(sim.dt); }); const sb = l.find(d => d.type === 'sb'); if (sb) p.pos = sbPos(sb); rec.pts.push(p); rec.dirty = true; chart.fit = null; panelPts();
@@ -1503,7 +1585,8 @@ function series() {
   if (rec.mode === 'xy') { const xk = rec.x === 't' ? (m.find(q => q.type === 'si') || m[0])?.id : rec.x, xm = m.find(q => q.id === xk), X = rec.pts.map(p => p[xk]), ys = m.filter(q => q.id !== xk && rec.ySel[q.id] !== false); const units = [...new Set(ys.map(q => q.u))]; return { xl: xk === 'pos' ? 'x in cm' : xm ? lbl(xm.nm, xm.u) : '', s: ys.map((q, i) => ({ x: X, y: rec.pts.map(p => p[q.id]), label: lbl(q.nm, q.u), name: q.nm, u: q.u, col: COLS[i % 5], ax: units.indexOf(q.u) ? 1 : 0, pts: true })), xu: xk === 'pos' ? 'cm' : xm?.u, xn: xk === 'pos' ? 'x' : xm?.nm }; }
   const ys = m.filter(q => rec.ySel[q.id] !== false), units = [...new Set(ys.map(q => q.u))]; return { xl: 't in s', s: ys.map((q, i) => ({ x: rec.t, y: rec.ch[q.id] || [], label: lbl(q.nm, q.u), name: q.nm, u: q.u, col: COLS[i % 5], ax: units.indexOf(q.u) ? 1 : 0 })), xu: 's', xn: 't' };
 }
-function drawRec() { if (!chart || !chart.cv.isConnected) return; const q = series(); chart.s = q.s; chart.xl = q.xl; chart.time = rec.mode !== 'xy'; chart.xmin = rec.T || 1; chart.draw(); if (chart.cur) curOut(); const c = $('#rcount'); if (c) c.textContent = rec.mode === 'xy' ? rec.pts.length + ' Messpunkte' : rec.t.length + ' Messwerte'; }
+function drawRec() { if (!chart || !chart.cv.isConnected) return; const q = series(); if (rec.arm) q.s = q.s.map(e => ({ ...e, x: [], y: [] })); chart.s = q.s; chart.xl = q.xl; chart.time = rec.mode !== 'xy'; chart.xmin = rec.T || 1; chart.draw(); if (chart.cur) curOut(); const c = $('#rcount'); if (c) c.textContent = rec.mode === 'xy' ? rec.pts.length + ' Messpunkte' : rec.arm ? armText() : rec.t.length + ' Messwerte'; vtDraw(); }
+function armText() { const t = rec.st, m = (rec.meta || []).find(q => q.id === t.ch), y = rec.ch[t.ch] || []; return `Wartet auf den Starttrigger: ${lbl(m.nm, m.u)} ${t.dir === 'up' ? 'steigend über' : 'fallend unter'} ${deN(t.v)}. Aktuell: ${fix(y.at(-1) || 0, 3)}`; }
 
 /* ---------- Hinweise des Laborassistenten ---------- */
 function hints() {
@@ -1616,7 +1699,8 @@ const isTen = r => ['1', '10', '100', '0,1'].includes(r.lab);
 function magPanel(d) {
   const c = S.devs.find(c => DEVS[c.type].kind === 'coil');
   if (d.type === 'spring') return sl(d.id, 'm', 'Masse', d.p.m, 50, 300, 10, 'g') + sl(d.id, 'D', 'Federkonstante D', d.p.D, 3, 40, 1, 'N/m') + sl(d.id, 'A', 'Auslenkung', d.p.A, 0.5, 3, 0.1, 'cm') + `<div class="bt"><button class="b pri" data-c="swing">Loslassen</button><button class="b" data-c="halt">Anhalten</button></div><p class="mut">Stelle eine Spule (um 90° gedreht) unter den Magneten.</p>`;
-  return seg(d.id, 'kind', d.p.kind, [['neo', 'Neodym'], ['bar', 'Stabmagnet']]) + `<div class="bt"><button class="b" data-c="rot">Um 90° drehen</button><button class="b" data-c="pole">Pole vertauschen</button></div><p>Ziehe den Magneten mit der Maus oder dem Finger durch die Spule. Oder lass ihn durch ein Papierrohr fallen:</p><div class="bt">${[90, 60, 30].map(a => `<button class="b ${a === 90 ? 'pri' : ''}" data-c="drop:${a}" ${c ? '' : 'disabled'}>${a === 90 ? 'senkrecht (90°)' : a + '°'}</button>`).join('')}</div>${c ? '' : '<p class="mut">Dafür brauchst du eine Spule auf dem Tisch.</p>'}`;
+  const h = d.p.h ?? 7, al = d.p.al || 90;
+  return seg(d.id, 'kind', d.p.kind, [['neo', 'Neodym'], ['bar', 'Stabmagnet']]) + (c ? `<h3>Freier Fall durch die Spule</h3>${sl(d.id, 'h', al === 90 ? 'Fallhöhe h über dem oberen Spulenrand' : 'Strecke im Rohr bis zum oberen Spulenrand', h, 0, 60, 0.5, 'cm')}<div class="bt"><button class="b pri" data-c="dropm">Fallen lassen</button><button class="b" data-c="lift">An den Startpunkt hängen</button></div><p>Beschleunigung: ${al === 90 ? '<i>g</i> = 9,81' : `<i>g</i> · sin(${al}°) = ${fix(9.81 * Math.sin(al * Math.PI / 180), 2)}`} ${frac('m', 's²')}<br>Geschwindigkeit am oberen Spulenrand: ${fix(Math.sqrt(2 * 9.81 * Math.sin(al * Math.PI / 180) * h / 100), 2)} ${frac('m', 's')}</p><p class="mut">Du kannst den Magneten auch direkt auf dem Tisch nach oben ziehen.</p><p class="mut">Neigung des Papierrohrs:</p>${seg(d.id, 'al', al, [[90, 'senkrecht'], [60, '60°'], [30, '30°']])}` : '<p class="mut">Lege eine Spule auf den Tisch, dann kannst du den Magneten hindurchfallen lassen.</p>') + `<div class="bt"><button class="b" data-c="rot">Um 90° drehen</button><button class="b" data-c="pole">Pole vertauschen</button></div>`;
 }
 function liveSet() {
   const d = dev(sel); if (tab === 'set' && d) {
@@ -1627,18 +1711,40 @@ function liveSet() {
 }
 
 /* --- Reiter Messen --- */
+const deN = v => String(v).replace('.', ',').replace('-', '−');
+function trigHTML(l, run) {
+  const row = (k, n) => { const t = rec[k], on = l.some(d => d.id === t.ch), m = on && meta(dev(t.ch)); return `<div class="tr"><b>${n}</b><select data-tr="${k}:ch" ${run ? 'disabled' : ''}><option value="">aus</option>${l.map(meta).map(q => `<option value="${q.id}" ${q.id === t.ch ? 'selected' : ''}>${lbl(q.nm, q.u)}</option>`).join('')}</select>${on ? `<select data-tr="${k}:dir" ${run ? 'disabled' : ''}><option value="up" ${t.dir === 'up' ? 'selected' : ''}>↗ steigend über</option><option value="down" ${t.dir === 'down' ? 'selected' : ''}>↘ fallend unter</option></select><input type="text" inputmode="decimal" data-tr="${k}:v" value="${String(t.v).replace('.', ',')}" ${run ? 'disabled' : ''}><i>${m.u}</i>` : ''}</div>`; };
+  const on = l.some(d => d.id === rec.st.ch); return `<div class="trig">${row('st', 'Starttrigger')}${on ? `<div class="tr"><b>Vorlauf</b><select data-tr="pre" ${run ? 'disabled' : ''}>${[0, 0.01, 0.05, 0.1, 0.5, 1].map(q => `<option value="${q}" ${q === rec.pre ? 'selected' : ''}>${q ? deN(q) + ' s' : 'keiner'}</option>`).join('')}</select><small>Zeit vor dem Trigger, die mit aufgezeichnet wird</small></div>` : ''}${row('sp', 'Stopptrigger')}</div>`;
+}
+/* Messwerttabelle der kontinuierlichen Messung: gezeichnet werden nur die sichtbaren Zeilen */
+const RH = 27, tDec = () => rec.fs > 1000 ? 4 : rec.fs > 100 ? 3 : 2, uDec = u => u === 'A' ? 4 : 3;
+function vtDraw() {
+  const v = $('#vt'); if (!v) return; const m = rec.meta || [], n = rec.arm ? 0 : rec.t.length; if (!n) { v.innerHTML = '<p class="mut" style="padding:0 12px">Noch keine Messwerte. Starte eine Messung.</p>'; v._h = 0; return; }
+  if (!v._h) { v.innerHTML = `<table class="dt"><thead><tr><th>t in s</th>${m.map(q => `<th>${lbl(q.nm, q.u)}</th>`).join('')}</tr></thead><tbody></tbody></table>`; v._h = 1; }
+  if (rec.on) v.scrollTop = n * RH; const a = clamp(Math.floor(v.scrollTop / RH) - 8, 0, Math.max(0, n - 1)), b = Math.min(n, a + 40), g = h => h > 0 ? `<tr style="height:${h}px"><td colspan="${m.length + 1}" style="border:0;background:none;padding:0"></td></tr>` : ''; let h = g(a * RH);
+  for (let i = a; i < b; i++) h += `<tr style="height:${RH}px"><td>${fix(rec.t[i], tDec())}</td>${m.map(q => `<td>${fix(rec.ch[q.id][i], uDec(q.u))}</td>`).join('')}</tr>`; v.querySelector('tbody').innerHTML = h + g((n - b) * RH);
+}
+function tableData() {                                           // [Überschriften, Zeilen, Nachkommastellen] der aktuellen Messung
+  const m = rec.meta || []; if (rec.mode === 'xy') { const p = m.some(q => q.type === 'sb'); return [[...m.map(q => lbl(q.nm, q.u)), ...(p ? ['x in cm'] : [])], rec.pts.map(q => [...m.map(k => q[k.id]), ...(p ? [q.pos] : [])]), [...m.map(q => uDec(q.u)), ...(p ? [1] : [])]]; }
+  return [['t in s', ...m.map(q => lbl(q.nm, q.u))], rec.arm ? [] : rec.t.map((t, i) => [t, ...m.map(q => rec.ch[q.id][i])]), [tDec(), ...m.map(q => uDec(q.u))]];
+}
+function saveXlsx() { const [h, z, d] = tableData(); if (!z.length) return toast('Noch keine Messwerte.'); dl(xlsxBlob(h, z, d), 'e-Labor Messwerte.xlsx'); toast('Die Excel-Tabelle liegt in deinem Download-Ordner.'); }
+const magCoil = () => S.devs.find(c => DEVS[c.type].kind === 'coil');
+
 function messPanel(el) {
   const l = sensors(), run = rec.on || rec.active, m = rec.meta || [];
   el.innerHTML = `<h2>Messen mit Sensoren</h2>${l.length ? '' : '<p>Lege links einen <b>Spannungssensor</b>, <b>Stromstärkesensor</b> oder <b>Magnetfeldsensor</b> auf den Tisch und schließe ihn an.</p>'}
 ${seg('rec', 'mode', rec.mode, [['t', 'Kontinuierlich'], ['xy', 'Punktuelle Messung']])}
-<div class="opts">${rec.mode === 't' ? `<label>Messrate <select data-rec="fs">${[10, 100, 1000, 10000].map(f => `<option ${f === rec.fs ? 'selected' : ''} value="${f}">${f >= 1000 ? f / 1000 + ' kHz' : f + ' Hz'}</option>`).join('')}</select></label><label>Dauer <select data-rec="T">${[...new Set([0, 0.05, 0.2, 1, 1.5, 5, 10, 15, 25, 60, rec.T])].sort((a, b) => a - b).map(f => `<option ${f === rec.T ? 'selected' : ''} value="${f}">${f ? String(f).replace('.', ',') + ' s' : 'bis Stopp'}</option>`).join('')}</select></label>` : `<label>x-Achse <select data-rec="x">${(m.length ? m : l.map(meta)).map(q => `<option value="${q.id}" ${rec.x === q.id ? 'selected' : ''}>${lbl(q.nm, q.u)}</option>`).join('')}${l.some(d => d.type === 'sb') ? `<option value="pos" ${rec.x === 'pos' ? 'selected' : ''}>Position x in cm</option>` : ''}</select></label>`}</div>
-<div class="bt">${run ? '<button class="b stop" data-c="stop">Messung stoppen</button>' : '<button class="b rec" data-c="rec">Messung starten</button>'}${rec.mode === 'xy' ? `<button class="b pri" data-c="point" ${rec.active ? '' : 'disabled'}>Messpunkt aufnehmen</button><button class="b sm" data-c="unpoint" ${rec.pts.length ? '' : 'disabled'}>Letzten löschen</button>` : ''}<span id="rcount" class="mut"></span></div>
+<div class="opts">${rec.mode === 't' ? `<label>Messrate <select data-rec="fs">${[10, 100, 1000, 10000].map(f => `<option ${f === rec.fs ? 'selected' : ''} value="${f}">${f >= 1000 ? f / 1000 + ' kHz' : f + ' Hz'}</option>`).join('')}</select></label><label>Dauer <select data-rec="T">${[...new Set([0, 0.05, 0.2, 1, 1.5, 5, 10, 15, 25, 60, rec.T])].sort((a, b) => a - b).map(f => `<option ${f === rec.T ? 'selected' : ''} value="${f}">${f ? String(f).replace('.', ',') + ' s' : 'bis Stopp'}</option>`).join('')}</select></label>` : `<label>x-Achse <select data-rec="x">${(m.length ? m : l.map(meta)).map(q => `<option value="${q.id}" ${rec.x === q.id ? 'selected' : ''}>${lbl(q.nm, q.u)}</option>`).join('')}${l.some(d => d.type === 'sb') ? `<option value="pos" ${rec.x === 'pos' ? 'selected' : ''}>Position x in cm</option>` : ''}</select></label>`}</div>${rec.mode === 't' && l.length ? trigHTML(l, run) : ''}
+<div class="bt">${run ? '<button class="b stop" data-c="stop">Messung stoppen</button>' : '<button class="b rec" data-c="rec">Messung starten</button>'}${rec.mode === 'xy' ? `<button class="b pri" data-c="point" ${rec.active ? '' : 'disabled'}>Messpunkt aufnehmen</button><button class="b sm" data-c="unpoint" ${rec.pts.length ? '' : 'disabled'}>Letzten löschen</button>` : ''}${S.devs.some(d => d.type === 'mag') && magCoil() && rec.mode === 't' ? '<button class="b pri" data-c="dropm">Magnet fallen lassen</button>' : ''}</div><div id="rcount" class="mut"></div>${rec.why && !run ? `<p class="mut">${rec.why}</p>` : ''}
+<div class="seg">${[['dia', 'Diagramm'], ['tab', 'Messwerttabelle']].map(([a, b]) => `<button data-c="view:${a}" class="${rec.view === a ? 'on' : ''}">${b}</button>`).join('')}</div>
+<div class="${rec.view === 'tab' ? '' : 'hide'}"><div class="bt"><button class="b pri" data-c="xlsx">Als Excel-Tabelle speichern</button><button class="b sm" data-c="csv">CSV</button></div>${rec.mode === 't' ? '<div id="vt"></div>' : '<div id="pts"></div>'}</div><div class="${rec.view === 'tab' ? 'hide' : ''}">
 <div class="cv"><canvas id="cv"></canvas><button class="big" data-c="big" title="Verkleinern">Schließen</button></div>
 ${m.length > 1 ? `<div class="ch">${m.filter(q => rec.mode !== 'xy' || q.id !== rec.x).map(q => `<label class="ck"><input type="checkbox" data-y="${q.id}" ${rec.ySel[q.id] !== false ? 'checked' : ''}> ${lbl(q.nm, q.u)}</label>`).join('')}</div>` : ''}
-<div class="bt tools">${toolBtns(rec.mode === 'xy')}</div><div id="out">${rec.out || ''}</div><div id="pts"></div>`;
+<div class="bt tools">${toolBtns(rec.mode === 'xy')}</div><div id="out">${rec.out || ''}</div></div>`; $('#vt')?.addEventListener('scroll', () => { if (!rec.on) vtDraw(); });
   chart = chart || new Chart($('#cv')); const o = chart; chart = new Chart($('#cv')); chart.cur = o.cur; chart.fit = o.fit; chart.area = o.area; chart.zoom = o.zoom; chart.onCur = curOut; panelPts(); drawRec();
 }
-const toolBtns = xy => `<button class="b sm" data-c="cursor">Zwei Messlinien</button>${xy ? '' : '<button class="b sm" data-c="zoomx">Ausschnitt</button>'}<button class="b sm" data-c="fit0">Gerade durch (0|0)</button><button class="b sm" data-c="fit1">Ausgleichsgerade</button><button class="b sm" data-c="fitexp">Exponentialfit</button>${xy ? '' : '<button class="b sm" data-c="area">Fläche</button><button class="b sm" data-c="freq">Frequenz</button>'}<button class="b sm" data-c="csv">CSV</button><button class="b sm" data-c="big">Diagramm vergrößern</button>`;
+const toolBtns = xy => `<button class="b sm" data-c="cursor">Zwei Messlinien</button>${xy ? '' : '<button class="b sm" data-c="zoomx">Ausschnitt</button>'}<button class="b sm" data-c="fit0">Gerade durch (0|0)</button><button class="b sm" data-c="fit1">Ausgleichsgerade</button><button class="b sm" data-c="fitexp">Exponentialfit</button>${xy ? '' : '<button class="b sm" data-c="area">Fläche</button><button class="b sm" data-c="freq">Frequenz</button>'}<button class="b sm" data-c="big">Diagramm vergrößern</button>`;
 function out(h) { rec.out = h; const e = $('#out'); if (e) e.innerHTML = h; }
 function curOut() {
   const q = series(), s = q.s[0]; if (!s || !chart.cur) return; const [a, b] = chart.cur, U = u => u; let h = '<table class="lv"><tr><td></td><td>1</td><td>2</td><td>Differenz</td></tr>', dx = q.xu === 's' ? 4 : 3; h += `<tr><td>${lbl(q.xn, q.xu)}</td><td>${fix(a, dx)}</td><td>${fix(b, dx)}</td><td><b>${fix(Math.abs(b - a), dx)}</b></td></tr>`;
@@ -1654,7 +1760,7 @@ function doFit(k) {
   else { const f = linFit(X, Y, k === 0); chart.fit = { f: x => f.m * x + f.b, ax: s.ax }; const ohm = s.u === 'V' && q.xu === 'A', x = nmH(q.xn), y = nmH(s.name); out(`<p>${y} = ${num(f.m, 4)} ${frac(s.u, q.xu)} · ${x}${k ? ` ${f.b < 0 ? '−' : '+'} ${num(Math.abs(f.b), 3)} ${s.u}` : ''}</p><p>Steigung: <b>${num(f.m, 4)} ${ohm ? 'Ω' : frac(s.u, q.xu)}</b></p>`); }
   drawRec();
 }
-function panelPts() { const e = $('#pts'); if (!e || rec.mode !== 'xy') return; const m = rec.meta || []; if (!rec.pts.length) { e.innerHTML = ''; return; } const cols = [...m.map(q => [q.id, lbl(q.nm, q.u), q.u === 'A' ? 4 : 3]), ...(m.some(q => q.type === 'sb') ? [['pos', 'x in cm', 1]] : [])]; e.innerHTML = `<table class="dt"><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr>${rec.pts.map(p => `<tr>${cols.map(c => `<td>${fix(p[c[0]] ?? 0, c[2])}</td>`).join('')}</tr>`).join('')}</table>`; }
+function panelPts() { const e = $('#pts'); if (!e || rec.mode !== 'xy') return; const m = rec.meta || []; if (!rec.pts.length) { e.innerHTML = '<p class="mut">Noch keine Messpunkte.</p>'; return; } const cols = [...m.map(q => [q.id, lbl(q.nm, q.u), q.u === 'A' ? 4 : 3]), ...(m.some(q => q.type === 'sb') ? [['pos', 'x in cm', 1]] : [])]; e.innerHTML = `<table class="dt"><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr>${rec.pts.map(p => `<tr>${cols.map(c => `<td>${fix(p[c[0]] ?? 0, c[2])}</td>`).join('')}</tr>`).join('')}</table>`; }
 function csv(rows, name) { dl(new Blob(['\ufeff' + rows.map(r => r.map(v => typeof v === 'number' ? String(+v.toPrecision(7)).replace('.', ',') : v).join(';')).join('\r\n')], { type: 'text/csv' }), name); }
 function dl(b, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }
 function tone(id) {
@@ -1673,7 +1779,7 @@ function png() { const i = new Image(), k = 2.5; i.onload = () => { const c = do
 const own = { xn: 'I', xu: 'A', yn: 'U', yu: 'V', rows: [['', '']], out: '' }; let ownChart;
 const ownData = () => { const X = [], Y = []; own.rows.forEach(r => { const a = parseDe(r[0]), b = parseDe(r[1]); if (isFinite(a) && isFinite(b)) { X.push(a); Y.push(b); } }); return [X, Y]; };
 function ownPanel(el) {
-  el.innerHTML = `<h2>Eigene Messreihe</h2><p class="mut">Für Werte, die du am Multimeter abliest.</p><table class="dt ed"><tr><th><input data-o="xn" value="${esc(own.xn)}"> in <input data-o="xu" value="${esc(own.xu)}"></th><th><input data-o="yn" value="${esc(own.yn)}"> in <input data-o="yu" value="${esc(own.yu)}"></th></tr>${own.rows.map((r, i) => `<tr><td><input inputmode="decimal" data-r="${i}:0" value="${esc(r[0])}"></td><td><input inputmode="decimal" data-r="${i}:1" value="${esc(r[1])}"></td></tr>`).join('')}</table><div class="bt"><button class="b sm" data-c="oadd">Zeile hinzufügen</button><button class="b sm" data-c="oclr">Leeren</button><button class="b sm" data-c="ofit0">Gerade durch (0|0)</button><button class="b sm" data-c="ofit1">Ausgleichsgerade</button><button class="b sm" data-c="ocsv">CSV</button></div><div class="cv"><canvas id="ocv"></canvas></div><div id="oout">${own.out}</div>`;
+  el.innerHTML = `<h2>Eigene Messreihe</h2><p class="mut">Für Werte, die du am Multimeter abliest.</p><table class="dt ed"><tr><th><input data-o="xn" value="${esc(own.xn)}"> in <input data-o="xu" value="${esc(own.xu)}"></th><th><input data-o="yn" value="${esc(own.yn)}"> in <input data-o="yu" value="${esc(own.yu)}"></th></tr>${own.rows.map((r, i) => `<tr><td><input inputmode="decimal" data-r="${i}:0" value="${esc(r[0])}"></td><td><input inputmode="decimal" data-r="${i}:1" value="${esc(r[1])}"></td></tr>`).join('')}</table><div class="bt"><button class="b sm" data-c="oadd">Zeile hinzufügen</button><button class="b sm" data-c="oclr">Leeren</button><button class="b sm" data-c="ofit0">Gerade durch (0|0)</button><button class="b sm" data-c="ofit1">Ausgleichsgerade</button><button class="b sm" data-c="oxlsx">Excel-Tabelle</button><button class="b sm" data-c="ocsv">CSV</button></div><div class="cv"><canvas id="ocv"></canvas></div><div id="oout">${own.out}</div>`;
   const f = ownChart?.fit; ownChart = new Chart($('#ocv')); ownChart.fit = f; ownDraw();
 }
 function ownDraw() { const [X, Y] = ownData(); ownChart.s = [{ x: X, y: Y, label: `${own.yn} in ${own.yu}`, col: COLS[1], pts: true }]; ownChart.xl = `${own.xn} in ${own.xu}`; ownChart.draw(); }
@@ -1684,7 +1790,7 @@ function expHTML() {
   const g = {}; EXPS.forEach(e => (g[e.grp] ||= []).push(e)); return `<h2>Experimente</h2><p>Baue frei auf dem Tisch oder wähle ein Experiment.</p><button class="b" data-c="free">Freies Experimentieren (Steckplatte und Netzgerät)</button>` + Object.keys(g).map(k => `<h3>${k}</h3><div class="ex">${g[k].map(e => `<button data-exp="${e.id}">${e.t}<small>${e.q}</small></button>`).join('')}</div>`).join('');
 }
 const fmt = s => esc(s).replace(/1\/\(4π²·f_0²·C\)/, frac('1', '4π² · f<sub>0</sub>² · C')).replace(/1\/\(2π·√\(L·C\)\)/, frac('1', '2π · √(L · C)')).replace(/t_H\/\(ln\(2\)·R\)/, frac('t<sub>H</sub>', 'ln(2) · R')).replace(/1\/2·C·U²/, frac('1', '2') + ' · C · U²').replace(/√\(m\/D\)/, '√(' + frac('m', 'D') + ')').replace(/µ_0·N\/ℓ/, frac('µ<sub>0</sub> · N', 'ℓ')).replace(/U_1\/U_2 = N_1\/N_2/, frac('U<sub>1</sub>', 'U<sub>2</sub>') + ' = ' + frac('N<sub>1</sub>', 'N<sub>2</sub>')).replace(/I_C\/I_B/, frac('I<sub>C</sub>', 'I<sub>B</sub>')).replace(/([A-Za-zµ])_(ges|ind|\w)/g, '$1<sub>$2</sub>').replace(/·/g, ' · ').replace(/ {2,}/g, ' ');
-function prep(e) { if (!e) return; const ty = { sv: 'sv', si: 'si', sb: 'sb' }; rec.on = rec.active = false; rec.t = []; rec.pts = []; rec.meta = null; rec.ch = {}; rec.out = ''; rec.ySel = {}; if (chart) { chart.fit = null; chart.cur = null; chart.zoom = null; } rec.mode = e.chan === 'xy' ? 'xy' : 't'; if (e.rec) { rec.fs = e.rec.fs; rec.T = e.rec.T; } else rec.T = 0; const f = t => S.devs.find(d => d.type === t)?.id; rec.x = e.chan === 'xy' ? (e.x === 'pos' ? 'pos' : f(e.x) || 't') : 't'; if (e.x === 'pos') { } if (e.id === 'lc') Object.assign(own, { xn: 'f', xu: 'Hz', yn: 'I', yu: 'mA' }); }
+function prep(e) { if (!e) return; const ty = { sv: 'sv', si: 'si', sb: 'sb' }; rec.on = rec.active = false; rec.t = []; rec.pts = []; rec.meta = null; rec.ch = {}; rec.out = ''; rec.ySel = {}; if (chart) { chart.fit = null; chart.cur = null; chart.zoom = null; } rec.mode = e.chan === 'xy' ? 'xy' : 't'; if (e.rec) { rec.fs = e.rec.fs; rec.T = e.rec.T; } else rec.T = 0; rec.arm = rec.end = null; rec.why = ''; rec.st = { ch: '', dir: 'up', v: 0.1, ...e.rec?.st }; rec.sp = { ch: '', dir: 'down', v: 0.1 }; rec.pre = e.rec?.pre || 0; if (e.rec?.st) rec.st.ch = S.devs.find(d => d.type === 'sv')?.id || ''; const f = t => S.devs.find(d => d.type === t)?.id; rec.x = e.chan === 'xy' ? (e.x === 'pos' ? 'pos' : f(e.x) || 't') : 't'; if (e.x === 'pos') { } if (e.id === 'lc') Object.assign(own, { xn: 'f', xu: 'Hz', yn: 'I', yu: 'mA' }); }
 function loadExp(e) { snap(); const b = new Builder(); e.build(b); S = b.s; sim.mem = {}; phys.m = {}; sel = tool = from = null; skz = null; after(); prep(e); fit(); status(); trayMark(); panel(); toast('Aufbau geladen. Du kannst alles verändern.'); }
 function selfBuild(e) { const b = new Builder(); e.build(b); const t = b.s.devs; snap(); S = newState(); t.forEach(d => S.devs.push({ ...d, p: { ...DEVS[d.type].def, ...(DEVS[d.type].kind === 'coil' || d.type === 'mag' ? { rot: d.p.rot } : {}) } })); S.id = b.s.id; sim.mem = {}; phys.m = {}; sel = null; skz = null; after(); prep(e); fit(); status(); toast('Die Geräte liegen bereit. Verdrahte jetzt selbst.'); }
 
@@ -1721,7 +1827,7 @@ svg.addEventListener('pointermove', e => {
 function moveDev(d) {
   if (d.type === 'board') return render();
   if (d.type !== 'mag') svg.querySelector(`[data-dev="${d.id}"]`)?.setAttribute('transform', `translate(${d.x},${d.y})`); const t = devTerms(d); for (const k in t) { const c = svg.querySelector(`[data-term="${d.id}:${k}"]`); c?.setAttribute('cx', d.x + t[k][0]); c?.setAttribute('cy', d.y + t[k][1]); }
-  $('#cabs').innerHTML = S.cables.map(cab).join('');
+  $('#cabs').innerHTML = S.cables.map(cab).join(''); dimDraw();
 }
 function nearTerm(e, px) {                                       // Finger: nächstgelegene (passende) Buchse
   if (!px) return null; const [x, y] = toW(e), k = view.w / svg.getBoundingClientRect().width, tg = nextTargets(); let b = null, bd = px * k;
@@ -1729,8 +1835,9 @@ function nearTerm(e, px) {                                       // Finger: näc
 }
 const up = e => {
   ptr.delete(e.pointerId); const g = drag; if (!g) return; if (g.k === 'pinch') { if (!ptr.size) drag = null; return; } drag = null; if (e.type === 'pointercancel') return;
-  if (g.moved) { undoS.push(g.snap); if (DEVS[g.d.type].kind === 'coil') { const f = sim.compile(S); setAvgIds(); } if (g.d.type === 'sb') { snapSb(g.d); render(); panel(); } save(); return; }
+  if (g.moved) { undoS.push(g.snap); if (DEVS[g.d.type].kind === 'coil') { const f = sim.compile(S); setAvgIds(); } if (g.d.type === 'sb') { snapSb(g.d); render(); panel(); } if (g.d.type === 'mag') { const m = magOver(g.d); if (m?.ok && m.h <= 60) { g.d.p.h = Math.round(m.h * 2) / 2; placeMag(g.d); moveDev(g.d); panel(); } } save(); return; }
   if (g.mv >= 5) { if (g.k === 'knob') { save(); if (tab === 'set') panel(); } return; }
+  const fl = g.el?.closest?.('[data-fall]'); if (fl) return dropMag(dev(fl.dataset.fall));
   if (e.pointerType === 'touch') { const q = nearTerm(e, tool || from ? 30 : g.dv && !g.ac && !g.pt && !g.cb && dev(g.dv.dataset.dev).type === 'board' ? 13 : 0); if (q) return clickTerm(q); }
   if (g.term) return clickTerm(g.term.dataset.term); if (tool || from) { if (g.k === 'pan') return; }
   if (g.ac && !tool && !from) return act(g.ac.dataset.act, g.ac); const id = g.cb?.dataset.cable || g.pt?.dataset.part || g.dv?.dataset.dev || null; if (tool || from) return; sel = id; render(); if (id && dev(id)?.type !== 'board') setTab('set'); else panel(); status();
@@ -1742,7 +1849,7 @@ $('#tray').addEventListener('click', e => { const b = e.target.closest('button')
 $('#tabs').addEventListener('click', e => { const t = e.target.dataset.tab; if (t) setTab(t); });
 const setVal = (id, k, v) => {
   if (id === 'rec') { rec[k] = v; rec.on = rec.active = false; chart && (chart.fit = null, chart.cur = null, chart.zoom = null); rec.out = ''; rec.meta = null; return panel(); }
-  if (id === 'cab') return change(() => { S.cables.find(c => c.id === sel).color = v; }); const o = dev(id) || part(id); if (k === 'rng' && o.type === 'esc') reveal[id + 'c'] = null; const t = o.p[k]; param(o, k, typeof t === 'boolean' || k === 'out' ? v === 'true' : typeof t === 'number' ? +v : v);
+  if (id === 'cab') return change(() => { S.cables.find(c => c.id === sel).color = v; }); const o = dev(id) || part(id); if (k === 'rng' && o.type === 'esc') reveal[id + 'c'] = null; const t = o.p[k]; param(o, k, typeof t === 'boolean' || k === 'out' ? v === 'true' : typeof t === 'number' ? +v : v); if (k === 'kind' && o.type === 'mag' && magOver(o)?.ok) { placeMag(o); render(); }
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-s],[data-c],[data-exp],[data-f]'); if (!b) return; if (b.dataset.s) { const [i, k, ...v] = b.dataset.s.split(':'); return setVal(i, k, v.join(':')); } if (b.dataset.exp) { curExp = EXPS.find(q => q.id === b.dataset.exp); $('#panel').scrollTop = 0; return panel(); } if (b.dataset.f) { const o = dev(sel); return param(o, 'f', clamp(o.p.f + +b.dataset.f, 1, 10000)); }
@@ -1753,25 +1860,28 @@ document.addEventListener('click', e => {
     savef: () => dl(new Blob([JSON.stringify({ elabor: 1, S })], { type: 'application/json' }), 'e-Labor-Aufbau.json'), loadf: () => $('#file').click(),
     flip: () => change(() => { p.pins = PARTS[p.type].pins === 'pot2' ? [p.pins[1], p.pins[0], p.pins[2]] : [...p.pins].reverse(); }), move: () => { tool = { type: p.type, pins: [], move: p.id }; toast('Klicke auf die neuen Buchsen.'); render(); status(); }, newlamp: () => { sim.mem[p.id] = {}; param(p, 'dead', false); }, discharge: () => { sim.M(p.id).v = 0; sim.M(p.id).i = 0; sim.ev = 3; toast('Kondensator entladen.'); },
     check: () => { reveal[o.id + 'c'] = checkReading(o, $('#rd').value); panel(); }, reveal: () => { reveal[o.id] = !reveal[o.id]; panel(); }, zero: () => { o.p.zero = phys.field(o, S.devs).B; save(); toast('Nullpunkt gesetzt.'); }, lupe: () => { const q = bbox(o); fitBox(q.x, q.y, q.x + q.w, q.y + q.h, 16); },
+    lift: () => { snap(); placeMag(o); after(); fitIfOut(); },
     rot: () => change(() => { o.p.rot = o.p.rot ? 0 : 1; }), pole: () => param(o, 'flip', !o.p.flip), swing: () => { phys.start(o); }, halt: () => phys.stop(o),
     rec: recStart, stop: recStop, point: recPoint, unpoint: () => { rec.pts.pop(); rec.dirty = true; panelPts(); }, big: () => { $('.cv').classList.toggle('full'); setTimeout(drawRec, 30); }, zoomx: () => { if (chart.zoom) chart.zoom = null; else if (chart.cur) { chart.zoom = [...chart.cur].sort((a, b) => a - b); const w = chart.zoom[1] - chart.zoom[0]; chart.cur = [chart.zoom[0] + w * .25, chart.zoom[0] + w * .75]; curOut(); } else toast('Setze zuerst zwei Messlinien an die Ränder des Ausschnitts.'); drawRec(); }, cursor: () => { if (chart.cur) { chart.cur = null; chart.area = false; out(''); } else { const w = chart.x1 - chart.x0; chart.cur = [chart.x0 + w * 0.3, chart.x0 + w * 0.7]; curOut(); } drawRec(); }, area: () => { if (!chart.cur) { const w = chart.x1 - chart.x0; chart.cur = [chart.x0 + w * 0.3, chart.x0 + w * 0.7]; } chart.area = !chart.area; chart.fit = null; curOut(); drawRec(); },
     fit0: () => doFit(0), fit1: () => doFit(1), fitexp: () => doFit('exp'), freq: () => { const D = rangeData(); if (!D) return; const f = freqOf(D.X, D.Y); out(f ? `<p>Periodendauer T = <b>${si(f.T, 's', 4)}</b> (Mittel aus ${f.n} Perioden)</p><p>Frequenz f = <b>${si(f.f, 'Hz', 4)}</b></p>` : '<p class="warn">Keine periodische Schwingung erkannt.</p>'); },
     csv: () => { const m = rec.meta || []; if (rec.mode === 'xy') { if (!rec.pts.length) return toast('Noch keine Messwerte.'); const k = [...m.map(q => q.id), ...(m.some(q => q.type === 'sb') ? ['pos'] : [])]; csv([[...m.map(q => lbl(q.nm, q.u)), ...(k.includes('pos') ? ['x in cm'] : [])], ...rec.pts.map(q => k.map(i => q[i]))], 'Messreihe.csv'); } else { if (!rec.t.length) return toast('Noch keine Messwerte.'); csv([['t in s', ...m.map(q => lbl(q.nm, q.u))], ...rec.t.map((t, i) => [t, ...m.map(q => rec.ch[q.id][i])])], 'Messung.csv'); } },
     draw: () => { skz = schematic(S); $('#skz').innerHTML = skzHTML(); }, skbig: () => { $('#modal').innerHTML = `<div class="box">${skz.svg}<button class="b" data-c="mclose">Schließen</button></div>`; $('#modal').classList.add('on'); }, mclose: () => $('#modal').classList.remove('on'), png,
     oadd: () => { own.rows.push(['', '']); panel(); }, oclr: () => { own.rows = [['', '']]; own.out = ''; ownChart.fit = null; panel(); }, ofit0: () => ofit(true), ofit1: () => ofit(false), ocsv: () => { const [X, Y] = ownData(); csv([[`${own.xn} in ${own.xu}`, `${own.yn} in ${own.yu}`], ...X.map((x, i) => [x, Y[i]])], 'Eigene Messreihe.csv'); },
+    xlsx: saveXlsx, dropm: () => dropMag(S.devs.find(d => d.type === 'mag')), oxlsx: () => { const [X, Y] = ownData(), k = v => Math.min(6, (String(v).split('.')[1] || '').length); if (!X.length) return toast('Trage zuerst Werte ein.'); dl(xlsxBlob([`${own.xn} in ${own.xu}`, `${own.yn} in ${own.yu}`], X.map((x, i) => [x, Y[i]]), [Math.max(...X.map(k)), Math.max(...Y.map(k))]), 'Eigene Messreihe.xlsx'); },
     back: () => { curExp = null; panel(); }, load: () => loadExp(curExp), selfb: () => selfBuild(curExp), free: () => { snap(); S = new Builder().std().s; S.cables = []; sim.mem = {}; sel = null; after(); fit(); status(); toast('Steckplatte und Netzgerät liegen bereit.'); }, help: () => { sel = null; setTab('set'); },
   };
-  if (c && c.startsWith('drop:')) { const k = S.devs.filter(q => DEVS[q.type].kind === 'coil')[0]; if (!k) return; change(() => { if (!k.p.rot) k.p.rot = 1; o.p.rot = 1; }); phys.drop(o, k, +c.slice(5)); if (!rec.on) toast('Tipp: Starte vorher die Messung.'); return; }
+  if (c && c.startsWith('view:')) { rec.view = c.slice(5); return panel(); }
   A[c]?.();
 });
 function ofit(z) { const [X, Y] = ownData(); if (X.length < 2) return toast('Trage mindestens zwei Wertepaare ein.'); const f = linFit(X, Y, z); ownChart.fit = { f: x => f.m * x + f.b }; own.out = `<p>${esc(own.yn)} = ${num(f.m, 4)} ${frac(esc(own.yu), esc(own.xu))} · ${esc(own.xn)}${z ? '' : ` ${f.b < 0 ? '−' : '+'} ${num(Math.abs(f.b), 3)} ${esc(own.yu)}`}</p>`; $('#oout').innerHTML = own.out; ownDraw(); }
 const mid = f => { const r = svg.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); }, fitSoon = () => setTimeout(() => { fit(); drawRec(); }, 60);
 document.addEventListener('input', e => {
-  const t = e.target; if (t.dataset.p) { const [i, k] = t.dataset.p.split(':'), o = dev(i) || part(i); if (k === 'pos') { const c = nearCoil(o); o.x = c.x + 98 + t.value * PXCM; o.y = c.y + 45; o.p.pos = +t.value; moveDev(o); syncInputs(o, 'pos'); return; } param(o, k, +t.value, true); syncInputs(o, k); }
+  const t = e.target; if (t.dataset.p) { const [i, k] = t.dataset.p.split(':'), o = dev(i) || part(i); if (k === 'pos') { const c = nearCoil(o); o.x = c.x + 98 + t.value * PXCM; o.y = c.y + 45; o.p.pos = +t.value; moveDev(o); syncInputs(o, 'pos'); return; } param(o, k, +t.value, true); syncInputs(o, k); if (k === 'h') { placeMag(o); moveDev(o); fitIfOut(); } }
   if (t.dataset.o) { own[t.dataset.o] = t.value; ownDraw(); } if (t.dataset.r) { const [i, k] = t.dataset.r.split(':').map(Number); own.rows[i][k] = t.value; ownChart.fit = null; ownDraw(); if (k === 1 && i === own.rows.length - 1 && t.value) { own.rows.push(['', '']); const tr = document.createElement('tr'); tr.innerHTML = [0, 1].map(q => `<td><input inputmode="decimal" data-r="${i + 1}:${q}"></td>`).join(''); t.closest('tbody').append(tr); } }
 });
 document.addEventListener('change', e => {
-  const t = e.target; if (t.dataset.n) { const [i, k] = t.dataset.n.split(':'), o = dev(i) || part(i), s = $(`[data-p="${i}:${k}"]`), v = clamp(parseDe(t.value) || 0, +s.min, +s.max); if (k === 'pos') { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); return; } param(o, k, v); }
+  const t = e.target; if (t.dataset.n) { const [i, k] = t.dataset.n.split(':'), o = dev(i) || part(i), s = $(`[data-p="${i}:${k}"]`), v = clamp(parseDe(t.value) || 0, +s.min, +s.max); if (k === 'pos') { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); return; } param(o, k, v); if (k === 'h') { placeMag(o); render(); fitIfOut(); } }
+  if (t.dataset.tr) { const [k, f] = t.dataset.tr.split(':'); if (k === 'pre') rec.pre = +t.value; else if (f === 'v') { const v = parseDe(t.value); if (isFinite(v)) rec[k].v = v; } else rec[k][f] = t.value; return panel(); }
   if (t.dataset.rec) { rec[t.dataset.rec] = t.dataset.rec === 'x' ? t.value : +t.value; chart.fit = null; panel(); } if (t.dataset.y) { rec.ySel[t.dataset.y] = t.checked; drawRec(); }
   if (t.dataset.sel) { const [i, k] = t.dataset.sel.split(':'), o = dev(i); change(() => { const q = S.devs.find(c => DEVS[c.type].kind === 'coil' && c.id !== i && c.p.share !== i); if (t.value === 'shared' && q) { o.p.share = q.id; o.p.core = 'shared'; if (q.p.core === 'none' || q.p.core === 'I') q.p.core = 'UI'; o.p.rot = q.p.rot; if (q.p.rot) { o.x = q.x - 180; o.y = q.y; } else { o.x = q.x; o.y = q.y + 180; } } else { o.p.core = t.value; o.p.share = null; } }); fitIfOut(); }
   if (t.id === 'file' && t.files[0]) t.files[0].text().then(s => { try { const j = JSON.parse(s); if (!j.S?.devs) throw 0; snap(); S = j.S; sim.mem = {}; phys.m = {}; sel = null; after(); fit(); status(); toast('Aufbau geladen.'); } catch { toast('Diese Datei ist kein e-Labor-Aufbau.'); } t.value = ''; });
