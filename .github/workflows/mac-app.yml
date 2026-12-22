@@ -1,0 +1,51 @@
+name: e-Labor Mac-App
+on:
+  workflow_dispatch:
+  push:
+    paths: [e-labor.html, 'mac-app/**', .github/workflows/mac-app.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: mac-app/build.sh
+      - run: mac-app/build.sh --selftest
+      - run: tar -czf selftest.tgz -C mac-app selftest
+      - uses: actions/upload-artifact@v4
+        with: { name: e-Labor-Mac, path: mac-app/dist/e-Labor.dmg, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        with: { name: selftest, path: selftest.tgz, retention-days: 3 }
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-15-intel, macos-26] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Bedienung prüfen (Speichern, Laden, Export, Neustart)
+        run: |
+          tar -xzf selftest/selftest.tgz
+          mkdir out
+          export ELABOR_OUT="$PWD/out"
+          perl -e 'alarm 180; exec @ARGV' selftest/e-Labor.app/Contents/MacOS/e-Labor
+          ELABOR_RUN=2 perl -e 'alarm 60; exec @ARGV' selftest/e-Labor.app/Contents/MacOS/e-Labor
+          ls -l out; file out/*
+          unzip -t out/*.xlsx
+      - name: Ausgelieferte App aus der Installationsdatei starten
+        run: |
+          hdiutil attach e-Labor-Mac/e-Labor.dmg -mountpoint /tmp/dmg
+          ls -la /tmp/dmg
+          cp -R /tmp/dmg/e-Labor.app /Applications/
+          codesign --verify --strict --verbose=2 /Applications/e-Labor.app
+          lipo -archs /Applications/e-Labor.app/Contents/MacOS/e-Labor
+          open /Applications/e-Labor.app
+          sleep 12
+          pgrep -x e-Labor
+          screencapture -x out/bildschirm.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'pruefung-${{ matrix.os }}', path: out, retention-days: 7 }

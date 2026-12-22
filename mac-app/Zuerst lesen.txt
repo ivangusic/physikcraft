@@ -1,0 +1,12 @@
+e-Labor installieren
+
+1. Ziehe das Symbol „e-Labor“ auf den Ordner „Programme“.
+2. Öffne e-Labor aus dem Ordner „Programme“. Beim ersten Mal meldet
+   der Mac, dass er die App nicht überprüfen kann. Klicke auf „Fertig“,
+   nicht auf „In den Papierkorb legen“.
+3. Öffne Systemeinstellungen > Datenschutz & Sicherheit, scrolle nach
+   unten zu „Sicherheit“ und klicke bei e-Labor auf „Dennoch öffnen“.
+   Bestätige mit deinem Passwort oder Touch ID.
+
+Danach startet e-Labor immer mit einem normalen Doppelklick und
+braucht kein Internet. Es läuft ab macOS 12.3.
