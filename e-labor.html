@@ -134,7 +134,7 @@ const DEVS = {
   board: { n: 'Steckplatte', s: 'Universal-Steckplatte', nr: '20402', cat: 'Grundplatte', w: BW * P + 40, h: BH * P + 40, max: 2 },
   ln: { n: 'Netzgerät LN-1803C', s: '0–18 V Gleichspannung, 0–3 A', cat: 'Spannungsversorgung', w: 236, h: 356, sym: 'U', max: 2, def: { on: false, u: 0, i: 1 } },
   blue: { n: 'Netzgerät AC / DC (blau)', s: '2–12 V, Gleich- und Wechselspannung', cat: 'Spannungsversorgung', w: 350, h: 262, sym: 'U', max: 2, def: { on: false, u: 6 } },
-  fg: { n: 'Funktionsgenerator', s: 'Student Function Generator', cat: 'Spannungsversorgung', w: 430, h: 226, sym: 'U', max: 1, def: { wave: 'off', f: 1000, a: 5 } },
+  fg: { n: 'Funktionsgenerator', s: 'Student Function Generator, 0,05 Hz–50 kHz, bis 7,5 V', nr: '1172007', cat: 'Spannungsversorgung', w: 430, h: 226, sym: 'U', max: 1, def: { wave: 'off', f: 1000, a: 5 } },
   esc: { n: 'Multimeter ESCOLA 10', s: 'Analog, V und A', cat: 'Messgeräte', w: 236, h: 400, sym: 'M', max: 4, def: { rng: 'V600', mode: 'dc' } },
   sv: { n: 'Spannungssensor', s: 'PHYWE SMARTsense ±30 V', cat: 'Messgeräte', w: 206, h: 92, sym: 'U', max: 3, def: {} },
   si: { n: 'Stromstärkesensor', s: 'PHYWE SMARTsense ±1 A', cat: 'Messgeräte', w: 128, h: 190, sym: 'I', max: 2, def: {} },
@@ -194,7 +194,7 @@ function termsOf(d) {
     case 'board': { const o = {}; for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) o[x + ',' + y] = [20 + P / 2 + x * P, 20 + P / 2 + y * P]; return o; }
     case 'ln': return { '+': [56, 312], '-': [96, 312] };
     case 'blue': return { 'dc-': [66, 196], 'dc+': [126, 196], ac1: [230, 196], ac2: [290, 196] };
-    case 'fg': return { lo: [334, 74], hi: [382, 74] };
+    case 'fg': return { lo: [325, 68], hi: [373, 68] };
     case 'esc': return { com: [44, 14], '10A': [92, 14], A: [146, 14], V: [198, 14] };
     case 'sv': return { '+': [14, 30], '-': [14, 62] };
     case 'si': return { '-': [1, 31], '+': [127, 31] };         // seitliche Buchsen
@@ -352,7 +352,7 @@ class Sim {
     if (react || hasAC || lamps) dt = 1e-4;
     if (Cmin < 5e-6 && Lmin < 1e9) dt = Math.min(dt, 2 * Math.PI * Math.sqrt(Lmin * Cmin) / 50);
     if (fmax) dt = Math.min(dt, 1 / (50 * fmax));
-    this.dt = clamp(dt, 2e-6, 1e-3);
+    this.dt = clamp(dt, fmax > 1e4 ? 4e-7 : 2e-6, 1e-3);
     this.fmax = Math.max(fmax, hasAC ? 50 : 0);
     this.nl = E.filter(e => 'DQFSG'.includes(e.k[0]));
     this.sm = E.filter(e => e.k === 'R' && e.id);
@@ -361,6 +361,11 @@ class Sim {
     this.piv = new Int32Array(n); this.lu = false; this.ev = 3; this.byId = {};
     for (const e of E) if (e.id) this.byId[e.id] = e;
     this.resetWin();
+  }
+  /* Strombegrenzung des Funktionsgenerators: Regelt die Ausgangsspannung zurück, sobald der Scheitelwert dauerhaft über 1 A liegt */
+  fgLimit(e, dt) {
+    const m = e.m, i = e.uq === undefined || !this.x ? 0 : (this.x[e.a] - this.x[e.b] - e.uq) / e.rs, lim = { sine: 0.5, triangle: 1 / 3, square: 1 }[e.fg.p.wave], tau = clamp(1 / e.fg.p.f, 2e-3, 0.05);
+    m.g ??= 1; m.q = (m.q || 0) + (i * i - (m.q || 0)) * Math.min(1, dt / tau); const o = Math.sqrt(m.q / lim); m.g = clamp(m.g * (1 + (o > 1 ? -0.3 * Math.min(3, o - 1) : 0.3 * (1 - o)) * dt / tau), 0.01, 1);
   }
   coreOf(d) { return d.p.core === 'shared' ? (this.st.devs.find(q => q.id === d.p.share)?.p.core || 'none') : d.p.core; }
 
@@ -402,7 +407,7 @@ class Sim {
     }
     /* rechte Seite */
     for (const e of this.E) {
-      if (e.k === 'V') { if (e.fg) e.m.ph += dt * e.fg.p.f; const i = e.u(t) / e.rs; e.uq = i * e.rs; B[e.a] += i; B[e.b] -= i; }
+      if (e.k === 'V') { if (e.fg) { e.m.ph += dt * e.fg.p.f; this.fgLimit(e, dt); } const i = e.u(t) * (e.fg ? e.m.g : 1) / e.rs; e.uq = i * e.rs; B[e.a] += i; B[e.b] -= i; }
       else if (e.k === 'C') { const g = e.C / (th * dt); e.ieq = g * e.m.v + (1 - th) / th * (e.m.i || 0); B[e.a] += e.ieq; B[e.b] -= e.ieq; }
       else if (e.k === 'L') {
         const w = e.w, N = w.length; e.ieq ||= new Float64Array(N);
@@ -1261,11 +1266,12 @@ function devSVG(d) {
       s = `<path d="M26 0H324Q354 130 324 262H26Q-4 130 26 0Z" fill="#151f3d"/><path d="M44 4H306Q318 130 306 252H44Q32 130 44 4Z" fill="url(#gSilver)" stroke="#8f9396"/>` + l + knobW(178, 92, 34, a(d.p.u), 'step') + rocker(252, 30, d.p.on, 1) + T_(277, 78, 'On/Off', 7.500, 'text-anchor="middle" fill="#222"') +
         T_(96, 160, 'DC', 20, 'text-anchor="middle" fill="#222"') + '<path d="M84 167H108M84 172H108" stroke="#222" stroke-width="2"/>' + T_(260, 160, 'AC', 20, 'text-anchor="middle" fill="#222"') + '<path d="M248 171c4-8 8-8 12 0s8 8 12 0" stroke="#222" stroke-width="2" fill="none"/>' + jack(66, 196, '#17181a') + jack(126, 196, '#c3202c') + jack(230, 196, '#c3202c') + jack(290, 196, '#c3202c') + T_(66, 176, '−', 12, 'text-anchor="middle" fill="#111"') + T_(126, 176, '+', 12, 'text-anchor="middle" fill="#111"') + T_(96, 222, 'max. 6 A', 8, 'text-anchor="middle" fill="#222"') + T_(260, 222, 'max. 6 A', 8, 'text-anchor="middle" fill="#222"') + T_(178, 238, '2 – 12 V', 10, 'text-anchor="middle" fill="#222"'); break;
     }
-    case 'fg': {
-      const wv = ['off', 'sine', 'triangle', 'square'], ia = -120 + 40 * wv.indexOf(d.p.wave);
-      s = `<rect width="430" height="226" rx="10" fill="#101214"/><rect x="18" y="4" width="394" height="196" rx="3" fill="url(#gSilver)"/>` + T_(28, 20, 'Student Function Generator', 9.500, 'fill="#111" font-weight="700" font-style="italic"') + '<rect x="26" y="28" width="262" height="162" rx="6" fill="none" stroke="#777"/><rect x="296" y="28" width="108" height="162" rx="6" fill="none" stroke="#777"/>' +
-        `<rect x="84" y="38" width="150" height="46" rx="3" fill="#111"/><rect x="92" y="45" width="134" height="32" fill="${d.p.wave === 'off' ? '#5a6a2c' : '#a9c832'}"/>` + T_(219, 67, (d.p.f >= 1000 ? fix(d.p.f / 1000, 3).replace(',', '.') + ' kHz' : fix(d.p.f, 1).replace(',', '.') + ' Hz'), 16, 'text-anchor="end" fill="#1b2a08" font-family="Consolas,monospace" font-weight="700"') + `<path transform="translate(98,61)" d="${{ off: 'M0 0H20', sine: 'M0 0c4-11 7-11 10 0s6 11 10 0', square: 'M0 7V-7H10V7H20V-7', triangle: 'M0 0L5-8L15 8L20 0' }[d.p.wave]}" fill="none" stroke="#1b2a08" stroke-width="2"/>` +
-        ['Off', 'Sine', 'Triangle', 'Square'].map((q, i) => `<g class="rng" data-act="wave:${wv[i]}"><rect x="28" y="${142 - i * 13}" width="46" height="13" fill="transparent"/>${T_(32, 152 - i * 13, q, 8.500, `fill="${wv[i] === d.p.wave ? '#b3180d' : '#111'}"`)}</g>`).join('') + dk(98, 140, ia, 'wave') + dk(210, 140, 0, 'f') + dk(350, 140, -135 + 270 * d.p.a / 7.5, 'a') + T_(98, 182, 'Waveform', 8.500, 'text-anchor="middle" fill="#111"') + T_(210, 182, 'Frequency', 8.500, 'text-anchor="middle" fill="#111"') + T_(350, 182, 'Amplitude', 8.500, 'text-anchor="middle" fill="#111"') + T_(358, 46, 'Output', 9, 'text-anchor="middle" fill="#111"') + jack(334, 74, '#17181a') + jack(382, 74, '#d61f1f') + T_(358, 104, '±7,5 V  max. 1 A', 8, 'text-anchor="middle" fill="#111"'); break;
+    case 'fg': {                                                 // Conatex 1172007: Frontplatte in schwarzem Pultgehäuse
+      const wv = ['off', 'sine', 'triangle', 'square'], ang = [-122, -96, -70, -44], P = (a, q) => [106 + q * Math.sin(a * Math.PI / 180), 142 - q * Math.cos(a * Math.PI / 180)], w = d.p.wave;
+      s = `<path d="M10 0H26V226H10Q-6 113 10 0ZM404 0H420Q436 113 420 226H404Z" fill="#17191b"/><path d="M8 40Q0 113 8 186M422 40Q430 113 422 186" fill="none" stroke="#3a3e42" stroke-width="3" stroke-linecap="round"/><rect x="22" y="2" width="386" height="222" fill="#101214"/><rect x="24" y="4" width="382" height="196" rx="2" fill="url(#gSilver)"/>` + T_(32, 19, 'Student Function Generator', 10.500, 'fill="#333" font-weight="700"') + '<rect x="31" y="26" width="262" height="166" rx="7" fill="none" stroke="#555" stroke-width="1.200"/><rect x="299" y="26" width="100" height="166" rx="7" fill="none" stroke="#555" stroke-width="1.200"/>' +
+        `<rect x="92" y="34" width="166" height="48" rx="4" fill="#17191b"/><rect x="102" y="42" width="146" height="32" fill="${w === 'off' ? '#3f5a22' : '#6cc22a'}"/>` + (w === 'off' ? '' : T_(240, 64, fgText(d.p.f), 17, 'text-anchor="end" fill="#16300a" font-family="Consolas,monospace" font-weight="700"') + `<path transform="translate(110,59)" d="${{ sine: 'M0 0c4-10 7-10 10 0s6 10 10 0', square: 'M0 6V-6H10V6H20V-6', triangle: 'M0 0L5-7L15 7L20 0' }[w]}" fill="none" stroke="#16300a" stroke-width="1.800"/>`) +
+        ['Off', 'Sine', 'Triangle', 'Square'].map((q, i) => { const y = 164 - i * 15.5, [x1, y1] = P(ang[i], 29); return `<g class="rng" data-act="wave:${wv[i]}"><rect x="33" y="${y - 11}" width="42" height="15" fill="transparent"/>${T_(35, y, q, 8.500, 'fill="#222"')}<path d="M35 ${y + 2.500}H${Math.min(x1 - 5, 70)}L${x1} ${y1}" fill="none" stroke="#444" stroke-width=".8"/><circle cx="${x1}" cy="${y1}" r="1.800" fill="#111"/></g>`; }).join('') +
+        dk(106, 142, ang[wv.indexOf(w)], 'wave') + dk(230, 138, Math.log10(d.p.f) * 360, 'f') + dk(349, 146, -140 + 280 * d.p.a / 7.5, 'a') + T_(106, 184, 'Waveform', 9, 'text-anchor="middle" fill="#222"') + T_(230, 180, 'Frequency', 9, 'text-anchor="middle" fill="#222"') + T_(349, 186, 'Amplitude', 9, 'text-anchor="middle" fill="#222"') + T_(349, 42, 'Output', 9, 'text-anchor="middle" fill="#222"') + jack(325, 68, '#17181a') + jack(373, 68, '#d61f1f') + T_(349, 97, '± 7,5 V', 8.500, 'text-anchor="middle" fill="#222"') + T_(349, 108, 'Max. 1 A', 8.500, 'text-anchor="middle" fill="#222"'); break;
     }
     case 'si':
       s = `<rect x="0" y="17" width="10" height="28" rx="4" fill="#3f63c9" stroke="#27418f"/><rect x="118" y="17" width="10" height="28" rx="4" fill="#a01c1c" stroke="#6d1010"/>` +
@@ -1290,7 +1296,8 @@ function devSVG(d) {
   }
   return s;
 }
-const dk = (x, y, a, k) => `<g data-knob="${k}" class="knob"><circle cx="${x + 2}" cy="${y + 4}" r="22" fill="#0004"/><circle cx="${x}" cy="${y}" r="22" fill="#d9dbdc"/>${Array.from({ length: 20 }, (_, i) => `<path d="M${x} ${y - 16}V${y - 22}" stroke="#a6a8aa" stroke-width="2" transform="rotate(${i * 18} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="16" fill="#16181a"/><path d="M${x} ${y - 4}V${y - 15}" stroke="#fff" stroke-width="2.600" transform="rotate(${a} ${x} ${y})"/></g>`;
+const fgText = f => (f < 100 ? f.toFixed(2) : f < 999.95 ? f.toFixed(1) : (f / 1000).toFixed(f < 9999.5 ? 3 : 2)) + (f < 999.95 ? ' Hz' : ' kHz');   // Anzeige wie am Gerät, mit Punkt
+const dk = (x, y, a, k) => `<g data-knob="${k}" class="knob"><circle cx="${x + 3}" cy="${y + 5}" r="24" fill="#0003"/><circle cx="${x}" cy="${y}" r="23" fill="#e4e6e7" stroke="#a4a8ab"/><g transform="rotate(${a} ${x} ${y})">${Array.from({ length: 16 }, (_, i) => `<path d="M${x} ${y - 17}V${y - 22}" stroke="${i ? '#b4b8bb' : '#111'}" stroke-width="${i ? 3.500 : 2.600}" transform="rotate(${i * 22.5} ${x} ${y})"/>`).join('')}</g><circle cx="${x}" cy="${y}" r="16" fill="#17191b" stroke="#000" stroke-opacity=".4"/><ellipse cx="${x - 4}" cy="${y - 5}" rx="8" ry="6" fill="#fff" opacity=".07"/></g>`;
 /* Achsenkreuz des Magnetfeldsensors, die gemessene Achse ist hervorgehoben */
 const axesSVG = (ax, x, y, q = 0) => { const c = k => k === ax ? '#d32020' : '#6b7580', w = k => k === ax ? 3.4 : 1.8, t = (k, a, b) => `<text transform="rotate(${-90 * q} ${a} ${b})" text-anchor="middle" dy=".33em" x="${a}" y="${b}" font-size="${k === ax ? 17 : 14}" font-weight="${k === ax ? 700 : 400}" font-style="italic" fill="${c(k)}">${k}</text>`; return `<g class="axes" transform="translate(${x},${y})"><path d="M5 0H36M29-5L37 0L29 5" fill="none" stroke="${c('x')}" stroke-width="${w('x')}"/><path d="M0-5V-36M-5-29L0-37L5-29" fill="none" stroke="${c('y')}" stroke-width="${w('y')}"/><circle r="6" fill="#fff" stroke="${c('z')}" stroke-width="${w('z')}"/><circle r="2.2" fill="${c('z')}"/>${t('x', 47, 0) + t('y', 0, -47) + t('z', -16, 0)}</g>`; };
 const chip = (id, x, y) => `<g class="chip"><rect x="${x - 52}" y="${y - 12}" width="104" height="22" rx="11" fill="#12294f"/><text id="va-${id}" x="${x}" y="${y + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">–</text></g>`;
@@ -1768,6 +1775,7 @@ function hints() {
   for (const d of S.devs) {
     const a = A(d.id);
     if (d.type === 'ln' && d.p.on) { const e = sim.byId[d.id]; if (e?.mode === 'cc' && a && a.u < 0.25 && d.p.u > 0.5 && d.p.i > 0.02) o.push(['bad', 'Kurzschluss: Die Pole des Netzgeräts sind (fast) direkt verbunden. Prüfe auch, ob ein Amperemeter parallel geschaltet ist.']); else if (e?.mode === 'cc' && d.p.u > 0 && !['bi', 'bx'].includes(curExp?.id)) o.push(['info', `Die Strombegrenzung des Netzgeräts ist aktiv (CC): Der Strom wird auf ${si(d.p.i, 'A')} begrenzt.`]); }
+    if (d.type === 'fg' && d.p.wave !== 'off' && sim.byId[d.id]?.m.g < 0.97) o.push(['bad', 'Der Funktionsgenerator ist überlastet: Er liefert höchstens 1 A, die Spannung am Ausgang bricht ein.']);
     if (d.type === 'blue' && d.p.on) for (const k of ['', '~']) { const q = sim.ui(d.id + k), pk = (d._pk ||= {}); pk[k] = Math.max(Math.abs(q.i), (pk[k] || 0) * 0.6); if (pk[k] > 8.4) o.push(['bad', 'Überlast oder Kurzschluss am blauen Netzgerät (mehr als 6 A).']); }
     if (d.type === 'esc') {
       const t = devTerms(d), used = Object.keys(t).filter(k => cabUse(d.id + ':' + k).length); if (!used.length) continue; const r = escR(d.p.rng), s = escSock(r), n = 'Multimeter ' + d.nm.slice(1);
@@ -1840,7 +1848,7 @@ function setHTML() {
     const D = DEVS[d.type]; let h = `<h2>${d.nm && d.type !== 'esc' ? (d.type === 'sb' ? subH('B_' + axOf(d)) : sub(d.nm)) + ': ' : ''}${D.n}</h2>`; const pw = seg(d.id, 'on', d.p.on, [[true, 'Ein'], [false, 'Aus']]);
     if (d.type === 'ln') h += pw + sl(d.id, 'u', 'VOLTAGE (Spannung)', d.p.u, 0, 18, 0.1, 'V') + sl(d.id, 'i', 'CURRENT (Strombegrenzung)', d.p.i, 0, 3, 0.01, 'A') + '<p class="mut">CV: Die Spannung bleibt konstant. CC: Die Strombegrenzung bestimmt den Strom. Du kannst auch direkt an den Reglern drehen (ziehen oder Mausrad).</p>';
     if (d.type === 'blue') h += pw + sl(d.id, 'u', 'Spannung', d.p.u, 2, 12, 1, 'V') + '<p class="mut">DC: gleichgerichtete, aber nicht geglättete Spannung. AC: Wechselspannung mit 50 Hz, angegeben als Effektivwert. Für punktweise Messungen mit Sensoren besser das LN-1803C verwenden.</p>';
-    if (d.type === 'fg') h += seg(d.id, 'wave', d.p.wave, [['off', 'Aus'], ['sine', 'Sinus'], ['triangle', 'Dreieck'], ['square', 'Rechteck']]) + sl(d.id, 'f', 'Frequenz', d.p.f, 1, 10000, 1, 'Hz') + `<div class="bt">${[-100, -10, 10, 100].map(q => `<button class="b sm" data-f="${q}">${q > 0 ? '+' : '−'}${Math.abs(q)} Hz</button>`).join('')}</div>` + sl(d.id, 'a', 'Amplitude', d.p.a, 0, 7.5, 0.1, 'V');
+    if (d.type === 'fg') h += seg(d.id, 'wave', d.p.wave, [['off', 'Aus'], ['sine', 'Sinus'], ['triangle', 'Dreieck'], ['square', 'Rechteck']]) + sl(d.id, 'f', 'Frequenz (0,05 Hz bis 50 kHz)', d.p.f, F_MIN, F_MAX, 1, 'Hz').replace(/min="[^"]*" max="[^"]*" step="[^"]*" value="[^"]*"/, `min="0" max="1" step="0.0005" value="${fPos(d.p.f)}"`) + `<div class="bt">${[-100, -10, -1, 1, 10, 100].map(q => `<button class="b sm" data-f="${q}">${q > 0 ? '+' : '−'}${Math.abs(q)}</button>`).join('')} Hz</div>` + sl(d.id, 'a', 'Amplitude (Scheitelwert)', d.p.a, 0, 7.5, 0.05, 'V') + `<p class="mut">Der Frequenzregler am Gerät reagiert auf das Tempo: langsam drehen für feine, schnell drehen für große Schritte. Der Ausgang liefert höchstens 1 A.</p>`;
     if (d.type === 'esc') h += escPanel(d);
     if (d.type === 'sv' || d.type === 'si') h += `<table class="lv">${row('Momentanwert', 'lv0')}</table><p class="mut">${d.type === 'sv' ? 'Parallel zum Bauteil anschließen. Messbereich ±30 V.' : 'In Reihe schalten. Messbereich ±1 A.'} Aufzeichnen im Reiter „Messen“.</p><button class="b" data-c="turn">Um 90° drehen</button>`;
     if (d.type === 'sb') h += `<table class="lv">${row(subH('B_' + axOf(d)), 'lv0')}${row('Position der Spitze zur Spulenmitte', 'lv1')}</table><p class="mut">Gemessene Achse</p>${seg(d.id, 'ax', axOf(d), ['x', 'y', 'z'].map(k => [k, subH('B_' + k)]))}<p class="mut">x: längs der Sonde, y: quer dazu in der Tischebene, z: senkrecht aus dem Tisch heraus (siehe Achsenkreuz). Die Achsen drehen sich mit dem Sensor.</p><p class="mut">Messbereich</p>${seg(d.id, 'rng', d.p.rng, [[5, '±5 mT'], [130, '±130 mT']])}<button class="b" data-c="zero">Nullpunkt setzen</button>${nearCoil(d) && phys.iron(nearCoil(d)) ? `<p>${IRONSB}</p><button class="b pri" data-c="nocore">Eisenkern herausnehmen</button>` : nearCoil(d) && !sbRel(d).par ? '<p class="mut">Sonde und Spule liegen nicht parallel. Drehe den Sensor oder die Spule um 90°, um die Sonde in die Spule zu schieben.</p>' : nearCoil(d) ? sl(d.id, 'pos', 'Position auf der Spulenachse', +sbPos(d).toFixed(2), -4, 8, 0.1, 'cm') + '<p class="mut">0 cm ist die Spulenmitte, die Spule ist 5 cm lang.</p>' : '<p class="mut">Lege eine Spule auf den Tisch und schiebe die Sonde hinein.</p>'}`;
@@ -1994,13 +2002,20 @@ function act(a, el) {
   const id = el?.closest('[data-dev]')?.dataset.dev || el?.closest('[data-part]')?.dataset.part, o = dev(id) || part(id); if (!o) return; const [k, v] = a.split(':'); sel = o.id;
   if (k === 'power') param(o, 'on', !o.p.on); if (k === 'toggle') o.type === 'sw3' ? param(o, 'pos', o.p.pos ? 0 : 1) : param(o, 'on', !o.p.on); if (k === 'rng') { reveal[o.id + 'c'] = null; param(o, 'rng', v); } if (k === 'mode') param(o, 'mode', v); if (k === 'vol') param(o, 'u', +v); if (k === 'wave') param(o, 'wave', v); if (tab !== 'mess' && tab !== 'exp') setTab('set');
 }
-const KN = { ln: { u: [0, 18, 0.1], i: [0, 3, 0.01] }, blue: { step: [2, 12, 1, 'u'] }, fg: { f: [1, 10000, 0], a: [0, 7.5, 0.1] }, esc: { rng: 1 }, pot: { k: [0, 1, 0.01] } };
+const F_MIN = 0.05, F_MAX = 50000;
+const KN = { ln: { u: [0, 18, 0.1], i: [0, 3, 0.01] }, blue: { step: [2, 12, 1, 'u'] }, fg: { a: [0, 7.5, 0.05] }, esc: { rng: 1 }, pot: { k: [0, 1, 0.01] } };
+/* Frequenz des Funktionsgenerators: Schieberegler logarithmisch, Knopf mit tempoabhängiger Schrittweite */
+const fPos = f => Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN), fRound = f => { const s = 10 ** (Math.floor(Math.log10(f) + 1e-9) - 2); return clamp(+(Math.round(f / s) * s).toPrecision(6), F_MIN, F_MAX); };
 function turn(o, k, steps) {                                     // Regler um n Rasten drehen
   if (o.type === 'esc') { const i = ESC_R.findIndex(r => r.id === o.p.rng), n = clamp(i + Math.sign(steps), 0, ESC_R.length - 1); if (n !== i) { reveal[o.id + 'c'] = null; param(o, 'rng', ESC_R[n].id, true); panel(); } return; }
   if (k === 'wave') { const w = ['off', 'sine', 'triangle', 'square']; param(o, 'wave', w[clamp(w.indexOf(o.p.wave) + Math.sign(steps), 0, 3)], true); panel(); return; }
-  const K = PARTS[o.type]?.kind === 'pot' ? KN.pot.k : KN[o.type][k], key = K[3] || k, st = K[2] || (o.p.f >= 1000 ? 10 : 1); param(o, key, +clamp(o.p[key] + steps * st, K[0], K[1]).toFixed(3), true); syncInputs(o, key);
+  if (o.type === 'fg' && k === 'f') {
+    const now = performance.now(), v = Math.abs(steps) / clamp(now - (o._ft || 0), 8, 400), fine = Math.max(0.01, 10 ** (Math.floor(Math.log10(o.p.f) + 1e-9) - 3)), st = fine * (v < 0.02 ? 1 : v < 0.05 ? 5 : v < 0.12 ? 20 : 60); o._ft = now;
+    param(o, 'f', clamp(+(Math.round((o.p.f + steps * st) / fine) * fine).toPrecision(8), F_MIN, F_MAX), true); return syncInputs(o, 'f');
+  }
+  const K = PARTS[o.type]?.kind === 'pot' ? KN.pot.k : KN[o.type][k], key = K[3] || k, st = K[2]; param(o, key, +clamp(o.p[key] + steps * st, K[0], K[1]).toFixed(3), true); syncInputs(o, key);
 }
-const syncInputs = (o, k) => { const a = $(`[data-p="${o.id}:${k}"]`), b = $(`[data-n="${o.id}:${k}"]`); if (a) a.value = o.p[k]; if (b) b.value = String(o.p[k]).replace('.', ','); };
+const syncInputs = (o, k) => { const a = $(`[data-p="${o.id}:${k}"]`), b = $(`[data-n="${o.id}:${k}"]`); if (a) a.value = o.type === 'fg' && k === 'f' ? fPos(o.p.f) : o.p[k]; if (b) b.value = String(o.p[k]).replace('.', ','); };
 let ptr = new Map(), drag = null;
 svg.addEventListener('pointerdown', e => {
   ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 2) { drag = { k: 'pinch', d: pd(), c: pc() }; return; } if (ptr.size > 2) return;
@@ -2050,7 +2065,7 @@ const setVal = (id, k, v) => {
 };
 document.addEventListener('click', e => {
   const cs = e.target.closest('[data-cs]'); if (cs) { const [a, k, v] = cs.dataset.cs.split('|'); if (a === 'rec') { rec[k] = v; chart.fit = null; } else rec[k.split(':')[0]].ch = v; return panel(); }
-  const b = e.target.closest('[data-s],[data-c],[data-exp],[data-f],[data-rs],[data-rd]'); if (!b) return; if (b.dataset.rs) { rec.sid = +b.dataset.rs; return runsChanged(true); } if (b.dataset.rd) return delRun(+b.dataset.rd); if (b.dataset.s) { const [i, k, ...v] = b.dataset.s.split(':'); return setVal(i, k, v.join(':')); } if (b.dataset.exp) { curExp = EXPS.find(q => q.id === b.dataset.exp); $('#panel').scrollTop = 0; return panel(); } if (b.dataset.f) { const o = dev(sel); return param(o, 'f', clamp(o.p.f + +b.dataset.f, 1, 10000)); }
+  const b = e.target.closest('[data-s],[data-c],[data-exp],[data-f],[data-rs],[data-rd]'); if (!b) return; if (b.dataset.rs) { rec.sid = +b.dataset.rs; return runsChanged(true); } if (b.dataset.rd) return delRun(+b.dataset.rd); if (b.dataset.s) { const [i, k, ...v] = b.dataset.s.split(':'); return setVal(i, k, v.join(':')); } if (b.dataset.exp) { curExp = EXPS.find(q => q.id === b.dataset.exp); $('#panel').scrollTop = 0; return panel(); } if (b.dataset.f) { const o = dev(sel); return param(o, 'f', clamp(+(o.p.f + +b.dataset.f).toFixed(3), F_MIN, F_MAX)); }
   const c = b.dataset.c, o = dev(sel), p = part(sel);
   const A = {
     esc: () => { tool = from = null; render(); trayMark(); status(); }, del: removeSel, undo, fit, zin: () => mid(0.8), zout: () => mid(1.25), hints: () => { tips = !tips; $('[data-c=hints]').classList.toggle('on', tips); slow(); }, side: () => { document.body.classList.toggle('noside'); fitSoon(); }, tray: () => { document.body.classList.toggle('notray'); fitSoon(); }, tone: () => tone(sel),
@@ -2076,11 +2091,11 @@ document.addEventListener('click', e => {
 function ofit(z) { const [X, Y] = ownData(); if (X.length < 2) return toast('Trage mindestens zwei Wertepaare ein.'); const f = linFit(X, Y, z); ownChart.fit = { f: x => f.m * x + f.b }; own.out = `<p>${esc(own.yn)} = ${num(f.m, 4)} ${frac(esc(own.yu), esc(own.xu))} · ${esc(own.xn)}${z ? '' : ` ${f.b < 0 ? '−' : '+'} ${num(Math.abs(f.b), 3)} ${esc(own.yu)}`}</p>`; $('#oout').innerHTML = own.out; ownDraw(); }
 const mid = f => { const r = svg.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); }, fitSoon = () => setTimeout(() => { fit(); drawRec(); }, 60);
 document.addEventListener('input', e => {
-  const t = e.target; if (t.dataset.p) { const [i, k] = t.dataset.p.split(':'), o = dev(i) || part(i); if (k === 'pos') { sbPut(o, t.value * PXCM, 0); o.p.pos = +t.value; moveDev(o); syncInputs(o, 'pos'); return; } param(o, k, +t.value, true); syncInputs(o, k); if (k === 'h') { placeMag(o); moveDev(o); fitIfOut(); } if (k === 'al') { placeMag(o); render(); fitIfOut(); } }
+  const t = e.target; if (t.dataset.p) { const [i, k] = t.dataset.p.split(':'), o = dev(i) || part(i); if (k === 'pos') { sbPut(o, t.value * PXCM, 0); o.p.pos = +t.value; moveDev(o); syncInputs(o, 'pos'); return; } param(o, k, o.type === 'fg' && k === 'f' ? fRound(F_MIN * (F_MAX / F_MIN) ** t.value) : +t.value, true); syncInputs(o, k); if (k === 'h') { placeMag(o); moveDev(o); fitIfOut(); } if (k === 'al') { placeMag(o); render(); fitIfOut(); } }
   if (t.dataset.o) { own[t.dataset.o] = t.value; ownDraw(); } if (t.dataset.r) { const [i, k] = t.dataset.r.split(':').map(Number); own.rows[i][k] = t.value; ownChart.fit = null; ownDraw(); if (k === 1 && i === own.rows.length - 1 && t.value) { own.rows.push(['', '']); const tr = document.createElement('tr'); tr.innerHTML = [0, 1].map(q => `<td><input inputmode="decimal" data-r="${i + 1}:${q}"></td>`).join(''); t.closest('tbody').append(tr); } }
 });
 document.addEventListener('change', e => {
-  const t = e.target; if (t.dataset.n) { const [i, k] = t.dataset.n.split(':'), o = dev(i) || part(i), s = $(`[data-p="${i}:${k}"]`); let v = clamp(parseDe(t.value) || 0, +s.min, +s.max); if (k === 'pos') { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); return; } if (k === 'al') v = Math.round(v); param(o, k, v); if (k === 'h' || k === 'al') { placeMag(o); render(); fitIfOut(); } }
+  const t = e.target; if (t.dataset.n) { const [i, k] = t.dataset.n.split(':'), o = dev(i) || part(i), s = $(`[data-p="${i}:${k}"]`); let v = o.type === 'fg' && k === 'f' ? clamp(parseDe(t.value) || o.p.f, F_MIN, F_MAX) : clamp(parseDe(t.value) || 0, +s.min, +s.max); if (k === 'pos') { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); return; } if (k === 'al') v = Math.round(v); param(o, k, v); if (k === 'h' || k === 'al') { placeMag(o); render(); fitIfOut(); } }
   if (t.dataset.rv || t.dataset.rn) { const id = +(t.dataset.rv || t.dataset.rn), q = id === rec.rid ? rec : rec.old.find(e => e.id === id); if (!q) return; if (t.dataset.rv) q.hide = !t.checked; else q.name = t.value.trim() || 'Messung ' + q.no; return runsChanged(true); }
   if (t.dataset.tr) { const [k, f] = t.dataset.tr.split(':'); if (k === 'pre') rec.pre = +t.value; else if (f === 'v') { const v = parseDe(t.value); if (isFinite(v)) rec[k].v = v; } else rec[k][f] = t.value; return panel(); }
   if (t.dataset.rec) { rec[t.dataset.rec] = t.dataset.rec === 'x' ? t.value : +t.value; chart.fit = null; panel(); } if (t.dataset.y) { rec.ySel[t.dataset.y] = t.checked; drawRec(); }
