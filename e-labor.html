@@ -133,7 +133,7 @@ for (const k in PARTS) { const d = PARTS[k]; d.kind ||= k; d.dist ||= 1; }
 const DEVS = {
   board: { n: 'Steckplatte', s: 'Universal-Steckplatte', nr: '20402', cat: 'Grundplatte', w: BW * P + 40, h: BH * P + 40, max: 2 },
   ln: { n: 'Netzgerät LN-1803C', s: '0–18 V Gleichspannung, 0–3 A', cat: 'Spannungsversorgung', w: 236, h: 356, sym: 'U', max: 2, def: { on: false, u: 0, i: 1 } },
-  blue: { n: 'Netzgerät AC / DC (blau)', s: '2–12 V, Gleich- und Wechselspannung', cat: 'Spannungsversorgung', w: 350, h: 262, sym: 'U', max: 2, def: { on: false, u: 6 } },
+  blue: { n: 'Netzgerät AC / DC (blau)', s: '1–12 V, bis 6 A, Gleich- und Wechselspannung, mit Sicherung', nr: '1104002', cat: 'Spannungsversorgung', w: 350, h: 262, sym: 'U', max: 2, def: { on: false, u: 6, trip: false } },
   fg: { n: 'Funktionsgenerator', s: 'Student Function Generator, 0,05 Hz–50 kHz, bis 7,5 V', nr: '1172007', cat: 'Spannungsversorgung', w: 430, h: 226, sym: 'U', max: 1, def: { wave: 'off', f: 1000, a: 5 } },
   esc: { n: 'Multimeter ESCOLA 10', s: 'Analog, V und A', cat: 'Messgeräte', w: 236, h: 400, sym: 'M', max: 4, def: { rng: 'V600', mode: 'dc' } },
   sv: { n: 'Spannungssensor', s: 'PHYWE SMARTsense ±30 V', cat: 'Messgeräte', w: 206, h: 92, sym: 'U', max: 3, def: {} },
@@ -292,9 +292,9 @@ class Sim {
           else res(T('+'), T('-'), 4000, { id: d.id });
           break;
         case 'blue':
-          if (d.p.on) {
+          if (d.p.on && !d.p.trip) {
             hasAC = true;
-            E.push({ k: 'S', id: d.id, a: T('dc+'), b: T('dc-'), U: t => Math.max(0, Math.abs(d.p.u * Math.SQRT2 * Math.sin(314.15926 * t))), I: () => 9, r: 0.25, m });
+            E.push({ k: 'S', id: d.id, a: T('dc+'), b: T('dc-'), U: t => Math.max(0, Math.abs(d.p.u * Math.SQRT2 * Math.sin(314.15926 * t))), I: () => 100, r: 0.25, m });
             E.push({ k: 'V', id: d.id + '~', a: T('ac1'), b: T('ac2'), rs: 0.25, u: t => d.p.u * Math.SQRT2 * Math.sin(314.15926 * t) });
           }
           break;
@@ -361,6 +361,14 @@ class Sim {
     this.piv = new Int32Array(n); this.lu = false; this.ev = 3; this.byId = {};
     for (const e of E) if (e.id) this.byId[e.id] = e;
     this.resetWin();
+  }
+  /* Thermische Sicherung des AC/DC-Netzgeräts: beide Ausgänge zusammen, Nennstrom 6 A (Effektivwert). Je größer der Strom, desto schneller löst sie aus */
+  heat(dt) {
+    for (const d of this.st?.devs || []) if (d.type === 'blue') {
+      const m = this.M(d.id), i = d.p.on && !d.p.trip ? Math.abs(this.ui(d.id).i) + Math.abs(this.ui(d.id + '~').i) : 0;
+      m.i2 = (m.i2 || 0) + (i * i - (m.i2 || 0)) * Math.min(1, dt / 0.04); m.heat = (m.heat || 0) + (i * i / 36 - (m.heat || 0)) * dt / 12;
+      if (m.heat > 1.15 && !d.p.trip) { d.p.trip = true; this.dirty = true; this.onTrip?.(d); }
+    }
   }
   /* Strombegrenzung des Funktionsgenerators: Regelt die Ausgangsspannung zurück, sobald der Scheitelwert dauerhaft über 1 A liegt */
   fgLimit(e, dt) {
@@ -1261,10 +1269,13 @@ function devSVG(d) {
         T_(195, 118, 'VOLTAGE', 9, 'text-anchor="middle" fill="#111"') + T_(195, 240, 'CURRENT', 9, 'text-anchor="middle" fill="#111"') + T_(168, 100, 'CV', 7.500, 'fill="#111"') + T_(168, 146, 'CC', 7.500, 'fill="#111"') + `<circle id="cv-${id}" cx="172" cy="107" r="3.200" fill="#565a40"/><circle id="cc-${id}" cx="172" cy="153" r="3.200" fill="#565a40"/>` + T_(195, 262, '0–18 V  0–3 A', 7.500, 'text-anchor="middle" fill="#111"') +
         '<rect x="30" y="288" width="92" height="48" rx="24" fill="#cbcbc6"/>' + jack(56, 312, '#d61f1f') + jack(96, 312, '#17181a') + T_(56, 348, '+', 13, 'text-anchor="middle" fill="#333"') + T_(96, 348, '−', 13, 'text-anchor="middle" fill="#333"') + rocker(164, 294, on) + T_(170, 344, 'I', 9, 'fill="#555"') + T_(204, 344, 'O', 9, 'fill="#555"'); break;
     }
-    case 'blue': {
-      const a = v => -150 + (v - 1) * 25; let l = ''; for (let v = 2; v <= 12; v++) { const q = a(v) * Math.PI / 180, x = 178 + 56 * Math.sin(q), y = 92 - 56 * Math.cos(q); l += `<circle cx="${178 + 45 * Math.sin(q)}" cy="${92 - 45 * Math.cos(q)}" r="1.600" fill="#222"/><g class="rng" data-act="vol:${v}"><circle cx="${x}" cy="${y}" r="10" fill="transparent"/>${T_(x, y + 4, v, 11, `text-anchor="middle" fill="${v === d.p.u ? '#b3180d' : '#111'}" font-weight="${v === d.p.u ? 700 : 500}"`)}</g>`; }
-      s = `<path d="M26 0H324Q354 130 324 262H26Q-4 130 26 0Z" fill="#151f3d"/><path d="M44 4H306Q318 130 306 252H44Q32 130 44 4Z" fill="url(#gSilver)" stroke="#8f9396"/>` + l + knobW(178, 92, 34, a(d.p.u), 'step') + rocker(252, 30, d.p.on, 1) + T_(277, 78, 'On/Off', 7.500, 'text-anchor="middle" fill="#222"') +
-        T_(96, 160, 'DC', 20, 'text-anchor="middle" fill="#222"') + '<path d="M84 167H108M84 172H108" stroke="#222" stroke-width="2"/>' + T_(260, 160, 'AC', 20, 'text-anchor="middle" fill="#222"') + '<path d="M248 171c4-8 8-8 12 0s8 8 12 0" stroke="#222" stroke-width="2" fill="none"/>' + jack(66, 196, '#17181a') + jack(126, 196, '#c3202c') + jack(230, 196, '#c3202c') + jack(290, 196, '#c3202c') + T_(66, 176, '−', 12, 'text-anchor="middle" fill="#111"') + T_(126, 176, '+', 12, 'text-anchor="middle" fill="#111"') + T_(96, 222, 'max. 6 A', 8, 'text-anchor="middle" fill="#222"') + T_(260, 222, 'max. 6 A', 8, 'text-anchor="middle" fill="#222"') + T_(178, 238, '2 – 12 V', 10, 'text-anchor="middle" fill="#222"'); break;
+    case 'blue': {                                               // Conatex 1104002: blaues Gehäuse, Stufenschalter 1–12 V, Sicherung mit Reset-Knopf
+      const a = v => -165 + (v - 1) * 30, X = 178, Y = 86, on = d.p.on, tr = d.p.trip; let l = ''; for (let v = 1; v <= 12; v++) { const q = a(v) * Math.PI / 180, p = k => [X + k * Math.sin(q), Y - k * Math.cos(q)], [x, y] = p(52), [u, w] = p(40); l += `<circle cx="${u}" cy="${w}" r="1.700" fill="#222"/><g class="rng" data-act="vol:${v}"><circle cx="${x}" cy="${y}" r="10" fill="transparent"/>${T_(x, y + 4, v, 11, 'text-anchor="middle" fill="#222" font-weight="500"')}</g>`; }
+      s = `<path d="M26 0H324Q354 130 324 262H26Q-4 130 26 0Z" fill="#1d2b49"/><path d="M26 0Q-4 130 26 262M324 0Q354 130 324 262" fill="none" stroke="#33456b" stroke-width="2"/><rect x="38" y="3" width="274" height="9" fill="#eef0f1" stroke="#a5a9ac" stroke-width=".7"/><rect x="38" y="12" width="274" height="238" fill="#dcdee0"/><rect x="38" y="250" width="274" height="8" fill="#eef0f1" stroke="#a5a9ac" stroke-width=".7"/>` + T_(45, 26, 'Power Supply 1 - 12 V AC/DC', 8, 'fill="#222" font-style="italic"') +
+        l + `<g transform="translate(${X},${Y}) scale(1.35)">${dk(0, 0, a(d.p.u), 'step')}</g>` + T_(X, 156, 'Voltage Adjust', 8, 'text-anchor="middle" fill="#222"') +
+        `<g data-act="power" class="tog"><rect x="262" y="24" width="32" height="54" rx="3" fill="#0c0c0c"/><rect x="267" y="29" width="22" height="22" fill="${on ? '#c81a10' : '#5a0f08'}"/><rect x="267" y="51" width="22" height="22" fill="${on ? '#ff4a30' : '#7a150c'}"/><circle cx="278" cy="40" r="4" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.500"/><path d="M278 57V67" stroke="#fff" stroke-opacity=".8" stroke-width="1.800"/></g>` + T_(278, 89, 'On/Off', 7.500, 'text-anchor="middle" fill="#222"') +
+        T_(96, 164, 'DC', 20, 'text-anchor="middle" fill="#222"') + '<path d="M84 170H108M84 175H108" stroke="#222" stroke-width="1.800"/>' + T_(260, 164, 'AC', 20, 'text-anchor="middle" fill="#222"') + '<path d="M248 174c4-8 8-8 12 0s8 8 12 0" stroke="#222" stroke-width="1.800" fill="none"/>' + jack(66, 196, '#17181a') + jack(126, 196, '#c3202c') + jack(230, 196, '#c3202c') + jack(290, 196, '#c3202c') + T_(66, 177, '−', 12, 'text-anchor="middle" fill="#111"') + T_(126, 177, '+', 12, 'text-anchor="middle" fill="#111"') + T_(96, 224, 'Max. 6 A', 8, 'text-anchor="middle" fill="#222"') + T_(260, 224, 'Max. 6 A', 8, 'text-anchor="middle" fill="#222"') +
+        `<g data-act="reset" class="tog"><title>${tr ? 'Sicherung ist herausgesprungen: hier wieder eindrücken' : 'Sicherung (eingedrückt)'}</title><rect x="156" y="182" width="44" height="42" rx="2" fill="#17191b" stroke="#000"/><rect x="162" y="189" width="24" height="28" fill="#060707"/>${T_(192, 206, '6 AMP', 5.500, 'text-anchor="middle" fill="#ddd" transform="rotate(90 192 204)"')}` + (tr ? '<rect x="162" y="185" width="24" height="33" rx="1.500" fill="#fff" stroke="#bbb" stroke-width=".8"/><rect x="164" y="186" width="20" height="16" rx="2" fill="#2b2f33" stroke="#000"/><path d="M166 189H182" stroke="#777"/>' : '<rect x="164" y="194" width="20" height="18" rx="2" fill="#23272a" stroke="#000"/><path d="M166 197H182" stroke="#565b60"/>') + `</g>` + T_(178, 236, 'Reset', 8, 'text-anchor="middle" fill="#222"'); break;
     }
     case 'fg': {                                                 // Conatex 1172007: Frontplatte in schwarzem Pultgehäuse
       const wv = ['off', 'sine', 'triangle', 'square'], ang = [-122, -96, -70, -44], P = (a, q) => [106 + q * Math.sin(a * Math.PI / 180), 142 - q * Math.cos(a * Math.PI / 180)], w = d.p.wave;
@@ -1706,9 +1717,10 @@ const rec = { on: false, mode: 't', fs: 100, T: 0, t0: 0, next: 0, t: [], ch: {}
 let last = performance.now(), stepCost = 0.01, speed = 1, avgSpeed = 1;
 function loop(now) {
   const real = clamp((now - last) / 1000, 0.001, 0.05); last = now; const n = Math.max(1, Math.round(real / sim.dt)); let done = 0; const t0 = performance.now();
-  if (S.devs.length) while (done < n) { const m = Math.min(16, n - done); for (let i = 0; i < m; i++) { phys.advance(sim.dt, S.devs); sim.step(sim.dt); sim.accumulate(sim.dt); if (rec.on) sample(); if (sim.dirty) break; } done += m; if (sim.dirty) { sim.dirty = false; after(); break; } if (performance.now() - t0 > 11) break; }
+  if (S.devs.length) while (done < n) { const m = Math.min(16, n - done); for (let i = 0; i < m; i++) { phys.advance(sim.dt, S.devs); sim.step(sim.dt); sim.accumulate(sim.dt); sim.heat(sim.dt); if (rec.on) sample(); if (sim.dirty) break; } done += m; if (sim.dirty) { sim.dirty = false; after(); break; } if (performance.now() - t0 > 11) break; }
   avgSpeed += 0.05 * (done / n - avgSpeed); frameDyn(now, real); if (now - slowT > 450) { slowT = now; slow(); } if (rec.on || rec.dirty) { if (now - (rec.dr || 0) > 60) { rec.dr = now; rec.dirty = false; drawRec(); } } requestAnimationFrame(loop);
 }
+sim.onTrip = d => toast('Die Sicherung am Netzgerät AC / DC ist herausgesprungen (weißer Rand am Knopf „Reset“). Behebe den Fehler und drücke sie dann wieder hinein.', 1);
 sim.onBurn = p => toast(`${p.nm || 'Lampe'} ist durchgebrannt: Die Spannung war zu hoch. Bauteil anklicken und Lampe wechseln.`, 1);
 const sensors = () => S.devs.filter(d => ['sv', 'si', 'sb'].includes(d.type));
 const HYST = { sv: 0.015, si: 0.0008, sb: 0.12 };                  // Rauschen darf den Trigger nicht auslösen
@@ -1776,7 +1788,12 @@ function hints() {
     const a = A(d.id);
     if (d.type === 'ln' && d.p.on) { const e = sim.byId[d.id]; if (e?.mode === 'cc' && a && a.u < 0.25 && d.p.u > 0.5 && d.p.i > 0.02) o.push(['bad', 'Kurzschluss: Die Pole des Netzgeräts sind (fast) direkt verbunden. Prüfe auch, ob ein Amperemeter parallel geschaltet ist.']); else if (e?.mode === 'cc' && d.p.u > 0 && !['bi', 'bx'].includes(curExp?.id)) o.push(['info', `Die Strombegrenzung des Netzgeräts ist aktiv (CC): Der Strom wird auf ${si(d.p.i, 'A')} begrenzt.`]); }
     if (d.type === 'fg' && d.p.wave !== 'off' && sim.byId[d.id]?.m.g < 0.97) o.push(['bad', 'Der Funktionsgenerator ist überlastet: Er liefert höchstens 1 A, die Spannung am Ausgang bricht ein.']);
-    if (d.type === 'blue' && d.p.on) for (const k of ['', '~']) { const q = sim.ui(d.id + k), pk = (d._pk ||= {}); pk[k] = Math.max(Math.abs(q.i), (pk[k] || 0) * 0.6); if (pk[k] > 8.4) o.push(['bad', 'Überlast oder Kurzschluss am blauen Netzgerät (mehr als 6 A).']); }
+    if (d.type === 'blue') {
+      const e = sim.byId[d.id], g = sim.byId[d.id + '~'], m = sim.M(d.id), n = d.nm ? ` ${d.nm}` : '';
+      if (d.p.trip) o.push(['bad', `Die Sicherung am Netzgerät${n} ist herausgesprungen (weißer Rand). Behebe den Fehler und drücke sie am Knopf „Reset“ wieder hinein.`]);
+      else if (d.p.on && Math.sqrt(m.i2 || 0) > 6.2) o.push(['bad', `Überlast am Netzgerät${n}: Es fließen mehr als 6 A. Gleich springt die Sicherung heraus.`]);
+      if (e && g && [e.a, e.b].some(q => q === g.a || q === g.b)) o.push(['bad', `Netzgerät${n}: Der Gleich- und der Wechselspannungsausgang dürfen nicht miteinander verbunden werden.`]);
+    }
     if (d.type === 'esc') {
       const t = devTerms(d), used = Object.keys(t).filter(k => cabUse(d.id + ':' + k).length); if (!used.length) continue; const r = escR(d.p.rng), s = escSock(r), n = 'Multimeter ' + d.nm.slice(1);
       if (used.length < 2) continue; if (!used.includes('com')) { o.push(['warn', `${n}: Ein Kabel muss an die Masse-Buchse ⊥.`]); continue; }
@@ -1847,7 +1864,7 @@ function setHTML() {
   if (d) {
     const D = DEVS[d.type]; let h = `<h2>${d.nm && d.type !== 'esc' ? (d.type === 'sb' ? subH('B_' + axOf(d)) : sub(d.nm)) + ': ' : ''}${D.n}</h2>`; const pw = seg(d.id, 'on', d.p.on, [[true, 'Ein'], [false, 'Aus']]);
     if (d.type === 'ln') h += pw + sl(d.id, 'u', 'VOLTAGE (Spannung)', d.p.u, 0, 18, 0.1, 'V') + sl(d.id, 'i', 'CURRENT (Strombegrenzung)', d.p.i, 0, 3, 0.01, 'A') + '<p class="mut">CV: Die Spannung bleibt konstant. CC: Die Strombegrenzung bestimmt den Strom. Du kannst auch direkt an den Reglern drehen (ziehen oder Mausrad).</p>';
-    if (d.type === 'blue') h += pw + sl(d.id, 'u', 'Spannung', d.p.u, 2, 12, 1, 'V') + '<p class="mut">DC: gleichgerichtete, aber nicht geglättete Spannung. AC: Wechselspannung mit 50 Hz, angegeben als Effektivwert. Für punktweise Messungen mit Sensoren besser das LN-1803C verwenden.</p>';
+    if (d.type === 'blue') h += pw + sl(d.id, 'u', 'Spannung', d.p.u, 1, 12, 1, 'V') + (d.p.trip ? '<p class="warn">Die Sicherung ist herausgesprungen. Behebe zuerst den Fehler, zum Beispiel einen Kurzschluss oder eine zu hohe Spannung.</p><div class="bt"><button class="b pri" data-c="fuse">Sicherung eindrücken</button></div>' : '<p class="mut">Sicherung: eingedrückt. Sie springt heraus, wenn mehr als 6 A fließen, bei großen Strömen sofort, bei kleiner Überlast erst nach einiger Zeit.</p>') + '<p class="mut">DC: gleichgerichtete, aber nicht geglättete Spannung. AC: Wechselspannung mit 50 Hz, angegeben als Effektivwert. Für punktweise Messungen mit Sensoren besser das LN-1803C verwenden.</p>';
     if (d.type === 'fg') h += seg(d.id, 'wave', d.p.wave, [['off', 'Aus'], ['sine', 'Sinus'], ['triangle', 'Dreieck'], ['square', 'Rechteck']]) + sl(d.id, 'f', 'Frequenz (0,05 Hz bis 50 kHz)', d.p.f, F_MIN, F_MAX, 1, 'Hz').replace(/min="[^"]*" max="[^"]*" step="[^"]*" value="[^"]*"/, `min="0" max="1" step="0.0005" value="${fPos(d.p.f)}"`) + `<div class="bt">${[-100, -10, -1, 1, 10, 100].map(q => `<button class="b sm" data-f="${q}">${q > 0 ? '+' : '−'}${Math.abs(q)}</button>`).join('')} Hz</div>` + sl(d.id, 'a', 'Amplitude (Scheitelwert)', d.p.a, 0, 7.5, 0.05, 'V') + `<p class="mut">Der Frequenzregler am Gerät reagiert auf das Tempo: langsam drehen für feine, schnell drehen für große Schritte. Der Ausgang liefert höchstens 1 A.</p>`;
     if (d.type === 'esc') h += escPanel(d);
     if (d.type === 'sv' || d.type === 'si') h += `<table class="lv">${row('Momentanwert', 'lv0')}</table><p class="mut">${d.type === 'sv' ? 'Parallel zum Bauteil anschließen. Messbereich ±30 V.' : 'In Reihe schalten. Messbereich ±1 A.'} Aufzeichnen im Reiter „Messen“.</p><button class="b" data-c="turn">Um 90° drehen</button>`;
@@ -2000,12 +2017,17 @@ function selfBuild(e) { const b = new Builder(); e.build(b); const t = b.s.devs;
 /* ---------- Bedienung ---------- */
 function act(a, el) {
   const id = el?.closest('[data-dev]')?.dataset.dev || el?.closest('[data-part]')?.dataset.part, o = dev(id) || part(id); if (!o) return; const [k, v] = a.split(':'); sel = o.id;
-  if (k === 'power') param(o, 'on', !o.p.on); if (k === 'toggle') o.type === 'sw3' ? param(o, 'pos', o.p.pos ? 0 : 1) : param(o, 'on', !o.p.on); if (k === 'rng') { reveal[o.id + 'c'] = null; param(o, 'rng', v); } if (k === 'mode') param(o, 'mode', v); if (k === 'vol') param(o, 'u', +v); if (k === 'wave') param(o, 'wave', v); if (tab !== 'mess' && tab !== 'exp') setTab('set');
+  if (k === 'power') param(o, 'on', !o.p.on); if (k === 'toggle') o.type === 'sw3' ? param(o, 'pos', o.p.pos ? 0 : 1) : param(o, 'on', !o.p.on); if (k === 'rng') { reveal[o.id + 'c'] = null; param(o, 'rng', v); } if (k === 'mode') param(o, 'mode', v); if (k === 'reset') return pushFuse(o); if (k === 'vol') param(o, 'u', +v); if (k === 'wave') param(o, 'wave', v); if (tab !== 'mess' && tab !== 'exp') setTab('set');
 }
 const F_MIN = 0.05, F_MAX = 50000;
-const KN = { ln: { u: [0, 18, 0.1], i: [0, 3, 0.01] }, blue: { step: [2, 12, 1, 'u'] }, fg: { a: [0, 7.5, 0.05] }, esc: { rng: 1 }, pot: { k: [0, 1, 0.01] } };
+const KN = { ln: { u: [0, 18, 0.1], i: [0, 3, 0.01] }, blue: { step: [1, 12, 1, 'u'] }, fg: { a: [0, 7.5, 0.05] }, esc: { rng: 1 }, pot: { k: [0, 1, 0.01] } };
 /* Frequenz des Funktionsgenerators: Schieberegler logarithmisch, Knopf mit tempoabhängiger Schrittweite */
 const fPos = f => Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN), fRound = f => { const s = 10 ** (Math.floor(Math.log10(f) + 1e-9) - 2); return clamp(+(Math.round(f / s) * s).toPrecision(6), F_MIN, F_MAX); };
+/* Sicherung eindrücken: Besteht der Fehler noch, springt sie sofort wieder heraus, weil sie noch warm ist */
+function pushFuse(o) {
+  if (!o.p.trip) { sel = o.id; render(); setTab('set'); return toast('Die Sicherung ist eingedrückt.'); }
+  sim.M(o.id).heat = 0.85; change(() => { o.p.trip = false; });
+}
 function turn(o, k, steps) {                                     // Regler um n Rasten drehen
   if (o.type === 'esc') { const i = ESC_R.findIndex(r => r.id === o.p.rng), n = clamp(i + Math.sign(steps), 0, ESC_R.length - 1); if (n !== i) { reveal[o.id + 'c'] = null; param(o, 'rng', ESC_R[n].id, true); panel(); } return; }
   if (k === 'wave') { const w = ['off', 'sine', 'triangle', 'square']; param(o, 'wave', w[clamp(w.indexOf(o.p.wave) + Math.sign(steps), 0, 3)], true); panel(); return; }
@@ -2074,7 +2096,7 @@ document.addEventListener('click', e => {
     flip: () => change(() => { p.pins = PARTS[p.type].pins === 'pot2' ? [p.pins[1], p.pins[0], p.pins[2]] : [...p.pins].reverse(); }), move: () => { tool = { type: p.type, pins: [], move: p.id }; toast('Klicke auf die neuen Buchsen.'); render(); status(); }, newlamp: () => { sim.mem[p.id] = {}; param(p, 'dead', false); }, discharge: () => { sim.M(p.id).v = 0; sim.M(p.id).i = 0; sim.ev = 3; toast('Kondensator entladen.'); },
     check: () => { reveal[o.id + 'c'] = checkReading(o, $('#rd').value); panel(); }, reveal: () => { reveal[o.id] = !reveal[o.id]; panel(); }, zero: () => { const [x, y, z] = phys.field(o, S.devs).B; o.p.zero = { x, y, z }; save(); toast('Nullpunkt für alle drei Achsen gesetzt.'); }, lupe: () => { const q = bbox(o); fitBox(q.x, q.y, q.x + q.w, q.y + q.h, 16); },
     lift: () => { if (phys.iron(magCoil())) return toast(IRON); snap(); placeMag(o); after(); fitIfOut(); },
-    turn: () => turnDev(o), rot: () => change(() => { upright(); o.p.tube = false; o.p.rot = o.p.rot ? 0 : 1; }), pole: () => param(o, 'flip', !o.p.flip), nocore: noCore, swing: () => { if (phys.springHits(o, S.devs)) return toast('In der Spule steckt ein Eisenkern, der Magnet würde dagegen stoßen. Nimm den Eisenkern heraus oder hänge den Magneten höher.'); phys.start(o); }, halt: () => phys.stop(o),
+    turn: () => turnDev(o), rot: () => change(() => { upright(); o.p.tube = false; o.p.rot = o.p.rot ? 0 : 1; }), pole: () => param(o, 'flip', !o.p.flip), nocore: noCore, fuse: () => pushFuse(o), swing: () => { if (phys.springHits(o, S.devs)) return toast('In der Spule steckt ein Eisenkern, der Magnet würde dagegen stoßen. Nimm den Eisenkern heraus oder hänge den Magneten höher.'); phys.start(o); }, halt: () => phys.stop(o),
     rec: recStart, stop: recStop, point: recPoint, unpoint: () => { rec.pts.pop(); rec.dirty = true; panelPts(); }, big: () => { $('.cv').classList.toggle('full'); setTimeout(drawRec, 30); }, mark: () => { if (!chart.s.some(q => q.x.length)) return toast('Nimm zuerst Messwerte auf.'); const w = chart.x1 - chart.x0; chart.mark = [chart.x0 + w * 0.35, chart.x0 + w * 0.65]; markBar(); drawRec(); toast('Ziehe im Diagramm von links nach rechts, um den Bereich selbst festzulegen.'); },
     whole: () => { chart.zoom = null; chart.mark = null; markBar(); drawRec(); }, img: () => saveImage(chart, 'e-Labor Diagramm.png'), oimg: () => saveImage(ownChart, 'Eigene Messreihe.png'), mzoom: () => { chart.zoom = chart.mark; chart.mark = null; markBar(); drawRec(); }, mkeep: () => cutMark(true), mcut: () => cutMark(false), mclear: () => { chart.mark = null; markBar(); drawRec(); }, muncut: uncut,
     cursor: () => { if (chart.cur) { chart.cur = null; chart.area = false; out(''); } else { const w = chart.x1 - chart.x0; chart.cur = [chart.x0 + w * 0.3, chart.x0 + w * 0.7]; curOut(); } drawRec(); }, area: () => { if (!chart.cur) { const w = chart.x1 - chart.x0; chart.cur = [chart.x0 + w * 0.3, chart.x0 + w * 0.7]; } chart.area = !chart.area; chart.fit = null; curOut(); drawRec(); },
