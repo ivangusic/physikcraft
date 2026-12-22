@@ -32,6 +32,7 @@ h2{font-size:19px;margin:4px 0 6px;line-height:1.25}h3{font-size:15px;margin:16p
 .cvbar{display:flex;gap:5px;padding:5px 6px;border-bottom:1px solid #e3e6ea;background:#f7f8fa;flex:none}.cvbar .b.sm{padding:4px 9px}.fu,.full .nf{display:none}.full .fu{display:inline}.full .cvbar .b:last-child{margin-left:auto}.cv:has(#mk.on){height:auto}.cv:has(#mk.on):not(.full) canvas{flex:none;height:300px}
 #mk{display:none}#mk.on{display:flex;flex-wrap:wrap;gap:5px;padding:7px 8px;background:#fff6e0;border-top:1px solid #f0d49a;align-items:center;font-size:13px}#mk span{width:100%}.full #mk span{width:auto;margin-right:8px}#cv{cursor:crosshair}
 .cs{display:inline-flex;flex-wrap:wrap;gap:4px}.cs button{border:1px solid #b8c2cd;border-radius:7px;background:#fff;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer}.cs button.on{background:#1e66c8;color:#fff;border-color:#1e66c8}.cs button:disabled{opacity:.6}.xa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}sub{font-size:.75em;line-height:0}
+.acn{display:block;margin:6px 0;padding:5px 9px;border-radius:7px;background:#fff4d6;color:#7a4a00!important;border-left:4px solid #e6a100;font-size:13px}
 </style></head><body>
 <header><h1><em>e</em>-Labor</h1><button data-c="tray">Bauteile</button><button data-c="undo">Rückgängig</button><button data-c="clear">Tisch abräumen</button><button data-c="savef">Speichern</button><button data-c="loadf">Laden</button><span class="sp"></span><button data-c="zout" title="Verkleinern">−</button><button data-c="fit">Alles zeigen</button><button data-c="zin" title="Vergrößern">+</button><button data-c="hints" class="on">Hinweise</button><button data-c="help">Hilfe</button><button data-c="side">Seitenfeld</button></header>
 <nav id="tray"></nav>
@@ -97,9 +98,9 @@ const PARTS = {
   lamp15: { n: 'Lampenfassung + Glühlampe 1,5 V / 0,15 A', s: '1,5 V / 0,15 A', nr: '52188 + 53131', kind: 'lamp', sym: 'La', pins: 'two', cat: 'Lampen', box: 'Elektrik 5×', U: 1.5, I: 0.15 },
   glimm: { n: 'Lampenfassung + Glimmlampe 110 V', s: '110 V', nr: '52188 + 53182', sym: 'La', pins: 'two', cat: 'Lampen', box: 'Elektrik 1×' },
 
-  r47: R(47, '62901', 'Elektrik 1×'), r100: R(100, '62902 / 62903', 'Elektrik 2×, Elektronik 1×'),
+  r47: R(47, '62901', 'Elektrik 1×'), r51: R(51, '–', 'Zusatz (Goldcap)'), r100: R(100, '62902 / 62903', 'Elektrik 2×, Elektronik 1×'),
   r1k: R(1e3, '62619', 'Elektronik 1×'), r2k: R(2e3, '62945', 'Elektronik 2×'),
-  r5k1: R(5.1e3, '62953', 'Elektronik 2×'), r51k: R(51e3, '62961', 'Elektronik 1×'),
+  r5k1: R(5.1e3, '62953', 'Elektronik 2×'), r10k: R(1e4, '–', 'Zusatz (Abituraufgaben)'), r51k: R(51e3, '62961', 'Elektronik 1×'),
   pot47: { n: 'Potenziometer 47 Ω', s: '47 Ω', nr: '62770', kind: 'pot', R: 47, sym: 'R', pins: 'line3', cat: 'Widerstände', box: 'Elektrik 1×', def: { k: 0.5 }, pn: ['A', 'Schleifer', 'B'] },
   pot1k: { n: 'Stellwiderstand 1 kΩ', s: '1 kΩ', nr: '62733', kind: 'pot', R: 1e3, sym: 'R', pins: 'pot2', cat: 'Widerstände', box: 'Elektronik 1×', def: { k: 0.5 }, pn: ['A', 'B', 'Schleifer (Kabel)'] },
   pot10k: { n: 'Stellwiderstand 10 kΩ', s: '10 kΩ', nr: '62741', kind: 'pot', R: 1e4, sym: 'R', pins: 'pot2', cat: 'Widerstände', box: 'Elektronik 1×', def: { k: 0.5 }, pn: ['A', 'B', 'Schleifer (Kabel)'] },
@@ -108,9 +109,14 @@ const PARTS = {
   ptc: { n: 'PTC-Widerstand', nr: '62848', sym: 'R', pins: 'two', cat: 'Widerstände', box: 'Elektrik 1×, Elektronik 1×', def: { T: 22 } },
 
   c01: { n: 'Kondensator 0,1 µF (bipolar)', s: '0,1 µF', nr: '–', kind: 'cap', C: 1e-7, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Zusatz (Schwingkreis, Tongenerator)' },
+  c1: { n: 'Kondensator 1 µF (bipolar)', s: '1 µF', nr: '–', kind: 'cap', C: 1e-6, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Zusatz (Abituraufgaben)' },
+  c10: { n: 'Kondensator 10 µF (bipolar)', s: '10 µF', nr: '–', kind: 'cap', C: 1e-5, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Zusatz (Abituraufgaben)' },
   c47: { n: 'Elektrolytkondensator 47 µF', s: '47 µF', nr: '62694', kind: 'elko', C: 47e-6, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Elektronik 2×', pn: ['+', '−'] },
   c470: { n: 'Elektrolytkondensator 470 µF', s: '470 µF', nr: '62708', kind: 'elko', C: 470e-6, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Elektronik 2×', pn: ['+', '−'] },
+  c1000: { n: 'Elektrolytkondensator 1000 µF', s: '1000 µF', nr: '–', kind: 'elko', C: 1e-3, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Zusatz (Abituraufgaben)', pn: ['+', '−'] },
+  c2200: { n: 'Elektrolytkondensator 2200 µF', s: '2200 µF', nr: '–', kind: 'elko', C: 2.2e-3, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Zusatz (Abituraufgaben)', pn: ['+', '−'] },
   c4700: { n: 'Elektrolytkondensator 4700 µF', s: '4700 µF', nr: '62709', kind: 'elko', C: 4700e-6, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Elektrik 1×', pn: ['+', '−'] },
+  gold: { n: 'Superkondensator (Goldcap) 1 F', s: '1 F / 5,5 V', nr: '–', kind: 'elko', C: 1, Umax: 5.5, esr: 1, sym: 'C', pins: 'two', cat: 'Kondensatoren', box: 'Zusatz (Abituraufgaben)', pn: ['+', '−'] },
 
   diode: { n: 'Diode', nr: '62988', sym: 'D', pins: 'two', cat: 'Halbleiter', box: 'Elektronik 1×', pn: ['Anode', 'Kathode'] },
   ledr: { n: 'Leuchtdiode rot', nr: '62710', kind: 'led', col: '#ff2a1c', Uf: 1.8, sym: 'D', pins: 'two', cat: 'Halbleiter', box: 'Elektronik 1×', pn: ['Anode', 'Kathode'] },
@@ -142,7 +148,7 @@ const DEVS = {
   l300: coil('Spule 300 / 600 Windungen', 600, 4, 0.9, 'ø 0,6', '54096'),
   l600: coil('Spule 600 / 1200 Windungen', 1200, 18, 0.4, 'ø 0,4', '54093'),
   l10k: coil('Spule 10 000 Windungen', 10000, 2600, 0.03, 'ø 0,1', 'Sammlung'),
-  mag: { n: 'Magnet', s: 'Stabmagnet oder Neodym', cat: 'Spulen und Magnete', w: 100, h: 26, max: 2, def: { kind: 'neo', rot: 0, flip: false, h: 7, al: 90 } },
+  mag: { n: 'Magnet', s: 'Stabmagnet oder Neodym', cat: 'Spulen und Magnete', w: 100, h: 26, max: 2, def: { kind: 'neo', rot: 0, flip: false, h: 7, al: 90, auto: 'none', fA: 3, ff: 1 } },
   spring: { n: 'Federpendel mit Magnet', s: 'schwingt über der Spule', cat: 'Spulen und Magnete', w: 150, h: 470, max: 1, def: { m: 100, D: 10, A: 2 } },
 };
 function coil(n, N, Rw, Imax, wire, nr) {
@@ -153,9 +159,15 @@ for (const k in DEVS) DEVS[k].kind ||= k;
 const CORES = {
   none: { n: 'ohne Eisenkern (Luftspule)', f: 1, k: 1 },
   I: { n: 'I-Kern', f: 5.4, k: 3 },
+  S: { n: 'Stativstange', f: 3.6, k: 2.2, rod: 1 },
+  N2: { n: '2 Eisennägel', f: 1.3, k: 1.25, rod: 2 },
+  N5: { n: '5 Eisennägel', f: 1.7, k: 1.55, rod: 5 },
+  N10: { n: '10 Eisennägel', f: 2.4, k: 2, rod: 10 },
   U: { n: 'U-Kern (offen)', f: 7.5, k: 3 },
   UI: { n: 'U- und I-Kern (geschlossen)', f: 100, k: 3 },
 };
+const longCore = k => k === 'U' || k === 'UI';   // Kern mit Joch, sonst gerader Kern
+const EARTH = [0.019, 0, -0.045];               // Magnetfeld der Erde in mT: Norden liegt auf dem Tisch rechts
 const L600 = 6.0e-3;                 // Luftspule mit 600 Windungen
 const coilL = (N, core) => L600 * (N / 600) ** 2 * CORES[core].f;
 
@@ -189,7 +201,7 @@ function devTerms(d) {
   for (const n in t) { const [x, y] = turnD([t[n][0] - cx, t[n][1] - cy], d); t[n] = [cx + x, cy + y]; } return t;
 }
 function termsOf(d) {
-  const D = DEVS[d.type];
+  const D = DEVS[d.type]; if (GER[D.kind]) return { ...GER[D.kind].terms };
   switch (D.kind) {
     case 'board': { const o = {}; for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) o[x + ',' + y] = [20 + P / 2 + x * P, 20 + P / 2 + y * P]; return o; }
     case 'ln': return { '+': [56, 312], '-': [96, 312] };
@@ -270,7 +282,7 @@ class Sim {
         case 'glimm': if (!p.p.out) { m.on = false; E.push({ k: 'GL', id: p.id, a, b, m }); } break;
         case 'cap': case 'elko': {
           m.v ??= 0; react = true; Cmin = Math.min(Cmin, D.C);
-          const q = inner(); res(a, q, D.kind === 'cap' ? 0.05 : 0.08);
+          const q = inner(); res(a, q, D.esr || (D.kind === 'cap' ? 0.05 : 0.08));
           E.push({ k: 'C', id: p.id, a: q, b, C: D.C, m });
           if (D.kind === 'elko') res(q, b, 2e6);
           break;
@@ -286,6 +298,7 @@ class Sim {
     }
     for (const d of st.devs) {
       const D = DEVS[d.type], T = t => N(d.id + ':' + t), m = this.M(d.id);
+      if (GER[D.kind]) { react = true; GER[D.kind].net?.(this, d, T, m, E, res, inner); continue; }
       switch (D.kind) {
         case 'ln':
           if (d.p.on) E.push({ k: 'S', id: d.id, a: T('+'), b: T('-'), U: () => d.p.u, I: () => d.p.i, r: 0.01, m });
@@ -382,8 +395,8 @@ class Sim {
     if (a.p.share === b.id || b.p.share === a.id) { const c = this.coreOf(a); return c === 'UI' ? 0.97 : 0.75; }
     if ((a.p.rot & 1) !== (b.p.rot & 1)) return 0; const sg = ((a.p.rot & 2) === (b.p.rot & 2) ? 1 : -1) * Math.cos(((a.p.tl || 0) - (b.p.tl || 0)) * Math.PI / 180);
     const dx = (a.x - b.x) / PXCM, dy = (a.y - b.y) / PXCM, s = a.p.rot & 1 ? dy : dx, q = a.p.rot & 1 ? dx : dy;
-    const f = Math.max(CORES[this.coreOf(a)].k, CORES[this.coreOf(b)].k);
-    return sg * Math.min(0.6, f * 0.9 * (1 + (s / 3.2) ** 2) ** -1.5 * Math.exp(-((q / 3) ** 2)));
+    const ka = CORES[this.coreOf(a)].k, kb = CORES[this.coreOf(b)].k, f = Math.max(ka, kb) * (1 + 0.15 * (Math.min(ka, kb) - 1));
+    return sg * Math.min(0.7, f * 0.9 * (1 + (s / 3.2) ** 2) ** -1.5 * Math.exp(-((q / 3) ** 2)));
   }
 
   stampG(M, a, b, g) { const n = this.n; M[a * n + a] += g; M[b * n + b] += g; M[a * n + b] -= g; M[b * n + a] -= g; }
@@ -485,7 +498,7 @@ class Sim {
     if (e.k === 'GL') {
       const v = x[e.a] - x[e.b], a = Math.abs(v); let ch = false;
       if (!e.m.on && a > 90) { e.m.on = true; ch = true; } else if (e.m.on && a < 58) { e.m.on = false; ch = true; }
-      if (e.m.on) { const g = 1 / 8000, s = Math.sign(v) * 57; this.stampG(A, e.a, e.b, g); B[e.a] += g * s; B[e.b] -= g * s; e.i = g * (v - s); }
+      if (e.m.on) { const g = 1 / 8000, s = Math.sign(v) * 57; this.stampG(A, e.a, e.b, g); B[e.a] += g * s; B[e.b] -= g * s; e.i = g * (v - s); e.m.pk = Math.max(e.m.pk || 0, Math.abs(e.i)); }
       else { this.stampG(A, e.a, e.b, 1e-8); e.i = 0; }
       return !ch;
     }
@@ -623,12 +636,12 @@ class Phys {
     const s = this.S(d);
     if (d.type === 'spring') return { x: d.x + 75, y: d.y + 430 + (s.y || 0) * PXCM, rot: 1, sg: 1, k: 'neo' };
     if (s.x === undefined) { s.x = d.x + 50; s.y = d.y + 13; s.vx = s.vy = 0; }
-    return { x: s.x, y: s.y, rot: d.p.rot, sg: d.p.flip ? -1 : 1, k: d.p.kind };
+    return { x: s.x, y: s.y, rot: d.p.rot, sg: d.p.flip ? -1 : 1, k: d.p.kind, a: s.ang || 0 };
   }
   /* Abstand Magnetmitte – Spulenmitte in cm, wenn der Magnet h cm über dem oberen Spulenrand hängt */
   top(d) { return (d.p.h ?? 7) + 98 / PXCM + (d.p.kind === 'bar' ? 50 : 24) / PXCM; }
   /* Bereich eines Eisenkerns in Spule c: a längs, b quer zur Achse (Punkt relativ zur Spulenmitte), sonst null */
-  iron(c) { const k = this.sim.coreOf(c); return k === 'none' ? null : 98 + (k === 'I' ? 24 : 46); }
+  iron(c) { const k = this.sim.coreOf(c); return k === 'none' ? null : 98 + (longCore(k) ? 46 : 24); }
   hits(d, c, x, y) {
     const e = this.iron(c); if (!e) return null; const [cx, cy] = coilC(c), v = c.p.rot & 1, h = d.type === 'spring' ? 24 : d.p.kind === 'bar' ? 50 : 24, along = d.type === 'spring' || (d.p.rot & 1) ? 1 : 0;
     const la = e + (along === v ? h : 13), lb = 40 + (along === v ? 13 : h), a = v ? y - cy : x - cx, b = v ? x - cx : y - cy; return Math.abs(a) < la && Math.abs(b) < lb ? { v, cx, cy, la, lb, a, b } : null;
@@ -664,12 +677,16 @@ class Phys {
           const f = s.fall; f.s += f.v * dt + f.a * dt * dt / 2; f.v += f.a * dt; s.y = f.y0 + f.s * PXCM * f.u[1]; s.x = f.x0 + f.s * PXCM * f.u[0];
           if (f.s >= f.end) { d.x = s.x - 50; d.y = s.y - 13; delete s.fall; s.vx = s.vy = 0; }
         } else {
+          const au = d.p.auto === 'osc' || d.p.auto === 'spin' ? d.p.auto : ''; if (s.off) { s.x -= s.off[0]; s.y -= s.off[1]; s.off = null; }
           const w = 55, tx = d.x + 50, ty = d.y + 13;           // folgt der Hand weich nach
           s.vx += dt * (w * w * (tx - s.x) - 2 * w * s.vx); s.vy += dt * (w * w * (ty - s.y) - 2 * w * s.vy);
           const ox = s.x, oy = s.y; s.x += s.vx * dt; s.y += s.vy * dt; this.block(d, devs, ox, oy);
+          if (au) s.tau = (s.tau || 0) + dt * (d.p.ff || 1); else s.tau = 0; s.ang = au === 'spin' ? s.tau * 360 % 360 : 0;
+          if (au === 'osc') { const [a, b] = tilt(d.p.rot ? [0, 1] : [1, 0], d.p.rot ? d.p.tl : 0), q = (d.p.fA ?? 3) * PXCM * Math.sin(2 * Math.PI * s.tau); s.off = [a * q, b * q]; s.x += s.off[0]; s.y += s.off[1]; if (devs.some(c => DEVS[c.type].kind === 'coil' && this.hits(d, c, s.x, s.y))) { s.x -= s.off[0]; s.y -= s.off[1]; s.off = null; d.p.auto = 'none'; this.onIron?.(); } }
         }
       }
     }
+    for (const d of devs) GER[DEVS[d.type].kind]?.adv?.(dt, this, d, devs);
     this.e = {};
     if (!any) return;
     for (const c of devs) if (DEVS[c.type].kind === 'coil') {
@@ -677,7 +694,7 @@ class Phys {
       for (const d of devs) if (d.type === 'mag' || d.type === 'spring') {
         const p = this.pos(d); if ((p.rot & 1) !== (c.p.rot & 1)) continue;
         const tl = c.p.tl || 0, [dx, dy] = tilt([(p.x - cx) / PXCM, (p.y - cy) / PXCM], -tl);   // Lage im Bezugssystem der Spule
-        F += Math.cos((tl - (d.p.tl || 0)) * Math.PI / 180) * (c.p.rot & 2 ? -1 : 1) * p.sg * MAGS[p.k].phi * (c.p.rot & 1 ? fluxF(dy, dx) : fluxF(dx, dy)) * (this.sim.coreOf(c) === 'none' ? 1 : 1.6);
+        F += Math.cos((p.a || 0) * Math.PI / 180) * Math.cos((tl - (d.p.tl || 0)) * Math.PI / 180) * (c.p.rot & 2 ? -1 : 1) * p.sg * MAGS[p.k].phi * (c.p.rot & 1 ? fluxF(dy, dx) : fluxF(dx, dy)) * (this.sim.coreOf(c) === 'none' ? 1 : 1.6);
       }
       const o = this.flux[c.id]; this.flux[c.id] = F; if (o !== undefined) this.e[c.id] = (F - o) / dt;
     }
@@ -685,7 +702,12 @@ class Phys {
   /* Flussdichte an der Spitze der Sonde in mT (ohne Nullabgleich): x längs der Sonde zum Griff,
      y quer dazu in der Tischebene, z senkrecht aus dem Tisch heraus. Die Achsen drehen sich mit dem Sensor, das Erdfeld (Startwert) nicht */
   field(sb, devs) {
-    const [x, y] = sbTip(sb), [ex, ey] = sbDir(sb), B = [0.042, 0.013, -0.045]; let blocked = false; const add = v => { B[0] += v[0]; B[1] -= v[1]; };
+    const [x, y] = sbTip(sb), [ex, ey] = sbDir(sb), { B: [X, Y, Z], blocked } = this.at(x, y, devs); return { B: [X * ex - Y * ey, X * ey + Y * ex, Z], blocked };
+  }
+  /* Flussdichte an einem Punkt des Tischs in mT: nach rechts, nach oben, aus dem Tisch heraus */
+  at(x, y, devs) {
+    const B = [...EARTH]; let blocked = false; const add = v => { B[0] += v[0]; B[1] -= v[1]; };
+    for (const d of devs) if (d.type === 'hh') { const r = Math.hypot((x - d.x - 152) / 115, (y - d.y - 150) / 115); add([hhB(this.sim, d) / (1 + r ** 6), 0]); }
     for (const c of devs) if (DEVS[c.type].kind === 'coil') {
       const [cx, cy] = coilC(c), k = quarter(c), tl = c.p.tl || 0, [s, q] = turnV(tilt([(x - cx) / PXCM, (y - cy) / PXCM], -tl), (4 - k) & 3), m = this.sim.M(c.id), core = this.sim.coreOf(c);
       const NI = m.i ? DEVS[c.type].N * (m.i[0] + m.i[1]) / 2 : 0;
@@ -694,13 +716,174 @@ class Phys {
       const g = core === 'none' ? 1 : core === 'UI' ? 0.3 : CORES[core].f * 0.6; add(turnD(coilB(NI, s, q).map(v => v * g), c));
     }
     for (const d of devs) if (d.type === 'mag' || d.type === 'spring') {   // Dipolfeld, Moment zeigt zum Nordpol
-      const p = this.pos(d), a = ((p.rot & 1 ? 90 : 0) + (p.sg < 0 ? 180 : 0) - (p.rot & 1 ? d.p.tl || 0 : 0)) * Math.PI / 180, u = [-Math.cos(a), -Math.sin(a)];
+      const p = this.pos(d), a = ((p.rot & 1 ? 90 : 0) + (p.sg < 0 ? 180 : 0) - (p.rot & 1 ? d.p.tl || 0 : 0) + (p.a || 0)) * Math.PI / 180, u = [-Math.cos(a), -Math.sin(a)];
       const rx = (x - p.x) / PXCM, ry = (y - p.y) / PXCM, r2 = rx * rx + ry * ry, w = 1.1 ** 2, D = r2 + w, k = MAGS[p.k].B0 * 1.1 ** 3 / 2 / D ** 2.5, ur = u[0] * rx + u[1] * ry;
       add([k * (3 * ur * rx + (2 * w - r2) * u[0]), k * (3 * ur * ry + (2 * w - r2) * u[1])]);
     }
-    const [X, Y, Z] = B; return { B: [X * ex - Y * ey, X * ey + Y * ex, Z], blocked };
+    return { B, blocked };
   }
 }
+
+/* ===== Weitere Versuchsgeräte: Messverstärker, Drehspule im Helmholtzfeld, Leiterschaukel, Ringe, Pendel, Fallrohre, Kompass =====
+   Jedes Gerät bringt alles selbst mit: Anschlüsse, Schaltungselemente (net), Bewegung (adv), Zeichnung (svg, dyn), Bedienung (panel) */
+Object.assign(DEVS, {
+  amp: { n: 'Messverstärker', s: 'PHYWE, 10⁰- bis 10⁵-fach', cat: 'Messgeräte', w: 330, h: 230, max: 1, def: { on: true, g: 2, ri: 'low', tc: 0, z: 0 } },
+  hh: { n: 'Drehspule im Helmholtzfeld', s: 'Drehspule 4000 Wdg., 41,7 cm²', cat: 'Spulen und Magnete', w: 400, h: 380, max: 1, def: { on: true, n: 1300 } },
+  swing: { n: 'Leiterschaukel im Hufeisenmagneten', s: 'Leiter an zwei Bändern', cat: 'Spulen und Magnete', w: 320, h: 330, max: 1, def: { A: 5, flip: false } },
+  walt: { n: 'Waltenhofensches Pendel', s: 'U-Kern, Polschuhe, 2 × 250 Wdg.', cat: 'Spulen und Magnete', w: 450, h: 430, max: 1, def: { plate: 'voll' } },
+  ringf: { n: 'Ring am Faden', s: 'Aluminium, geschlossen oder offen', cat: 'Spulen und Magnete', w: 170, h: 330, max: 1, def: { closed: true } },
+  ringk: { n: 'Ringversuch nach Thomson', s: 'Spule mit Eisenkern und Taster', cat: 'Spulen und Magnete', w: 300, h: 470, max: 1, def: { closed: true } },
+  rohr: { n: 'Fallrohre', s: 'Kunststoff, Aluminium, Kupfer, je 1 m', cat: 'Spulen und Magnete', w: 330, h: 480, max: 1, def: { ball: 'mag' } },
+  komp: { n: 'Kompass', s: 'Magnetnadel mit Gradskala', cat: 'Spulen und Magnete', w: 150, h: 150, max: 1, def: {} },
+});
+for (const k of ['amp', 'hh', 'swing', 'walt', 'ringf', 'ringk', 'rohr', 'komp']) DEVS[k].kind = k;
+
+/* Helmholtzspulen parallel an 2,7 A: 0,996 mT (Messung der Schule) */
+const HH = { k: 0.996 / 2.7, R: 0.6, N: 4000, A: 41.7e-4, Rw: 600, ratio: 7.4 };
+const SWING = { l: 0.04, B: 0.05, w: 2 * Math.PI, del: 0.0231, m: 0.01 }, WALT = { w2: 9.81 / 0.3, k: 4, fr: 0.05, c: 0.045 };
+const TUBES = [['Kunststoff', '#cfe3ee', 0], ['Aluminium', '#c3c8cd', 0.226], ['Kupfer', '#c8794a', 0.14]];   // Grenzgeschwindigkeit der Magnetkugel in m/s
+const hhB = (sim, d) => HH.k * (sim.byId?.[d.id] ? sim.ui(d.id).i : 0);                        // Feld der Helmholtzspulen in mT
+const swB = d => (d.p.flip ? -1 : 1) * SWING.B, swF = s => Math.exp(-((s / 8) ** 4));        // Feld lässt außerhalb der Pole nach
+const RF = { x: 85, y: 232, R: 5e-5, m: 0.006 }, KS = 5.5;
+const sek = t => fix(t || 0, 2) + ' s';
+
+const GER = {
+  amp: {
+    terms: { inp: [42, 176], inm: [94, 176], outp: [236, 176], outm: [288, 176] }, names: { inp: 'Eingang +', inm: 'Eingang ⊥', outp: 'Ausgang +', outm: 'Ausgang ⊥' }, dir: [0, 1],
+    net(sim, d, T, m, E, res) {
+      const a = T('inp'), b = T('inm'); res(a, b, d.p.ri === 'low' ? 1e4 : 1e10); if (!d.p.on) { res(T('outp'), T('outm'), 1e4); return; }
+      E.push({ k: 'V', id: d.id, a: T('outp'), b: T('outm'), rs: 50, u: () => { const v = (sim.x[a] - sim.x[b]) * 10 ** d.p.g, tc = d.p.tc; m.f = tc ? (m.f || 0) + (v - (m.f || 0)) * Math.min(1, sim._dt / tc) : v; m.raw = m.f; return clamp(m.f, -10, 10); } });
+    },
+    schem: (d, T, add, on) => { if (on('inp', 'inm')) add(d.id, 'mv', [T('inp'), T('inm')], 'Eingang', '· 10' + '⁰¹²³⁴⁵'[d.p.g]); if (on('outp', 'outm')) add(d.id + 'o', 'mv', [T('outp'), T('outm')], 'Ausgang', ''); },
+    svg(d) {
+      const on = d.p.on, tq = '#2fa6a0', w = (x, y) => jack(x, y, '#f4f4f0');
+      return `<rect width="330" height="230" rx="7" fill="#33383d"/><rect x="9" y="9" width="312" height="212" rx="3" fill="#eceae2"/>` + T_(20, 27, 'Messverstärker', 12, 'fill="#222" font-weight="700"') + T_(310, 27, 'PHYWE', 11, 'text-anchor="end" fill="#1b2f86" font-weight="800"') +
+        `<path d="M42 176V118H68M94 176V118H68M124 84H206M236 176V118H262M288 176V118H262" fill="none" stroke="${tq}" stroke-width="5"/><path d="M206 62L252 84L206 106Z" fill="${tq}"/>` + dk(68, 86, d.p.ri === 'low' ? 40 : -40, 'ri') + dk(165, 86, -110 + 44 * d.p.g, 'g') + dk(280, 86, [0, 0.1, 0.3, 1, 3].indexOf(d.p.tc) * 40 - 80, 'tc') +
+        T_(68, 52, 'Rₑ ' + (d.p.ri === 'low' ? '10⁴ Ω' : '≥ 10¹³ Ω'), 9.5, 'text-anchor="middle" fill="#222"') + T_(165, 52, 'Verstärkung 10' + '⁰¹²³⁴⁵'[d.p.g], 10.5, 'text-anchor="middle" fill="#222" font-weight="700"') + T_(280, 52, 'τ ' + deN(d.p.tc) + ' s', 9.5, 'text-anchor="middle" fill="#222"') +
+        `<rect x="20" y="128" width="96" height="84" rx="6" fill="none" stroke="#d9b400" stroke-width="3"/><rect x="214" y="128" width="96" height="84" rx="6" fill="none" stroke="#d9b400" stroke-width="3"/>` + T_(68, 146, 'Eingang, max. ±10 V', 8, 'text-anchor="middle" fill="#222"') + T_(262, 146, 'Ausgang 0…±10 V', 8, 'text-anchor="middle" fill="#222"') + w(42, 176) + w(94, 176) + w(236, 176) + w(288, 176) + T_(42, 206, '+', 12, 'text-anchor="middle" fill="#222"') + T_(94, 206, '⊥', 12, 'text-anchor="middle" fill="#222"') + T_(236, 206, '+', 12, 'text-anchor="middle" fill="#222"') + T_(288, 206, '⊥', 12, 'text-anchor="middle" fill="#222"') + `<g transform="translate(140,160)">${rocker(0, 0, on, 1)}</g>`;
+    },
+    panel: d => seg(d.id, 'on', d.p.on, [[true, 'Ein'], [false, 'Aus']]) + '<p class="mut">Verstärkung</p>' + seg(d.id, 'g', d.p.g, [0, 1, 2, 3, 4, 5].map(q => [q, `10<sup>${q}</sup>`])) + '<p class="mut">Eingangswiderstand</p>' + seg(d.id, 'ri', d.p.ri, [['low', '10<sup>4</sup> Ω (Low Drift)'], ['el', '10<sup>13</sup> Ω (Electrometer)']]) + '<p class="mut">Zeitkonstante (glättet das Signal)</p>' + seg(d.id, 'tc', d.p.tc, [0, 0.1, 0.3, 1, 3].map(q => [q, deN(q) + ' s'])) + '<p class="mut">Die Ausgangsspannung ist Eingangsspannung mal Verstärkung, höchstens ±10 V. Den Spannungssensor schließt du am Ausgang an.</p>',
+    hint: (d, o, sim) => { if (d.p.on && Math.abs(sim.M(d.id).raw || 0) > 10.2) d._ov = 6; if (d._ov > 0) { d._ov--; o.push(['warn', 'Der Messverstärker ist übersteuert: Der Ausgang liefert höchstens ±10 V. Wähle eine kleinere Verstärkung.']); } },
+  },
+
+  hh: {
+    terms: { fp: [50, 340], fm: [94, 340], s1: [306, 340], s2: [350, 340] }, names: { fp: 'Feldspulen +', fm: 'Feldspulen −', s1: 'Drehspule', s2: 'Drehspule' }, dir: [0, 1],
+    net(sim, d, T, m, E, res, inner) { res(T('fp'), T('fm'), HH.R, { id: d.id }); const q = inner(); res(T('s1'), q, HH.Rw); E.push({ k: 'V', id: d.id + 'g', a: q, b: T('s2'), rs: 1, u: () => m.emf || 0 }); },
+    adv(dt, ph, d) {
+      const m = ph.sim.M(d.id), w = (d.p.on ? d.p.n : 0) / HH.ratio / 60 * 2 * Math.PI, B = hhB(ph.sim, d); m.w = (m.w || 0) + (w - (m.w || 0)) * Math.min(1, dt / 0.4); m.phi = ((m.phi || 0) + m.w * dt) % (2 * Math.PI);
+      const F = q => HH.N * HH.A * 1e-3 * ((B + EARTH[0]) * Math.cos(q) + EARTH[2] * Math.sin(q)), f = F(m.phi); m.emf = m.F === undefined ? 0 : -(f - m.F) / dt; m.F = f;
+    },
+    schem: (d, T, add, on) => { if (on('fp', 'fm')) add(d.id, 'coil', [T('fp'), T('fm')], 'Feldspulen', ''); if (on('s1', 's2')) add(d.id + 'g', 'gen', [T('s1'), T('s2')], 'Drehspule', '4000 Wdg.'); },
+    svg(d) {
+      const ring = (x, f) => `<ellipse cx="${x}" cy="150" rx="42" ry="118" fill="none" stroke="#6d2415" stroke-width="22"/><ellipse cx="${x}" cy="150" rx="42" ry="118" fill="none" stroke="#a5452c" stroke-width="16"/><ellipse cx="${x}" cy="150" rx="42" ry="118" fill="none" stroke="#d07a55" stroke-width="3"/>${[[0, -118], [0, 118]].map(([a, b]) => `<rect x="${x + a - 9}" y="${150 + b - 15}" width="18" height="30" rx="2" fill="#17191b"/>`).join('')}`;
+      return `<rect x="14" y="282" width="286" height="16" rx="3" fill="#454b51"/><path d="M95 282V268M210 282V268" stroke="#454b51" stroke-width="14"/>` + ring(95) + `<g id="hr-${d.id}">${hhRotor(0)}</g>` + ring(210) + `<path d="M152 276H352" stroke="#111" stroke-width="5"/><rect x="322" y="196" width="62" height="82" rx="8" fill="#2c62b8" stroke="#1b3f7d"/><rect x="314" y="278" width="78" height="16" rx="3" fill="#8b9096"/><g data-act="power" class="tog"><rect x="332" y="206" width="42" height="22" rx="4" fill="${d.p.on ? '#ff4a30' : '#7a150c'}"/>${T_(353, 221, d.p.on ? 'Ein' : 'Aus', 10, 'text-anchor="middle" fill="#fff"')}</g>` + T_(353, 250, d.p.n, 13, 'text-anchor="middle" fill="#fff" font-weight="700"') + T_(353, 264, '1/min', 9, 'text-anchor="middle" fill="#fff"') +
+        `<rect x="14" y="306" width="372" height="70" rx="5" fill="#eceef0" stroke="#b7bcc1"/>` + jack(50, 340, '#d61f1f') + jack(94, 340, '#2a62c9') + jack(306, 340, '#2a9d4a') + jack(350, 340, '#2a9d4a') + T_(72, 370, 'Feldspulen (max. 3 A)', 9, 'text-anchor="middle" fill="#222"') + T_(328, 370, 'Drehspule', 9, 'text-anchor="middle" fill="#222"') + T_(200, 338, 'N = 4000', 10, 'text-anchor="middle" fill="#222"') + T_(200, 354, 'A = 41,7 cm²', 10, 'text-anchor="middle" fill="#222"');
+    },
+    dyn(d) { const g = document.getElementById('hr-' + d.id); if (g) g.innerHTML = hhRotor(sim.M(d.id).phi || 0); },
+    panel: d => seg(d.id, 'on', d.p.on, [[true, 'Motor ein'], [false, 'Motor aus']]) + sl(d.id, 'n', 'Drehzahl des Motors', d.p.n, 100, 3000, 50, '1/min') + '<p class="mut">Der Riemen übersetzt etwa 7,4 : 1. Die Drehachse liegt waagerecht und quer zum Feld. Ohne Strom in den Feldspulen wirkt nur noch das Magnetfeld der Erde.</p>',
+    live: d => [['Drehfrequenz der Drehspule', fix((sim.M(d.id).w || 0) / 2 / Math.PI, 2) + ' Hz'], ['Strom in den Feldspulen', fix(sim.ui(d.id).i, 2) + ' A']],
+    hint: (d, o, sim) => { if (Math.abs(sim.ui(d.id).i) > 3.2) o.push(['warn', 'Helmholtzspulen: Mehr als 3 A insgesamt. Verringere die Stromstärke.']); },
+  },
+
+  swing: {
+    terms: { a: [40, 30], b: [280, 30] }, names: { a: 'Leiterschaukel', b: 'Leiterschaukel' }, dir: [0, -1],
+    net(sim, d, T, m, E) { E.push({ k: 'V', id: d.id, a: T('a'), b: T('b'), rs: 0.06, u: () => swB(d) * SWING.l * swF(m.s || 0) * (m.v || 0) / 100 }); },
+    adv(dt, ph, d) { const m = ph.sim.M(d.id), i = ph.sim.byId[d.id]?.uq === undefined ? 0 : ph.sim.ui(d.id).i; m.s ??= 0; m.v ??= 0; m.v += dt * (100 * swB(d) * SWING.l * swF(m.s) * i / SWING.m - SWING.w ** 2 * m.s - 2 * SWING.del * m.v); m.s = clamp(m.s + m.v * dt, -9, 9); },
+    cmd(d, c) { const m = sim.M(d.id); m.v = 0; m.s = c === 'go' ? d.p.A : 0; },
+    schem: (d, T, add) => add(d.id, 'leit', [T('a'), T('b')], 'Leiterschaukel', ''),
+    svg(d) {
+      const [c1, c2, n1, n2] = d.p.flip ? ['#1f8a44', '#c8281e', 'S', 'N'] : ['#c8281e', '#1f8a44', 'N', 'S'];
+      return `<path d="M14 30H306" stroke="#8b9096" stroke-width="9"/><path d="M14 28H306" stroke="#d9dcdf" stroke-width="3"/><path d="M20 30V312M300 30V312" stroke="#9aa0a5" stroke-width="7"/><rect x="2" y="308" width="316" height="16" rx="3" fill="#454b51"/>` +
+        `<path d="M78 176H190V204H106V260H190V288H78Z" fill="#8f9499" stroke="#555"/><path d="M106 176H242V204H106Z" fill="${c1}" stroke="#333"/><path d="M106 260H242V288H106Z" fill="${c2}" stroke="#333"/>` + T_(226, 196, n1, 15, 'fill="#fff" font-weight="700" text-anchor="middle"') + T_(226, 280, n2, 15, 'fill="#fff" font-weight="700" text-anchor="middle"') + `<g id="sw-${d.id}">${swingArm(0)}</g>` + jack(40, 30, '#d61f1f') + jack(280, 30, '#2a62c9');
+    },
+    dyn(d) { const g = document.getElementById('sw-' + d.id); if (g) g.innerHTML = swingArm(sim.M(d.id).s || 0); },
+    panel: d => sl(d.id, 'A', 'Auslenkung', d.p.A, 1, 7, 0.5, 'cm') + `<div class="bt"><button class="b pri" data-x="${d.id}:go">Auslenken und loslassen</button><button class="b" data-x="${d.id}:halt">Anhalten</button></div><p class="mut">Hufeisenmagnet</p>` + seg(d.id, 'flip', d.p.flip, [[false, 'Nordpol oben'], [true, 'Südpol oben']]) + '<p class="mut">Die Spannung beträgt weniger als 1 mV. Miss sie mit dem Messverstärker (Verstärkung 10<sup>3</sup>). Mit einem Netzgerät statt Messgerät wirkt die Lorentzkraft auf den Leiter.</p>',
+    live: d => [['Auslenkung', fix(sim.M(d.id).s || 0, 1) + ' cm']],
+    hint: (d, o, sim) => { if (Math.abs(sim.ui(d.id).i) > 3.2) o.push(['warn', 'Leiterschaukel: Mehr als 3 A. Verringere die Stromstärke.']); },
+  },
+
+  walt: {
+    terms: { a: [54, 398], b: [98, 398] }, names: { a: 'Elektromagnet +', b: 'Elektromagnet −' }, dir: [0, 1],
+    net(sim, d, T, m, E, res) { res(T('a'), T('b'), 6, { id: d.id }); },
+    adv(dt, ph, d) {
+      const m = ph.sim.M(d.id); m.a ??= Math.PI / 2; m.w ??= 0; if (!m.go) return; const i = ph.sim.ui(d.id).i, g = 2 * WALT.k * (d.p.plate === 'voll' ? 1 : 0.01) * i * i * Math.exp(-((m.a / 0.32) ** 2)) + 2 * WALT.fr;
+      const t = -WALT.w2 * Math.sin(m.a); m.w += dt * t; m.w *= Math.exp(-g * dt); m.a += m.w * dt; m.t += dt; const E = m.w ** 2 / 2 + WALT.w2 * (1 - Math.cos(m.a)); if (E < WALT.w2 * WALT.c ** 2 / 2) { m.go = false; m.a = 0; m.w = 0; }
+    },
+    cmd(d, c) { const m = sim.M(d.id); m.w = 0; m.a = Math.PI / 2; m.t = 0; m.go = c === 'go'; },
+    schem: (d, T, add) => add(d.id, 'coil', [T('a'), T('b')], 'Elektromagnet', '2 · 250 Wdg.', { core: true }),
+    svg(d) {
+      return `<rect x="6" y="356" width="338" height="70" rx="5" fill="#dfe2e5" stroke="#a9aeb3"/><path d="M175 30V8M120 10H230" stroke="#8b9096" stroke-width="8"/><path d="M62 356V262H288V356" fill="none" stroke="#8c9195" stroke-width="30"/>${[62, 288].map(x => `<rect x="${x - 30}" y="286" width="60" height="58" rx="3" fill="url(#gCu)" stroke="#5e2a14"/>${T_(x, 319, '250', 12, 'text-anchor="middle" fill="#fff" font-weight="700"')}`).join('')}<path d="M77 250H148L158 262L148 274H77ZM273 250H202L192 262L202 274H273Z" fill="#9ca1a6" stroke="#555"/><g id="wa-${d.id}">${waltArm(d.p.plate, Math.PI / 2)}</g><circle cx="175" cy="34" r="9" fill="url(#gMetal)" stroke="#666"/>` +
+        jack(54, 398, '#d61f1f') + jack(98, 398, '#2a62c9') + T_(76, 374, 'Spulen in Reihe', 9, 'text-anchor="middle" fill="#222"') + `<g data-act="x:go" class="tog"><rect x="126" y="380" width="96" height="34" rx="8" fill="#1e66c8"/>${T_(174, 402, 'Loslassen', 14, 'text-anchor="middle" fill="#fff" font-weight="600"')}</g><rect x="236" y="378" width="98" height="38" rx="5" fill="#101214"/><text id="wt-${d.id}" x="285" y="404" font-size="18" text-anchor="middle" fill="#ff5a3c" font-family="Consolas,monospace" font-weight="700">0,00 s</text>`;
+    },
+    dyn(d) { const m = sim.M(d.id), g = document.getElementById('wa-' + d.id), t = document.getElementById('wt-' + d.id); if (g) g.innerHTML = waltArm(d.p.plate, m.a ?? Math.PI / 2); if (t) t.textContent = sek(m.t); },
+    panel: d => '<p class="mut">Pendelplatte</p>' + seg(d.id, 'plate', d.p.plate, [['voll', 'massiv'], ['kamm', 'geschlitzt']]) + `<div class="bt"><button class="b pri" data-x="${d.id}:go">Loslassen</button><button class="b" data-x="${d.id}:set">Waagerecht festhalten</button></div><p class="mut">Die Stoppuhr läuft vom Loslassen bis zum Stillstand. Höchstens 2 A.</p>`,
+    live: d => [['Stoppuhr', sek(sim.M(d.id).t)], ['Spulenstrom', fix(sim.ui(d.id).i, 2) + ' A']],
+    hint: (d, o, sim) => { if (Math.abs(sim.ui(d.id).i) > 2.1) o.push(['warn', 'Waltenhofensches Pendel: Mehr als 2 A. Die Spulen werden heiß.']); },
+  },
+
+  ringf: {
+    z: 0.5,
+    adv(dt, ph, d, devs) {
+      const m = ph.S(d); m.s ??= 0; m.v ??= 0; let f = 0; const mg = devs.filter(q => q.type === 'mag');
+      if (d.p.closed && mg.length) {
+        const F = s => mg.reduce((a, q) => { const p = ph.pos(q); return p.rot & 1 ? a : a + p.sg * Math.cos((p.a || 0) * Math.PI / 180) * MAGS[p.k].phi * fluxF((p.x - d.x - RF.x) / PXCM - s, (p.y - d.y - RF.y) / PXCM); }, 0);
+        const a = F(m.s), g = (F(m.s + 0.01) - F(m.s - 0.01)) / 0.0002; if (m.F !== undefined) f = -(a - m.F) / dt / RF.R * g; m.F = a;
+      } else m.F = undefined;
+      m.v += dt * (100 * f / RF.m - 39.5 * m.s - 0.16 * m.v); m.v = clamp(m.v, -80, 80); m.s = clamp(m.s + m.v * dt, -4.5, 4.5);
+    },
+    cmd(d) { const m = phys.S(d); m.s = m.v = 0; },
+    svg: d => `<path d="M10 8H160" stroke="#8b8f94" stroke-width="10"/><path d="M10 6H160" stroke="#d9dcdf" stroke-width="3"/><g id="rb-${d.id}">${ringHalf(0, 0, d.p.closed)}</g>`,
+    front: d => `<g id="rf-${d.id}" pointer-events="none" transform="translate(${d.x},${d.y})">${ringHalf(1, 0, d.p.closed)}</g>`,
+    dyn(d) { const s = phys.S(d).s || 0; for (const [k, f] of [['rb-', 0], ['rf-', 1]]) { const g = document.getElementById(k + d.id); if (g) { g.innerHTML = ringHalf(f, s, d.p.closed); if (f) g.setAttribute('transform', `translate(${d.x},${d.y})`); } } },
+    panel: d => seg(d.id, 'closed', d.p.closed, [[true, 'Geschlossener Ring'], [false, 'Offener Ring']]) + `<div class="bt"><button class="b" data-x="${d.id}:halt">Ring anhalten</button></div><p class="mut">Schiebe einen waagerecht liegenden Magneten zügig in den Ring hinein und wieder heraus. Du kannst den Magneten auch selbsttätig hin- und herbewegen lassen (Magnet anklicken, „Bewegung“). Die Eigenfrequenz des Rings beträgt etwa 1 Hz.</p>`,
+    live: d => [['Auslenkung des Rings', fix(phys.S(d).s || 0, 1) + ' cm']],
+  },
+
+  ringk: {
+    adv(dt, ph, d) {
+      const m = ph.S(d); m.y ??= 0; m.v ??= 0; if (m.t > 0) m.t -= dt; const on = m.t > 0, up = on && d.p.closed ? 5200 * Math.exp(-m.y / 5) : 0; m.v += dt * (up - 981); m.y += m.v * dt; if (m.y < 0) { m.y = 0; m.v = Math.abs(m.v) > 30 ? -m.v * 0.25 : 0; }
+    },
+    cmd(d) { phys.S(d).t = 0.15; },
+    svg: d => `<rect x="30" y="440" width="240" height="22" rx="3" fill="#454b51"/>${[0, 1, 2, 3].map(i => `<rect x="${134 + i * 8}" y="300" width="8" height="130" fill="url(#gFe)" stroke="#555"/>`).join('')}<g id="rk-${d.id}">${thomson(d.p.closed, 0)}</g><rect x="88" y="366" width="124" height="74" rx="4" fill="url(#gCu)" stroke="#5e2a14"/><rect x="82" y="360" width="136" height="9" rx="2" fill="#1a1c1e"/><rect x="82" y="434" width="136" height="9" rx="2" fill="#1a1c1e"/>${T_(150, 408, '600 Wdg.', 13, 'text-anchor="middle" fill="#fff" font-weight="700"')}<rect x="226" y="372" width="68" height="60" rx="6" fill="#d9dcdf" stroke="#888"/><g data-act="x:go" class="tog"><circle id="rt-${d.id}" cx="260" cy="396" r="15" fill="#c81a10" stroke="#7a0f08" stroke-width="2"/></g>${T_(260, 425, 'Taster 230 V ~', 8, 'text-anchor="middle" fill="#222"')}`,
+    dyn(d) { const m = phys.S(d), g = document.getElementById('rk-' + d.id); if (g) g.innerHTML = thomson(d.p.closed, m.y || 0); document.getElementById('rt-' + d.id)?.setAttribute('fill', m.t > 0 ? '#ff7a5c' : '#c81a10'); },
+    panel: d => seg(d.id, 'closed', d.p.closed, [[true, 'Geschlossener Ring'], [false, 'Offener Ring']]) + `<div class="bt"><button class="b pri" data-x="${d.id}:go">Taster kurz drücken</button></div><p class="warn">Der echte Versuch arbeitet mit Netzspannung (230 V). Er ist ein reiner Demonstrationsversuch und wird nur von der Lehrkraft vorgeführt.</p>`,
+    live: d => [['Höhe des Rings', fix(phys.S(d).y || 0, 0) + ' cm']],
+  },
+
+  rohr: {
+    adv(dt, ph, d) { const m = ph.S(d); m.b ||= TUBES.map(() => ({ s: 0, v: 0, t: 0 })); if (!m.go) return; let run = false; m.b.forEach((b, i) => { if (b.s >= 1) return; run = true; const vt = d.p.ball === 'mag' ? TUBES[i][2] : 0; if (vt) { const v = vt + (b.v - vt) * Math.exp(-9.81 / vt * dt); b.s += (b.v + v) / 2 * dt; b.v = v; } else { b.s += b.v * dt + 4.905 * dt * dt; b.v += 9.81 * dt; } b.t += dt; if (b.s >= 1) b.s = 1; }); m.go = run; },
+    cmd(d, c) { const m = phys.S(d); m.b = TUBES.map(() => ({ s: 0, v: 0, t: 0 })); m.go = c === 'go'; },
+    svg: d => `<path d="M8 20V424" stroke="#9aa0a5" stroke-width="7"/><path d="M8 60H318" stroke="#9aa0a5" stroke-width="5"/><rect x="0" y="420" width="326" height="14" rx="3" fill="#454b51"/>${TUBES.map(([n, c], i) => { const x = 66 + i * 96; return `<rect x="${x - 17}" y="42" width="34" height="330" fill="${c}" ${i ? '' : 'fill-opacity=".55"'} stroke="#555"/><path d="M${x - 9} 46V368" stroke="#fff" stroke-opacity=".5" stroke-width="5"/><ellipse cx="${x}" cy="42" rx="17" ry="5" fill="#0005" stroke="#555"/>${T_(x, 16, n, 12, 'text-anchor="middle" fill="#222" font-weight="600"')}<rect x="${x - 36}" y="392" width="72" height="24" rx="4" fill="#101214"/><text id="rz${i}-${d.id}" x="${x}" y="409" font-size="14" text-anchor="middle" fill="#ff5a3c" font-family="Consolas,monospace" font-weight="700">0,00 s</text>`; }).join('')}<g id="ro-${d.id}">${balls(d.p.ball)}</g><g data-act="x:go" class="tog"><rect x="98" y="442" width="130" height="34" rx="8" fill="#1e66c8"/>${T_(163, 464, 'Fallen lassen', 14, 'text-anchor="middle" fill="#fff" font-weight="600"')}</g>`,
+    dyn(d) { const m = phys.S(d), g = document.getElementById('ro-' + d.id); if (g) g.innerHTML = balls(d.p.ball, m.b); m.b?.forEach((b, i) => { const e = document.getElementById(`rz${i}-${d.id}`); if (e) e.textContent = sek(b.t); }); },
+    panel: d => '<p class="mut">Kugel</p>' + seg(d.id, 'ball', d.p.ball, [['mag', 'Magnetkugel'], ['st', 'unmagnetische Kugel']]) + `<div class="bt"><button class="b pri" data-x="${d.id}:go">Kugeln fallen lassen</button><button class="b" data-x="${d.id}:set">Zurück nach oben</button></div><p class="mut">Drei gleich lange Rohre (1,00 m), je eine Stoppuhr. Der Luftwiderstand ist vernachlässigt.</p>`,
+    live: d => TUBES.map(([n], i) => ['Fallzeit ' + n, sek(phys.S(d).b?.[i].t)]),
+  },
+
+  komp: {
+    adv(dt, ph, d, devs) {
+      const m = ph.S(d); m.a ??= 0; m.w ??= 0; m.n = (m.n || 0) + dt; if (m.n > 0.01 || !m.B) { m.n = 0; m.B = ph.at(d.x + 75, d.y + 75, devs).B; }
+      const [x, y] = m.B, b = Math.min(60, Math.hypot(x, y) / 0.019), t = Math.atan2(-y, x); m.w += dt * (90 * b * Math.sin(t - m.a) - (3 + 2 * Math.sqrt(b)) * m.w); m.a += m.w * dt;
+    },
+    svg: d => `<circle cx="75" cy="75" r="74" fill="#c9a24a" stroke="#7d5f1d" stroke-width="2"/><circle cx="75" cy="75" r="66" fill="#fbfaf4" stroke="#8a6a24"/>${Array.from({ length: 72 }, (_, i) => `<path d="M${75 + 64} 75H${75 + (i % 9 ? i % 2 ? 60 : 57 : 52)}" stroke="#333" stroke-width="${i % 9 ? 0.8 : 1.6}" transform="rotate(${i * 5} 75 75)"/>`).join('')}${[['N', 0], ['45', 45], ['O', 90], ['S', 180], ['W', 270], ['45', 315]].map(([t, a]) => { const r = a * Math.PI / 180; return T_(75 + 43 * Math.cos(r), 79 + 43 * Math.sin(r), t, t.length > 1 ? 9 : 13, `text-anchor="middle" fill="${t === 'N' ? '#c0201a' : '#222'}" font-weight="700"`); }).join('')}<g id="kn-${d.id}"><path d="M75 69L127 75L75 81Z" fill="#c0201a"/><path d="M75 69L23 75L75 81Z" fill="#39424c"/></g><circle cx="75" cy="75" r="5" fill="#d9b04c" stroke="#6b5015"/>`,
+    dyn(d) { document.getElementById('kn-' + d.id)?.setAttribute('transform', `rotate(${(phys.S(d).a || 0) * -180 / Math.PI} 75 75)`); },
+    panel: () => '<p class="mut">Die Nadel zeigt in Richtung des gesamten waagerechten Magnetfelds. Ohne andere Magnete ist das die Horizontalkomponente des Erdmagnetfelds. Norden liegt auf dem Tisch rechts.</p>',
+    live: d => { let a = (phys.S(d).a || 0) * 180 / Math.PI % 360; if (a > 180) a -= 360; if (a < -180) a += 360; return [['Winkel zur Nordrichtung', fix(Math.abs(a), 0) + '°']]; },
+  },
+};
+
+/* --- bewegliche Teile --- */
+function hhRotor(a) {
+  const c = Math.cos(a), w = 46 * Math.abs(c) + 3; return `<path d="M152 34V276" stroke="#777" stroke-width="5"/><rect x="${152 - w}" y="92" width="${2 * w}" height="116" rx="4" fill="#dfeef6" fill-opacity=".6" stroke="#86a4b5" stroke-width="2"/><rect x="${152 - w * 0.84}" y="102" width="${w * 1.68}" height="96" rx="3" fill="none" stroke="#b5562f" stroke-width="7"/><circle cx="${152 + 46 * c * 0.84}" cy="150" r="4" fill="#111"/><rect x="134" y="262" width="36" height="18" rx="3" fill="#2f6fd0" stroke="#1b3f7d"/>`;
+}
+function swingArm(s) { const x = s * 14, y = 232 - x * x / 420; return `<path d="M52 30L${128 + x} ${y - 10}M268 30L${204 + x} ${y + 10}" stroke="#c98a3d" stroke-width="3" fill="none"/><path d="M${118 + x} ${y - 12}L${214 + x} ${y + 12}" stroke="#a65a2a" stroke-width="9" stroke-linecap="round"/><path d="M${118 + x} ${y - 14}L${214 + x} ${y + 10}" stroke="#eab789" stroke-width="2.500" stroke-linecap="round"/>`; }
+function waltArm(k, a) { return `<g transform="rotate(${-a * 180 / Math.PI} 175 34)"><rect x="171" y="34" width="8" height="180" fill="url(#gMetal)" stroke="#777"/>${k === 'voll' ? '<rect x="135" y="210" width="80" height="84" rx="3" fill="#d2d6da" stroke="#777" stroke-width="1.500"/>' : `<path d="M135 210H215V294${Array.from({ length: 7 }, (_, i) => `H${209 - i * 11}V228H${204 - i * 11}V294`).join('')}H135Z" fill="#d2d6da" stroke="#777" stroke-width="1.500"/>`}</g>`; }
+/* Ring in Schrägansicht: hintere (f = 0) und vordere Hälfte, damit der Magnet hindurchpasst */
+function ringHalf(f, s, closed) {
+  const x = RF.x + s * PXCM, y = RF.y, arc = f ? `M${x} ${y - 46}A17 46 0 0 0 ${x} ${y + 46}` : `M${x} ${y - 46}A17 46 0 0 1 ${x} ${y + 46}`, p = (c, w) => `<path d="${arc}" fill="none" stroke="${c}" stroke-width="${w}" ${f && !closed ? 'stroke-dasharray="58 16 200"' : ''}/>`;
+  return (f ? '' : `<path d="M${RF.x - 26} 12L${x} ${y - 46}L${RF.x + 26} 12" fill="none" stroke="#555" stroke-width="1.500"/>`) + p('#6f757b', 11) + p('#d5d9dd', 7);
+}
+const thomson = (closed, y) => { const Y = 350 - y * KS; return `<ellipse cx="150" cy="${Y}" rx="34" ry="10" fill="none" stroke="#6f757b" stroke-width="12" ${closed ? '' : 'stroke-dasharray="60 16 200"'}/><ellipse cx="150" cy="${Y - 2}" rx="34" ry="10" fill="none" stroke="#dfe3e6" stroke-width="7" ${closed ? '' : 'stroke-dasharray="60 16 200"'}/>` + (Y > 298 ? `<path d="M134 ${Math.max(300, Y - 40)}H166V${Y - 6}H134Z" fill="#a5aaaf" stroke="#555"/><path d="M142 ${Math.max(300, Y - 40)}V${Y - 6}M150 ${Math.max(300, Y - 40)}V${Y - 6}M158 ${Math.max(300, Y - 40)}V${Y - 6}" stroke="#555"/>` : ''); };
+const balls = (k, b) => TUBES.map((q, i) => { const s = b?.[i]?.s || 0, x = 66 + i * 96, y = 33 + s * 348; return `<circle cx="${x}" cy="${y}" r="11" fill="${k === 'mag' ? '#8f979e' : '#c9ccd0'}" stroke="#444"/>${k === 'mag' ? `<path d="M${x - 11} ${y}A11 11 0 0 1 ${x + 11} ${y}Z" fill="#c8281e"/>` : ''}<circle cx="${x - 3}" cy="${y - 4}" r="3" fill="#fff" opacity=".6"/>`; }).join('');
 
 /* ===== Experimente: Auftrag, Material und fertiger Aufbau ===== */
 class Builder {
@@ -879,6 +1062,219 @@ Builder.prototype.ton = function () {
   this.cab(s, '+', [7, 1], 'red').cab(s, '-', [6, 4], 'blue');
 };
 
+/* ===== Experimente aus den Induktions-Projektwochen und den Berliner Abiturklausuren 2015–2025 ===== */
+const AC_NOTE = 'Wechselstromwiderstände sind aktuell nicht abiturrelevant';   // steht bei jedem Experiment mit ac: 1
+const nur = (b, d, a, s) => b.cab(d, a[0], s.id + ':+', 'red').cab(d, a[1], s.id + ':-', 'blue');
+/* Netzgerät AC / DC an den Schienen der Steckplatte */
+Builder.prototype.wechsel = function (u) { const s = this.dev('blue', 20, 40, { on: true, u }); this.dev('board', 400, 40); this.cab(s, 'ac1', [0, 0], 'red').cab(s, 'ac2', [0, 9], 'blue'); return this; };
+Builder.prototype.gen = function (p) { this.dev('board', 460, 40); const g = this.dev('fg', 14, 40, p); this.cab(g, 'hi', [0, 0], 'red').cab(g, 'lo', [0, 9], 'blue'); return this; };
+Builder.prototype.mess = function (x, y, rng, p, m, mode = 'ac') { const a = this.dev('esc', x, y, { rng, mode }); return this.cab(a, escSock(escR(rng)), p, 'red').cab(a, 'com', m, 'blue'); };
+
+EXPS.push(
+  { id: 'winkel', grp: 'Grundlagen', t: 'Drehwinkelsensor mit Potenziometer', q: 'Abitur LK 2018 (Nachtermin), Drehwinkelsensoren',
+    ziel: 'Untersuche, wie die Spannung am Schleifer vom Drehwinkel abhängt.',
+    mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Potenziometer 47 Ω (Drehbereich 270°)', 'Multimeter ESCOLA 10'],
+    steps: ['Klicke das Potenziometer an. Im Reiter „Einstellen“ steht der Drehwinkel.', 'Stelle mindestens sechs Drehwinkel ein und lies jeweils die Spannung ab.', 'Trage die Wertepaare im Reiter „Messreihe“ ein und zeichne die Ausgleichsgerade.'],
+    ausw: 'Die Spannung ist proportional zum Drehwinkel. Aus der Steigung lässt sich zu jeder Spannung der Winkel berechnen.',
+    own: ['α', '°', 'U', 'V'], build(b) { b.std({ on: true, u: 5 }); b.br([6, 0, 6, 1], [6, 2, 6, 3], [6, 7, 6, 8], [6, 8, 6, 9]).part('pot47', [7, 6], [7, 5], { k: 0.2 }, [7, 4]); b.mess(1010, 40, 'V10', [6, 5], [9, 9], 'dc'); } },
+
+  { id: 'halb', grp: 'Elektrisches Feld', t: 'Halbwertszeit und Widerstand', q: 'Abitur LK 2015, 2021, 2022; GK 2022, GK 2024 (Nachtermin)', rec: { fs: 100, T: 15 }, chan: 't',
+    ziel: 'Untersuche, wie die Halbwertszeit der Entladung vom Widerstand abhängt.',
+    mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Elektrolytkondensator 1000 µF', 'Widerstände 1 kΩ, 2 kΩ, 5,1 kΩ und 10 kΩ', 'Umschalter', 'Spannungssensor'],
+    steps: ['Lade den Kondensator (Umschalter auf A) mit 10 V.', 'Starte die Messung, lege den Umschalter auf B und bestimme die Halbwertszeit.', 'Ersetze den Widerstand 2 kΩ nacheinander durch 1 kΩ, 5,1 kΩ und 10 kΩ und wiederhole die Messung.', 'Trage t_H über R auf.', 'Tausche auch den Kondensator: 2200 µF, 4700 µF.'].map(s => s.replace('t_H', 't<sub>H</sub>')),
+    ausw: 't_H ist proportional zu R (und zu C): t_H = ln(2)·R·C.',
+    build(b) { b.std({ on: true, u: 10 }); rcCore(b, 'c1000', 'r2k'); } },
+  { id: 'zeitk', grp: 'Elektrisches Feld', t: 'Entladestromstärke und Zeitkonstante', q: 'Abitur GK 2018 (Nachtermin), Rauchmelder; LK 2018, kapazitive Sensoren', chan: 't',
+    ziel: 'Nimm die Stromstärke beim Entladen mit dem Multimeter auf und bestimme die Zeitkonstante.',
+    mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Elektrolytkondensator 4700 µF', 'Widerstände 1 kΩ und 10 kΩ', 'Umschalter', 'Multimeter ESCOLA 10', 'Spannungssensor'],
+    steps: ['Lade den Kondensator mit 9 V.', 'Lege den Umschalter auf B und lies die Stromstärke alle 5 s ab (mit 10 kΩ, Messbereich 1 mA).', 'Trage I(t) im Reiter „Messreihe“ auf. Nach der Zeit τ ist die Stromstärke auf 37 % gesunken.', 'Wiederhole den Versuch mit 1 kΩ (Messbereich 10 mA).'],
+    ausw: 'τ = R·C: bei 10 kΩ und 4700 µF 47 s, bei 1 kΩ 4,7 s.',
+    own: ['t', 's', 'I', 'mA'], build(b) { b.std({ on: true, u: 9 }); rcCore(b, 'c4700', 'r10k'); b.s.parts = b.s.parts.filter(p => p.pins[0] !== b.r([2, 4])); b.mess(1280, 40, 'mA1', [2, 4], [2, 5], 'dc'); } },
+  { id: 'gold', grp: 'Elektrisches Feld', t: 'Superkondensator (Goldcap)', q: 'Abitur LK 2017 (Nachtermin), LK 2021', rec: { fs: 10, T: 0 }, chan: 't',
+    ziel: 'Bestimme die Kapazität eines Superkondensators über die Halbwertszeit.',
+    mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Superkondensator 1 F / 5,5 V (Polung beachten)', 'Widerstand 51 Ω', 'Umschalter', 'Spannungssensor'],
+    steps: ['Lade den Superkondensator etwa 10 s mit 5 V. Mehr als 5,5 V verträgt er nicht.', 'Starte die Messung und lege den Umschalter auf B.', 'Stoppe die Messung nach etwa zwei Halbwertszeiten.', 'Ersetze den Widerstand durch eine Glühlampe 3,8 V / 0,07 A: Wie lange leuchtet sie?'],
+    ausw: 'C = t_H/(ln(2)·R). Mit 1 F und 51 Ω beträgt die Halbwertszeit etwa 36 s.',
+    build(b) { b.std({ on: true, u: 5, i: 2 }); rcCore(b, 'gold', 'r51'); } },
+
+  { id: 'komp', grp: 'Magnetisches Feld', t: 'Magnetfeld der Erde mit Spule und Kompass', q: 'Abitur GK 2016 (Nachtermin)',
+    ziel: 'Bestimme die Horizontalkomponente des Erdmagnetfelds.',
+    mat: ['Netzgerät LN-1803C', 'Spule 300 / 600 Windungen', 'Kompass', 'Multimeter ESCOLA 10', 'Magnetfeldsensor'],
+    steps: ['Ohne Strom zeigt die Nadel nach Norden (auf dem Tisch nach rechts). Die Spulenachse liegt quer dazu.', 'Erhöhe die Stromstärke mit dem Strom-Regler, bis die Nadel um 45° ausgelenkt ist.', 'Nimm den Kompass weg, miss an derselben Stelle die Flussdichte der Spule (Achse in Richtung der Spule) und vergleiche.', 'Polt man die Spule um, schlägt die Nadel zur anderen Seite aus.'],
+    ausw: 'Bei 45° ist das Feld der Spule genauso groß wie die Horizontalkomponente des Erdfelds, hier etwa 19 µT.',
+    build(b) { const s = b.dev('ln', 24, 40, { on: true, u: 5, i: 0.1 }), l = b.dev('l300', 620, 100, { rot: 1 }), a = b.dev('esc', 300, 60, { rng: 'mA300' }); b.dev('komp', 643, 370); b.cab(s, '+', a.id + ':A', 'red').cab(a, 'com', l.id + ':a', 'black').cab(l, 'e', s.id + ':-', 'blue'); } },
+  { id: 'hall', grp: 'Magnetisches Feld', t: 'Flussdichte und Abstand zum Magneten', q: 'Abitur LK 2022 (Nachtermin), Hall-Sensoren in Tastaturen', chan: 'xy', x: 'pos', y: 'sb',
+    ziel: 'Untersuche, wie die Flussdichte mit dem Abstand vom Magneten abnimmt.',
+    mat: ['Neodym-Magnet', 'Magnetfeldsensor'],
+    steps: ['Punktuelle Messung, x-Achse: Position. Ohne Spule ist das der Abstand der Sondenspitze von der Magnetmitte.', 'Beginne bei 2 cm und nimm bis 8 cm in kleinen Schritten Messpunkte auf (Sensor oder Magnet verschieben).', 'Drehe den Magneten um und wiederhole die Messung.'],
+    ausw: 'Der Zusammenhang ist nicht linear: B nimmt mit dem Abstand sehr schnell ab. So erkennt ein Hall-Sensor, ob eine Taste gedrückt ist.',
+    build(b) { b.dev('mag', 200, 217, {}); b.dev('sb', 310, 200, {}); } },
+  { id: 'kraft', grp: 'Magnetisches Feld', t: 'Leiterschaukel: Kraft auf einen Leiter', q: 'Demoexperiment Lorentzkraft',
+    ziel: 'Zeige die Kraft auf einen stromdurchflossenen Leiter im Magnetfeld.',
+    mat: ['Netzgerät LN-1803C', 'Leiterschaukel im Hufeisenmagneten'],
+    steps: ['Erhöhe die Stromstärke mit dem Strom-Regler auf 1 A, 2 A und 3 A. Beobachte die Auslenkung.', 'Vertausche die Kabel am Netzgerät.', 'Drehe den Hufeisenmagneten um (Schaukel anklicken).', 'Prüfe die Richtung mit der Drei-Finger-Regel.'],
+    ausw: 'F = B·I·ℓ: Je größer die Stromstärke, desto größer die Auslenkung. Kehrt sich Strom oder Feld um, kehrt sich auch die Kraft um.',
+    build(b) { const s = b.dev('ln', 24, 40, { on: true, u: 5, i: 1 }), w = b.dev('swing', 380, 70); b.cab(s, '+', w.id + ':a', 'red').cab(s, '-', w.id + ':b', 'blue'); } },
+
+  { id: 'beweg', grp: 'Induktion', t: 'Bewegter Magnet in einer Spule', q: 'Induktion 1; Abitur GK 2019', rec: { fs: 100, T: 10 }, chan: 't',
+    ziel: 'Untersuche, wovon die Induktionsspannung beim Bewegen eines Magneten abhängt.',
+    mat: ['Spulen 300 / 600, 600 / 1200 und 10 000 Windungen', 'Neodym-Magnet und Stabmagnet', 'Spannungssensor'],
+    steps: ['Starte die Messung und schiebe den Magneten in die Spule hinein und wieder heraus.', 'Lass den Magneten in der Spule ruhen.', 'Bewege ihn schneller und langsamer.', 'Drehe den Magneten um.', 'Ersetze Spule und Magnet und vergleiche.'],
+    ausw: 'Nur bei Bewegung entsteht eine Spannung. Sie wächst mit der Geschwindigkeit, der Windungszahl und der Stärke des Magneten. Das Vorzeichen hängt von Bewegungsrichtung und Polung ab.',
+    build(b) { const l = b.dev('l600', 420, 250), s = b.dev('sv', 740, 120); b.dev('mag', 230, 312, {}); nur(b, l, 'ae', s); } },
+  { id: 'mikro', grp: 'Induktion', t: 'Schwingender Magnet: Modell eines Mikrofons', q: 'Induktion 3; Abitur GK 2019, Das dynamische Mikrofon', rec: { fs: 1000, T: 1.5 }, chan: 't',
+    ziel: 'Untersuche den Einfluss von Frequenz, Auslenkung und Windungszahl auf die Induktionsspannung.',
+    mat: ['Spulen 300 / 600, 600 / 1200 und 10 000 Windungen', 'Neodym-Magnet', 'Spannungssensor'],
+    steps: ['Der Magnet schwingt selbsttätig vor der Spule. Nimm die Spannung auf.', 'Klicke den Magneten an und verdopple unter „Bewegung“ die Frequenz, danach die Auslenkung.', 'Ersetze die Spule durch eine mit anderer Windungszahl.'],
+    ausw: 'Die Spannung ändert sich im Takt der Schwingung. Ihr Scheitelwert ist proportional zu Frequenz und Windungszahl, bei kleinen Auslenkungen auch zur Auslenkung.',
+    build(b) { const l = b.dev('l600', 420, 250), s = b.dev('sv', 740, 120); b.dev('mag', 360, 312, { auto: 'osc', fA: 0.5, ff: 5 }); nur(b, l, 'ae', s); } },
+  { id: 'drehm', grp: 'Induktion', t: 'Drehwinkelsensor mit rotierendem Magneten', q: 'Abitur LK 2018 (Nachtermin), Drehwinkelsensoren', rec: { fs: 1000, T: 2 }, chan: 't',
+    ziel: 'Untersuche die Spannung, die ein rotierender Magnet in einer Spule induziert.',
+    mat: ['Spule 600 / 1200 Windungen', 'Neodym-Magnet, drehbar gelagert', 'Spannungssensor'],
+    steps: ['Nimm die Spannung auf und bestimme die Periodendauer.', 'Verändere die Drehfrequenz des Magneten (Magnet anklicken, „Bewegung“).', 'Verändere den Abstand zur Spule.'],
+    ausw: 'Der Fluss ändert sich kosinusförmig, deshalb entsteht eine sinusförmige Wechselspannung. Ihr Scheitelwert ist proportional zur Drehfrequenz.',
+    build(b) { const l = b.dev('l600', 420, 250), s = b.dev('sv', 740, 120); b.dev('mag', 336, 312, { auto: 'spin', ff: 2 }); nur(b, l, 'ae', s); } },
+  { id: 'schuettel', grp: 'Induktion', t: 'Schüttellampe', q: 'Abitur LK 2015 (Nachtermin); LK und GK 2025 (Nachtermin), Notfalltaschenlampe', rec: { fs: 100, T: 15 }, chan: 't',
+    ziel: 'Lade mit einem geschüttelten Magneten einen Kondensator auf und betreibe damit eine Leuchtdiode.',
+    mat: ['Spule 10 000 Windungen', 'Neodym-Magnet', 'Steckplatte', 'Diode', 'Elektrolytkondensator 470 µF', 'Leuchtdiode rot', 'Spannungssensor'],
+    steps: ['Nimm die Spannung am Kondensator auf, während der Magnet geschüttelt wird.', 'Halte den Magneten an (Magnet anklicken, Bewegung „von Hand“). Wie lange leuchtet die Leuchtdiode nach?', 'Schüttle schneller und langsamer.', 'Überbrücke die Diode. Erkläre den Unterschied.'],
+    ausw: 'Die Induktionsspannung wechselt das Vorzeichen, die Diode lässt nur eine Richtung durch. Der Kondensator speichert die Energie für die Zeit nach dem Schütteln.',
+    build(b) { b.dev('board', 420, 40); const l = b.dev('l10k', 110, 230, { rot: 1 }), s = b.dev('sv', 1130, 150); b.dev('mag', 158, 292, { rot: 1, auto: 'osc', fA: 5, ff: 4 }); b.cab(l, 'a', [0, 0], 'red').cab(l, 'e', [0, 9], 'blue'); b.col(4, ['diode', 'c470']).part('ledr', [5, 2], [5, 3]); b.cab(s, '+', [5, 1], 'red').cab(s, '-', [5, 4], 'blue'); } },
+  { id: 'schaukel', grp: 'Induktion', t: 'Leiterschaukel im Hufeisenmagneten', q: 'Induktion 4', rec: { fs: 100, T: 30 }, chan: 't',
+    ziel: 'Miss die Spannung, die in einem schwingenden Leiter induziert wird.',
+    mat: ['Leiterschaukel im Hufeisenmagneten', 'Messverstärker', 'Spannungssensor'],
+    steps: ['Verstärkung 10³ einstellen, Messung starten, Schaukel auslenken und loslassen.', 'Bestimme Periodendauer und Amplitude am Anfang und am Ende der Messung.', 'Wiederhole den Versuch mit einer anderen Auslenkung.'],
+    ausw: 'U = B·ℓ·v. Es entsteht eine gedämpfte Schwingung: Die Amplitude nimmt ab, die Periodendauer bleibt gleich. Die Spannung ist im Umkehrpunkt null und im Nulldurchgang am größten.',
+    build(b) { const w = b.dev('swing', 60, 60), a = b.dev('amp', 480, 60, { g: 3 }), s = b.dev('sv', 900, 200); b.cab(w, 'a', a.id + ':inp', 'red').cab(w, 'b', a.id + ':inm', 'blue').cab(a, 'outp', s.id + ':+', 'red').cab(a, 'outm', s.id + ':-', 'blue'); } },
+  { id: 'dreh', grp: 'Induktion', t: 'Drehspule im Helmholtzfeld', q: 'Induktion 5', rec: { fs: 1000, T: 1.5 }, chan: 't',
+    ziel: 'Nimm die Wechselspannung einer rotierenden Spule auf und vergleiche sie mit der Rechnung.',
+    mat: ['Drehspule im Helmholtzfeld mit Motor', 'Netzgerät LN-1803C', 'Spannungssensor'],
+    steps: ['Stelle mit dem Strom-Regler 2,7 A ein (Flussdichte 1,0 mT) und starte die Messung.', 'Bestimme Scheitelwert und Periodendauer.', 'Verändere die Drehzahl des Motors, danach die Stromstärke.'],
+    ausw: 'Û = N·B·A·ω. Mit N = 4000, A = 41,7 cm², B = 1,0 mT und 2,9 Umdrehungen pro Sekunde ergeben sich etwa 0,3 V.',
+    build(b) { const p = b.dev('ln', 24, 40, { on: true, u: 5, i: 2.7 }), h = b.dev('hh', 340, 60), s = b.dev('sv', 860, 300); b.cab(p, '+', h.id + ':fp', 'red').cab(p, '-', h.id + ':fm', 'blue').cab(h, 's1', s.id + ':+', 'green').cab(h, 's2', s.id + ':-', 'green'); } },
+  { id: 'dreherd', grp: 'Induktion', t: 'Drehspule im Magnetfeld der Erde', q: 'Induktion 6', rec: { fs: 1000, T: 1.5 }, chan: 't',
+    ziel: 'Weise das Magnetfeld der Erde mit einer rotierenden Spule nach.',
+    mat: ['Drehspule mit Motor (Feldspulen ohne Strom)', 'Messverstärker', 'Spannungssensor'],
+    steps: ['Verstärkung 10² einstellen und Messung starten.', 'Bestimme den Scheitelwert und teile ihn durch die Verstärkung.', 'Berechne daraus die Flussdichte.', 'Erhöhe die Drehzahl.'],
+    ausw: 'B = Û/(N·A·ω). Das Erdmagnetfeld hat hier 19 µT waagerecht und 45 µT senkrecht, zusammen 49 µT.',
+    build(b) { const h = b.dev('hh', 40, 60), a = b.dev('amp', 520, 60, { g: 2 }), s = b.dev('sv', 930, 200); b.cab(h, 's1', a.id + ':inp', 'green').cab(h, 's2', a.id + ':inm', 'green').cab(a, 'outp', s.id + ':+', 'red').cab(a, 'outm', s.id + ':-', 'blue'); } },
+  { id: 'ring1', grp: 'Induktion', t: 'Ringversuch I: Ring am Faden', q: 'Induktion 10',
+    ziel: 'Untersuche die Lenzsche Regel mit einem aufgehängten Aluminiumring.',
+    mat: ['Ring am Faden, geschlossen und offen', 'Neodym-Magnet'],
+    steps: ['Schiebe den Magneten zügig in den Ring hinein. In welche Richtung bewegt sich der Ring?', 'Ziehe den Magneten schnell heraus.', 'Drehe den Magneten um und wiederhole den Versuch.', 'Stelle beim Magneten unter „Bewegung“ „hin und her“ ein und verändere die Frequenz um 1 Hz herum.', 'Nimm den offenen Ring.'],
+    ausw: 'Der geschlossene Ring weicht dem Magneten aus und folgt ihm beim Herausziehen: Der Induktionsstrom wirkt der Ursache entgegen, unabhängig von der Polung. Im offenen Ring fließt kein Strom. Bei der Eigenfrequenz schaukelt sich der Ring auf.',
+    build(b) { b.dev('ringf', 420, 40); b.dev('mag', 250, 259, {}); } },
+  { id: 'ring2', grp: 'Induktion', t: 'Ringversuch II: Springender Ring', q: 'Induktion 11 (nur Lehrkraft, Netzspannung)',
+    ziel: 'Erkläre, warum ein Aluminiumring beim Einschalten hochspringt.',
+    mat: ['Spule mit Eisenkern und Sicherheitstaster', 'Aluminiumring, geschlossen und offen'],
+    steps: ['Drücke kurz auf den Taster.', 'Wechsle zum offenen Ring und wiederhole den Versuch.'],
+    ausw: 'Im geschlossenen Ring fließt ein großer Induktionsstrom. Sein Magnetfeld ist dem Feld der Spule entgegengerichtet, der Ring wird abgestoßen. Der offene Ring bleibt liegen.',
+    build(b) { b.dev('ringk', 300, 60); } },
+  { id: 'walt', grp: 'Induktion', t: 'Wirbelstrombremse I: Waltenhofensches Pendel', q: 'Induktion 13',
+    ziel: 'Untersuche, wie die Bremszeit von der Stromstärke und der Form der Platte abhängt.',
+    mat: ['Waltenhofensches Pendel', 'Netzgerät LN-1803C', 'Multimeter ESCOLA 10', 'Hebelschalter', 'Steckplatte', 'Stoppuhr'],
+    steps: ['Öffne den Schalter, lass das Pendel aus der Waagerechten los und lies die Zeit bis zum Stillstand ab.', 'Schließe den Schalter und wiederhole den Versuch für 0,25 A, 0,5 A, 0,75 A und 1 A.', 'Wechsle zur geschlitzten Platte.'],
+    ausw: 'Je größer die Stromstärke, desto schneller kommt die massive Platte zur Ruhe. In der geschlitzten Platte können sich kaum Wirbelströme ausbilden, sie wird fast nicht gebremst.',
+    own: ['I', 'A', 't', 's'], build(b) { b.std({ on: true, u: 15, i: 0.5 }); b.col(4, [['sw', { on: true }]]); const w = b.dev('walt', 1010, 40); b.s.parts = b.s.parts.slice(0, 1); b.cab(w, 'a', [4, 2], 'red'); b.mess(700, 560, 'A1', w.id + ':b', [1, 9], 'dc'); } },
+  { id: 'rohr', grp: 'Induktion', t: 'Wirbelstrombremse II: Fallende Kugeln in Rohren', q: 'Induktion 14',
+    ziel: 'Vergleiche die Fallzeiten einer Magnetkugel in Rohren aus verschiedenen Materialien.',
+    mat: ['Rohre aus Kunststoff, Aluminium und Kupfer (je 1 m)', 'Magnetkugel und unmagnetische Kugel'],
+    steps: ['Klicke die Rohre an und lass die Magnetkugeln fallen. Vergleiche die drei Zeiten.', 'Wechsle zur unmagnetischen Kugel.', 'Erkläre die gleichförmige Bewegung im Kupferrohr mit einem Kräftegleichgewicht.'],
+    ausw: 'In Metallrohren entstehen Wirbelströme, die den Magneten bremsen. Kupfer leitet besser als Aluminium, dort fällt er am langsamsten. Ohne Bremsung beträgt die Fallzeit 0,45 s.',
+    build(b) { b.dev('rohr', 300, 60); } },
+  { id: 'rampe', grp: 'Induktion', t: 'Induktion bei linearer Änderung der Stromstärke', q: 'Abitur LK 2017 (Nachtermin), Rohrleitung; LK 2021 (Ersatzaufgabe), Waschmaschine', rec: { fs: 1000, T: 0.2 }, chan: 't',
+    ziel: 'Untersuche die Induktionsspannung, wenn sich der Feldspulenstrom gleichmäßig ändert.',
+    mat: ['Funktionsgenerator (Dreieck)', 'Steckplatte', 'Widerstand 100 Ω', 'Spulen 300 / 600 und 600 / 1200 Windungen mit I-Kern', '2 Spannungssensoren'],
+    steps: ['U<sub>1</sub> am Widerstand ist proportional zur Stromstärke der Feldspule, U<sub>2</sub> ist die Induktionsspannung. Nimm beide auf.', 'Verdopple die Frequenz. Wie ändert sich die Induktionsspannung?', 'Halbiere die Amplitude.'],
+    ausw: 'Steigt oder fällt die Stromstärke gleichmäßig, ist die Induktionsspannung konstant. Je steiler die Rampe, desto größer ist sie.',
+    build(b) { b.gen({ wave: 'triangle', f: 20, a: 7 }); b.col(4, ['bridge', null, 'r100']); const p = b.dev('l300', 560, 580, { core: 'I' }), q = b.dev('l600', 806, 580, { core: 'I' }); b.cab(p, 'a', [4, 2], 'red').cab(p, 'e', [4, 3], 'blue'); sens(b, 'sv', [5, 4], [5, 5], 1160, 180); const s = b.dev('sv', 1160, 420); nur(b, q, 'ae', s); } },
+  { id: 'zahn', grp: 'Induktion', t: 'Ladestation einer elektrischen Zahnbürste', q: 'Abitur GK 2015 (Nachtermin), LK 2025',
+    ziel: 'Untersuche den Einfluss von Eisenkernen auf die Übertragung zwischen zwei übereinanderstehenden Spulen.',
+    mat: ['Netzgerät AC / DC (blau)', 'Spulen 300 / 600 und 600 / 1200 Windungen', '2 I-Kerne', '2 Multimeter ESCOLA 10'],
+    steps: ['Miss Primär- und Sekundärspannung ohne Eisenkerne.', 'Setze zuerst in die untere, dann in beide Spulen einen I-Kern ein.', 'Vergrößere den Abstand.'],
+    ausw: 'Ohne Kern erreicht nur ein kleiner Teil des Magnetfelds die zweite Spule. Mit beiden Kernen ist die Sekundärspannung am größten, mit dem Abstand nimmt sie ab.',
+    build(b) { const s = b.dev('blue', 40, 330, { on: true, u: 3 }), p = b.dev('l300', 440, 400, { rot: 1 }), q = b.dev('l600', 440, 150, { rot: 1 }), a = b.dev('esc', 700, 420, { rng: 'V10', mode: 'ac' }), v = b.dev('esc', 960, 150, { rng: 'V1', mode: 'ac' }); b.cab(s, 'ac1', p.id + ':a', 'red').cab(p, 'e', s.id + ':ac2', 'blue').cab(a, 'V', p.id + ':a', 'red').cab(a, 'com', p.id + ':e', 'blue').cab(q, 'a', v.id + ':V', 'red').cab(q, 'e', v.id + ':com', 'blue'); } },
+  { id: 'nagel', grp: 'Induktion', t: 'Materialprüfung und Metallsuche mit zwei Spulen', q: 'Abitur GK 2017 (Nachtermin), Metallstäbe; LK 2020 (Nachtermin), Partikeldetektor',
+    ziel: 'Untersuche, wie Eisenteile in den Spulen die Induktionsspannung verändern.',
+    mat: ['Netzgerät AC / DC (blau)', 'Spulen 300 / 600 und 600 / 1200 Windungen', 'Eisennägel, Stativstange, I-Kern', 'Multimeter ESCOLA 10'],
+    steps: ['Miss die Induktionsspannung ohne Eisen.', 'Klicke die linke Spule an und lege als „Eisenkern“ 2, 5 und 10 Eisennägel, die Stativstange und den I-Kern ein.', 'Berechne jeweils den Faktor k, um den die Spannung größer wird.'],
+    ausw: 'Eisen verstärkt und bündelt das Magnetfeld: k = U_mit/U_ohne. Je mehr Eisen, desto größer ist k.',
+    build(b) { const s = b.dev('blue', 40, 40, { on: true, u: 4 }), p = b.dev('l300', 330, 380), q = b.dev('l600', 580, 380), v = b.dev('esc', 860, 200, { rng: 'V1', mode: 'ac' }); b.cab(s, 'ac1', p.id + ':a', 'red').cab(p, 'e', s.id + ':ac2', 'blue').cab(q, 'a', v.id + ':V', 'red').cab(q, 'e', v.id + ':com', 'blue'); } },
+  { id: 'zange', grp: 'Induktion', t: 'Zangenstrommesser: Stromstärken am Transformator', q: 'Abitur GK 2016 (Nachtermin)',
+    ziel: 'Untersuche das Verhältnis der Stromstärken bei kurzgeschlossener Sekundärspule.',
+    mat: ['Netzgerät AC / DC (blau)', 'Spulen 300 / 600 und 600 / 1200 Windungen', 'U- und I-Kern', '2 Multimeter ESCOLA 10'],
+    steps: ['Miss Primär- und Sekundärstromstärke für vier Spannungen von 1 V bis 4 V.', 'Bilde jeweils das Verhältnis der Stromstärken.', 'Vergleiche mit den Windungszahlen.'],
+    ausw: 'Im Kurzschlussfall gilt I_1/I_2 = N_2/N_1, hier etwa 2.',
+    build(b) { const s = b.dev('blue', 40, 40, { on: true, u: 3 }), p = b.dev('l300', 480, 110, { core: 'UI' }), q = b.dev('l600', 480, 290, { core: 'shared', share: p.id }), a = b.dev('esc', 90, 340, { rng: 'A1', mode: 'ac' }), v = b.dev('esc', 830, 200, { rng: 'mA300', mode: 'ac' }); b.cab(s, 'ac1', a.id + ':A', 'red').cab(a, 'com', p.id + ':a', 'red').cab(p, 'e', s.id + ':ac2', 'blue').cab(q, 'a', v.id + ':A', 'red').cab(q, 'e', v.id + ':com', 'blue'); } },
+  { id: 'funke', grp: 'Induktion', t: 'Öffnungsfunken: Lampe parallel zur Spule', q: 'Abitur LK 2022, Kontaktbrand durch Öffnungsfunken',
+    ziel: 'Beobachte die Energie, die eine Spule beim Ausschalten abgibt.',
+    mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Spule 1200 Windungen mit U- und I-Kern', 'Lampe 3,8 V / 0,07 A', 'Hebelschalter'],
+    steps: ['Schließe den Schalter: Die Lampe leuchtet nur schwach.', 'Öffne den Schalter und beobachte die Lampe genau.', 'Entferne den Eisenkern und wiederhole den Versuch.', 'Mit einem Kondensator parallel zum Schalter lässt sich ein Funke am Schalter vermeiden.'],
+    ausw: 'Beim Öffnen treibt die Selbstinduktionsspannung den Strom weiter durch die Lampe. Sie blitzt auf und gibt die Energie des Magnetfelds ab.',
+    build(b) { b.std({ on: true, u: 1.8 }); b.col(4, [['sw', { on: true }], 'lamp38']); const l = b.dev('l600', 540, 580, { core: 'UI' }); b.cab(l, 'a', [5, 2], 'red').cab(l, 'e', [5, 3], 'blue'); } },
+  { id: 'weide', grp: 'Induktion', t: 'Hochspannung für einen Weidezaun', q: 'Abitur LK 2021',
+    ziel: 'Erzeuge mit einer kleinen Gleichspannung mehr als 100 V.',
+    mat: ['Netzgerät LN-1803C', 'Steckplatte', 'Spule 1200 Windungen mit U- und I-Kern', 'Glimmlampe 110 V', 'Hebelschalter'],
+    steps: ['Schließe den Schalter: Die Glimmlampe bleibt dunkel, sie braucht etwa 90 V.', 'Öffne den Schalter und beobachte die Glimmlampe.', 'Stelle am Strom-Regler 0,02 A, 0,05 A, 0,1 A und 0,2 A ein und vergleiche die Helligkeit.'],
+    ausw: 'Beim Öffnen ändert sich die Stromstärke sehr schnell. Die Selbstinduktionsspannung ist deshalb viel größer als die Betriebsspannung. Je größer die Stromstärke vorher war, desto heller blitzt die Lampe.',
+    build(b) { b.std({ on: true, u: 5, i: 0.1 }); b.col(4, [['sw', { on: true }], 'glimm']); const l = b.dev('l600', 540, 580, { core: 'UI' }); b.cab(l, 'a', [5, 2], 'red').cab(l, 'e', [5, 3], 'blue'); } },
+
+  { id: 'implant', grp: 'Schwingungen', t: 'Energieübertragung auf ein Implantat', q: 'Abitur LK 2022 (Nachtermin); LK 2023, Induktionskochfeld',
+    ziel: 'Finde die Frequenz, bei der ein Schwingkreis die meiste Energie aufnimmt.',
+    mat: ['Funktionsgenerator', 'Spulen 300 / 600 und 600 / 1200 Windungen (ohne Kern)', 'Steckplatte', 'Kondensator 0,1 µF', 'Multimeter ESCOLA 10'],
+    steps: ['Die linke Spule gehört zum Sender, die rechte bildet mit Kondensator und Strommesser den Empfänger.', 'Verändere die Frequenz von 2500 Hz bis 4000 Hz und lies die Stromstärke ab.', 'Trage die Werte in „Messreihe“ ein und bestimme die Resonanzfrequenz.', 'Vergrößere den Abstand der Spulen.'],
+    ausw: 'Bei der Eigenfrequenz f_0 = 1/(2π·√(L·C)) ist die Stromstärke am größten. Mit L ≈ 24 mH und 0,1 µF sind das etwa 3,2 kHz.',
+    own: ['f', 'Hz', 'I', 'mA'], build(b) { b.dev('board', 460, 40); const g = b.dev('fg', 14, 40, { wave: 'sine', f: 2800, a: 5 }), p = b.dev('l300', 150, 580), q = b.dev('l600', 360, 580); b.cab(g, 'hi', p.id + ':a', 'red').cab(g, 'lo', p.id + ':e', 'blue'); b.part('c01', [4, 2], [4, 3]); b.cab(q, 'a', [5, 2], 'red').cab(q, 'e', [4, 6], 'blue'); b.mess(1180, 60, 'mA30', [5, 4], [5, 5]); } },
+  { id: 'taster', grp: 'Schwingungen', t: 'Kapazitiver Sensortaster', q: 'Abitur LK 2020',
+    ziel: 'Zeige, wie sich die Eigenfrequenz ändert, wenn eine zusätzliche Kapazität dazukommt.',
+    mat: ['Funktionsgenerator', 'Steckplatte', 'Spule 600 Windungen mit U- und I-Kern', 'Kondensatoren 1 µF und 0,1 µF', 'Hebelschalter', 'Multimeter ESCOLA 10'],
+    steps: ['Bestimme bei offenem Schalter die Frequenz mit der größten Stromstärke (180 Hz bis 230 Hz).', 'Schließe den Schalter: Der zweite Kondensator steht für den Finger. Bestimme die neue Eigenfrequenz.', 'Vergleiche beide Werte mit der Rechnung.'],
+    ausw: 'f_0 = 1/(2π·√(L·C)): Eine größere Kapazität verkleinert die Eigenfrequenz, hier von etwa 205 Hz auf etwa 196 Hz.',
+    own: ['f', 'Hz', 'I', 'mA'], build(b) { b.gen({ wave: 'sine', f: 190, a: 5 }); b.col(4, ['bridge', 'c1', null, 'bridge', null]).part('sw', [5, 2], [6, 2], { on: false }).part('c01', [7, 2], [7, 3]).br([5, 3, 6, 3]); const l = b.dev('l300', 740, 580, { core: 'UI' }); b.cab(l, 'a', [4, 4], 'red').cab(l, 'e', [4, 5], 'blue'); b.mess(110, 300, 'mA100', [4, 8], [4, 9]); } },
+
+  { id: 'indw', ac: 1, grp: 'Wechselstromwiderstände', t: 'Induktivität einer Spule', q: 'Abitur LK 2016; GK 2015, 2016, 2020, 2024',
+    ziel: 'Bestimme die Induktivität einer Spule ohne und mit Eisenkern aus Spannung und Stromstärke.',
+    mat: ['Netzgerät AC / DC (blau)', 'Spule 600 / 1200 Windungen', 'I-Kern', '2 Multimeter ESCOLA 10'],
+    steps: ['Miss Spannung und Stromstärke bei Wechselspannung (50 Hz) ohne Eisenkern.', 'Setze den I-Kern ein und miss erneut.', 'Bestimme den ohmschen Widerstand am Gleichspannungsausgang oder lies ihn auf der Spule ab (18 Ω).', 'Berechne beide Induktivitäten.'],
+    ausw: 'Z = U/I und X_L = √(Z² − R²), daraus L = X_L/(2π·f). Ein Metallteil in der Nähe vergrößert L: So arbeiten Metalldetektoren und Induktionsschleifen.',
+    build(b) { const s = b.dev('blue', 40, 40, { on: true, u: 6 }), l = b.dev('l600', 470, 400), a = b.dev('esc', 100, 340, { rng: 'A1', mode: 'ac' }), v = b.dev('esc', 800, 200, { rng: 'V10', mode: 'ac' }); b.cab(s, 'ac1', a.id + ':A', 'red').cab(a, 'com', l.id + ':a', 'red').cab(l, 'e', s.id + ':ac2', 'blue').cab(v, 'V', l.id + ':a', 'red').cab(v, 'com', l.id + ':e', 'blue'); } },
+  { id: 'xc', ac: 1, grp: 'Wechselstromwiderstände', t: 'Kapazität und Wechselstromstärke', q: 'Abitur GK 2018, Bremsscheiben; GK 2020 (Nachtermin), Füllstände',
+    ziel: 'Bestimme die Kapazität eines Kondensators aus Wechselspannung und Stromstärke.',
+    mat: ['Netzgerät AC / DC (blau)', 'Steckplatte', 'Kondensatoren 10 µF und 1 µF (bipolar)', '2 Multimeter ESCOLA 10'],
+    steps: ['Miss drei Wertepaare für Spannung und Stromstärke bei 50 Hz.', 'Berechne die Kapazität und vergleiche mit der Herstellerangabe.', 'Ersetze 10 µF durch 1 µF.'],
+    ausw: 'X_C = U/I = 1/(2π·f·C), daraus C = I/(2π·f·U). Je kleiner die Kapazität, desto kleiner die Stromstärke.',
+    build(b) { b.wechsel(6); b.col(4, ['bridge', null, 'c10']); b.mess(1110, 40, 'mA30', [4, 2], [4, 3]); b.mess(1366, 40, 'V10', [5, 4], [5, 5]); } },
+  { id: 'rcz', ac: 1, grp: 'Wechselstromwiderstände', t: 'Reihenschaltung von Kondensator und Widerstand', q: 'Abitur LK 2017, Sportmedizin; LK 2023 (Nachtermin), Elektret-Kondensatormikrofon',
+    ziel: 'Untersuche die Teilspannungen und den Scheinwiderstand einer Reihenschaltung aus C und R bei 50 Hz.',
+    mat: ['Netzgerät AC / DC (blau)', 'Steckplatte', 'Kondensator 1 µF', 'Widerstand 1 kΩ (auch 5,1 kΩ)', '2 Multimeter ESCOLA 10'],
+    steps: ['Miss Gesamtspannung und Stromstärke und berechne Z.', 'Miss die Spannungen am Kondensator und am Widerstand. Vergleiche ihre Summe mit der Gesamtspannung.', 'Tausche R gegen 5,1 kΩ und C gegen 10 µF.'],
+    ausw: 'Z = √(R² + X_C²), mit 1 µF und 1 kΩ etwa 3,3 kΩ. Die Teilspannungen sind phasenverschoben und dürfen nicht einfach addiert werden.',
+    build(b) { b.wechsel(12); b.col(4, ['bridge', null, 'c1', 'r1k']); b.mess(1110, 40, 'mA10', [4, 2], [4, 3]); b.mess(1366, 40, 'V10', [5, 6], [5, 7]); } },
+  { id: 'tief', ac: 1, grp: 'Wechselstromwiderstände', t: 'Tiefpass: Klangregler einer E-Gitarre', q: 'Abitur LK 2019',
+    ziel: 'Untersuche die Spannung am Kondensator in Abhängigkeit von der Frequenz.',
+    mat: ['Funktionsgenerator', 'Steckplatte', 'Kondensator 0,1 µF', 'Widerstand 5,1 kΩ', '2 Multimeter ESCOLA 10'],
+    steps: ['Das linke Multimeter zeigt die Eingangsspannung, das rechte die Spannung am Kondensator.', 'Miss für mindestens fünf Frequenzen zwischen 50 Hz und 2000 Hz.', 'Bestimme die Grenzfrequenz: Dort ist die Ausgangsspannung auf 71 % der Eingangsspannung gesunken.'],
+    ausw: 'Die Grenzfrequenz ist f_g = 1/(2π·R·C), hier etwa 310 Hz. Hohe Frequenzen werden abgeschwächt, der Klang wird dumpfer.',
+    own: ['f', 'Hz', 'U', 'V'], build(b) { b.gen({ wave: 'sine', f: 100, a: 7 }); b.col(4, ['bridge', 'r5k1', 'c01']); b.mess(110, 300, 'V10', [1, 0], [1, 9]); b.mess(1180, 60, 'V10', [5, 4], [5, 5]); } },
+  { id: 'hoch', ac: 1, grp: 'Wechselstromwiderstände', t: 'Hochpass', q: 'Abitur LK 2015, Der Hochpassfilter',
+    ziel: 'Untersuche die Spannung am Widerstand in Abhängigkeit von der Frequenz.',
+    mat: ['Funktionsgenerator', 'Steckplatte', 'Kondensator 0,1 µF', 'Widerstand 5,1 kΩ', '2 Multimeter ESCOLA 10'],
+    steps: ['Das linke Multimeter zeigt die Eingangsspannung, das rechte die Spannung am Widerstand.', 'Miss für mindestens fünf Frequenzen zwischen 50 Hz und 2000 Hz.', 'Bestimme die Grenzfrequenz und vergleiche mit dem Tiefpass.'],
+    ausw: 'Die Grenzfrequenz ist f_g = 1/(2π·R·C), hier etwa 310 Hz. Niedrige Frequenzen werden abgeschwächt, weil der Kondensator dort einen großen Wechselstromwiderstand hat.',
+    own: ['f', 'Hz', 'U', 'V'], build(b) { b.gen({ wave: 'sine', f: 100, a: 7 }); b.col(4, ['bridge', 'c01', 'r5k1']); b.mess(110, 300, 'V10', [1, 0], [1, 9]); b.mess(1180, 60, 'V10', [5, 4], [5, 5]); } },
+  { id: 'weiche', ac: 1, grp: 'Wechselstromwiderstände', t: 'Frequenzweiche: Trennfrequenz einer Siebkette', q: 'Abitur LK 2024',
+    ziel: 'Bestimme die Frequenz, bei der die Stromstärke in einer Reihenschaltung aus Spule und Kondensator am größten ist.',
+    mat: ['Funktionsgenerator', 'Steckplatte', 'Kondensator 1 µF', 'Spule 300 Windungen mit I-Kern', 'Multimeter ESCOLA 10'],
+    steps: ['Verändere die Frequenz zwischen 1200 Hz und 2500 Hz.', 'Suche die Frequenz mit der größten Stromstärke.', 'Vergleiche mit der Rechnung.'],
+    ausw: 'Bei der Trennfrequenz sind induktiver und kapazitiver Widerstand gleich groß: f_0 = 1/(2π·√(L·C)). Mit L ≈ 8 mH und 1 µF sind das etwa 1,8 kHz.',
+    own: ['f', 'Hz', 'I', 'mA'], build(b) { b.gen({ wave: 'sine', f: 1500, a: 1.5 }); b.col(4, ['bridge', 'c1', null, 'bridge', null]); const l = b.dev('l300', 700, 580, { core: 'I' }); b.cab(l, 'a', [4, 4], 'red').cab(l, 'm', [4, 5], 'blue'); b.mess(110, 300, 'mA300', [4, 8], [4, 9]); } },
+);
+/* Fundstellen in den Abiturklausuren bei den schon vorhandenen Experimenten */
+for (const [id, s] of Object.entries({
+  rc: 'Abitur LK 2015, GK 2022', rcp: 'Abitur LK 2018, LK 2022', rcr: 'Abitur LK 2017 (Nachtermin)', blitz: 'Abitur GK 2021', bx: 'Abitur LK und GK 2025', fall: 'Abitur LK und GK 2025 (Nachtermin)',
+  indac: 'Abitur GK 2017, GK 2023 (Nachtermin), LK 2024 (Nachtermin)', trafo: 'Abitur GK 2023', selbst: 'Induktion 12',
+})) EXPS.find(e => e.id === id).q += '; ' + s;
+
 /* ===== Schaltskizze: automatisch aus dem Aufbau gezeichnet ===== */
 function nameAll(st) {
   const used = {}; for (const o of [...st.parts, ...st.devs]) if (o.nm) used[o.nm] = 1;
@@ -912,7 +1308,8 @@ const SY = {                                                   // senkrecht, Ans
   V: () => SY.lead(13) + '<circle r="13" class="w"/>', A: () => SY.V(), motor: () => SY.V(),
   ear: () => '<path d="M0-32V-8H8M0 32V8H8"/><rect x="8" y="-14" width="8" height="28" class="w"/><path d="M16-14V14" stroke-width="3"/>',
 };
-const LETTER = { V: 'V', A: 'A', motor: 'M' };
+Object.assign(SY, { gen: () => SY.V(), mv: () => SY.lead(18) + '<rect x="-16" y="-18" width="32" height="36" class="w"/>', leit: () => SY.lead(20) + '<rect x="-5" y="-20" width="10" height="40" class="k"/>' });
+const LETTER = { V: 'V', A: 'A', motor: 'M', gen: 'G', mv: 'MV' };
 
 function schemComps(st) {
   nameAll(st);
@@ -932,7 +1329,7 @@ function schemComps(st) {
   }
   const deg = {}; for (const c of st.cables) for (const r of [c.a, c.b]) deg[r] = 1;
   for (const d of st.devs) {
-    const D = DEVS[d.type], T = t => d.id + ':' + t;
+    const D = DEVS[d.type], T = t => d.id + ':' + t; if (GER[D.kind]) { GER[D.kind].schem?.(d, T, add, (...t) => t.some(q => deg[T(q)])); continue; }
     switch (D.kind) {
       case 'ln': add(d.id, 'dc', [T('+'), T('-')], d.nm, '', { src: 1 }); break;
       case 'blue': if (deg[T('dc+')] || deg[T('dc-')]) add(d.id, 'dc', [T('dc+'), T('dc-')], d.nm, '', { src: 1 }); if (deg[T('ac1')] || deg[T('ac2')]) add(d.id + '~', 'ac', [T('ac1'), T('ac2')], d.nm, '~ 50 Hz', { src: 1 }); break;
@@ -942,7 +1339,7 @@ function schemComps(st) {
       case 'si': add(d.id, 'A', [T('+'), T('-')], 'A', '', { m: 1 }); break;
       case 'coil': {
         const core = d.p.core !== 'none', N = D.N;
-        if (deg[T('m')]) { add(d.id + 'a', 'coil', [T('a'), T('m')], d.nm, num(N / 2, 5) + ' Wdg.', { core }); add(d.id + 'b', 'coil', [T('m'), T('e')], d.nm, num(N / 2, 5) + ' Wdg.', { core }); }
+        if (deg[T('m')]) { if (deg[T('a')]) add(d.id + 'a', 'coil', [T('a'), T('m')], d.nm, num(N / 2, 5) + ' Wdg.', { core }); if (deg[T('e')]) add(d.id + 'b', 'coil', [T('m'), T('e')], d.nm, num(N / 2, 5) + ' Wdg.', { core }); }
         else add(d.id, 'coil', [T('a'), T('e')], d.nm, (N >= 1e4 ? '10 000' : N) + ' Wdg.', { core });
       }
     }
@@ -1258,7 +1655,7 @@ function escSVG(d) {
 const knobW = (x, y, r, a, k) => `<g data-knob="${k}" class="knob"><circle cx="${x + 2}" cy="${y + 4}" r="${r}" fill="#0004"/><circle cx="${x}" cy="${y}" r="${r}" fill="#cfcfca"/>${Array.from({ length: 18 }, (_, i) => `<path d="M${x} ${y - r + 4}V${y - r}" stroke="#aaa" stroke-width="2" transform="rotate(${a + i * 20} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r * 0.72}" fill="url(#gKnob)" stroke="#bbb"/><path d="M${x} ${y - r * 0.3}V${y - r + 2}" stroke="#222" stroke-width="3" transform="rotate(${a} ${x} ${y})"/></g>`;
 const rocker = (x, y, on, red) => `<g data-act="power" class="tog"><rect x="${x}" y="${y}" width="50" height="34" rx="3" fill="#0c0c0c"/><rect x="${x + 4}" y="${y + 4}" width="21" height="26" fill="${on ? (red ? '#ff3b22' : '#050505') : red ? '#7a150c' : '#2a2a2a'}"/><rect x="${x + 25}" y="${y + 4}" width="21" height="26" fill="${on ? (red ? '#ff6a4d' : '#2d2d2d') : red ? '#5a0f08' : '#080808'}"/><path d="M${x + 14.500} ${y + 12}V${y + 22}" stroke="#fff" stroke-width="2"/><circle cx="${x + 35.500}" cy="${y + 17}" r="4.500" fill="none" stroke="#fff" stroke-width="1.600"/></g>`;
 function devSVG(d) {
-  const D = DEVS[d.type], id = d.id; let s = '';
+  const D = DEVS[d.type], id = d.id; let s = ''; if (GER[D.kind]) return GER[D.kind].svg(d);
   switch (D.kind) {
     case 'board': s = BOARD_SVG; break;
     case 'esc': s = escSVG(d); break;
@@ -1320,7 +1717,8 @@ function coilSVG(d) {
   const D = DEVS[d.type], sock = (x) => `<circle cx="${x}" cy="50" r="8.500" fill="url(#gRing)"/>`, N = D.N, f = v => v >= 1000 && v !== 1200 ? String(v).replace(/(\d)(\d{3})$/, '$1 $2') : v;
   let s = '', core = d.p.core;
   const bar = (y, a, b) => `<rect x="${a}" y="${y}" width="${b - a}" height="36" fill="url(#gFe)" stroke="#555a5e"/>`;
-  if (core === 'I') s += bar(57, -24, 220);
+  const rod = CORES[core]?.rod; if (core === 'I') s += bar(57, -24, 220);
+  if (rod === 1) s += '<rect x="-24" y="67" width="244" height="16" rx="8" fill="url(#gMetal)" stroke="#666"/>'; else if (rod) for (let i = 0; i < rod; i++) { const y = 75 + (i - (rod - 1) / 2) * Math.min(5, 30 / rod); s += `<path d="M-22 ${y}H212L220 ${y}" stroke="#6b7177" stroke-width="3"/><path d="M-23 ${y - 3}V${y + 3}" stroke="#444" stroke-width="3"/>`; }
   if (core === 'U' || core === 'UI') { s += bar(57, -44, 200) + bar(237, -44, 200) + `<rect x="-46" y="57" width="38" height="216" fill="#8c9195" stroke="#555a5e"/><circle cx="-27" cy="75" r="5" fill="#333"/><circle cx="-27" cy="255" r="5" fill="#333"/>`; if (core === 'UI') s += `<rect x="201" y="57" width="38" height="216" fill="#969ba0" stroke="#555a5e"/><circle cx="220" cy="75" r="5" fill="#333"/><circle cx="220" cy="255" r="5" fill="#333"/>`; }
   s += `<rect x="8" y="8" width="180" height="134" rx="4" fill="url(#gCu)"/>${Array.from({ length: 36 }, (_, i) => `<path d="M${12 + i * 4.900} 108V140" stroke="#5e2a14" stroke-opacity=".5"/>`).join('')}<rect x="0" y="0" width="11" height="150" rx="2" fill="#1a1c1e"/><rect x="185" y="0" width="11" height="150" rx="2" fill="#1a1c1e"/><rect x="11" y="4" width="174" height="106" fill="#c6c8cb" stroke="#9b9da0"/>`;
   s += T_(98, 17, 'nicht für Netzspannung!', 9.500, 'text-anchor="middle" fill="#111"') + `<path d="M22 100V66m-3 6l3-7 3 7" stroke="#111" fill="none" stroke-width="1.200"/>` + T_(69, 38, f(N / 2), 11, 'text-anchor="middle" fill="#111"') + T_(127, 38, f(N / 2), 11, 'text-anchor="middle" fill="#111"') + '<path d="M40 60V80H56M156 60V80H140M50 34H40V40M88 34H108M98 34V40M146 34H156V40" fill="none" stroke="#111"/>' + T_(98, 84, f(N) + ' Wdg.', 13, 'text-anchor="middle" fill="#111"') + T_(30, 104, D.wire, 9.500, 'fill="#111"') + T_(98, 104, si(D.Imax, 'A'), 9.500, 'text-anchor="middle" fill="#111"') + T_(180, 104, si(D.Rw, 'Ω'), 9.500, 'text-anchor="end" fill="#111"') + sock(40) + sock(98) + sock(156);
@@ -1333,7 +1731,7 @@ function springInner(y, m) {                                     // y: Auslenkun
 /* --- Kabel mit 4-mm-Steckern --- */
 const CABC = { red: ['#c21f2b', '#8d121b'], blue: ['#1f86d6', '#125a96'], black: ['#1d1f22', '#000'], yellow: ['#f0b90b', '#a97f00'], green: ['#2a9d4a', '#17672d'] };
 function termDir(d, t) {
-  const T = v => turnD(v, d);
+  const T = v => turnD(v, d); if (GER[DEVS[d.type].kind]) return GER[DEVS[d.type].kind].dir;
   switch (DEVS[d.type].kind) { case 'esc': return [0, -1]; case 'ln': case 'blue': return [0, 1]; case 'fg': return [0, -1]; case 'sv': return T([-1, 0]); case 'si': return [...T([t === '+' ? 1 : -1, 0]), T([0, -1])]; case 'coil': return T([0, -1]); } return null;
 }
 function cableSVG(c, A, B, dA, dB, k) {
@@ -1503,12 +1901,12 @@ function addDev(type) {
   const w = D.w + 24, h = D.h + 24, hit = (x, y) => S.devs.some(d => { const b = bbox(d), m = d.type === 'si' || type === 'si' ? 48 : 14; return x < b.x + b.w + m && x + w > b.x - m && y < b.y + b.h + 14 && y + h > b.y - 14; });
   const bd = S.devs.find(d => d.type === 'board'), x0 = type === 'board' ? 300 : bd && D.cat === 'Messgeräte' ? bbox(bd).x + bbox(bd).w + 26 : 24; let best = null, bs = 1e9;
   for (let y = 40; y < 1200; y += 20) for (let x = 24; x < 1700; x += 20) { if (hit(x, y)) continue; const c = Math.abs(x - x0) + Math.abs(y - (type.startsWith('l') && type !== 'ln' ? 590 : 40)) * 1.4 + (x + w > 1540 ? 500 : 0) + (y + h > 940 ? 300 : 0); if (c < bs) { bs = c; best = [x, y]; } }
-  change(() => { const d = { id: 'g' + S.id++, type, x: best[0], y: best[1], p: { ...D.def } }; S.devs.push(d); sel = d.id; }); if (['ln', 'blue', 'fg', 'esc', 'mag', 'spring', 'sb'].includes(type)) setTab('set'); fitIfOut(); status();
+  change(() => { const d = { id: 'g' + S.id++, type, x: best[0], y: best[1], p: { ...D.def } }; S.devs.push(d); sel = d.id; }); if (['ln', 'blue', 'fg', 'esc', 'mag', 'spring', 'sb'].includes(type) || GER[type]) setTab('set'); fitIfOut(); status();
 }
 function bbox(d) {
   const D = DEVS[d.type]; if (d.type === 'mag' && d.p.rot && d.p.tl) { const P = [[-50, -13], [50, -13], [-50, 13], [50, 13]].map(([x, y]) => tilt([y, x], d.p.tl)), X = P.map(p => p[0]), Y = P.map(p => p[1]); return { x: d.x + 50 + Math.min(...X), y: d.y + 13 + Math.min(...Y), w: 2 * Math.max(...X), h: 2 * Math.max(...Y) }; }
   if (d.type === 'mag' && d.p.rot) return { x: d.x + 37, y: d.y - 37, w: 26, h: 100 };
-  let q = [0, 0, D.w, D.h]; if (D.kind === 'coil') q = d.p.core === 'U' || d.p.core === 'UI' ? [-46, 0, 239, 273] : d.p.core === 'I' ? [-24, 0, 220, 150] : [0, 0, 196, 150];
+  let q = [0, 0, D.w, D.h]; if (D.kind === 'coil') q = longCore(d.p.core) ? [-46, 0, 239, 273] : d.p.core !== 'none' && d.p.core !== 'shared' ? [-24, 0, 220, 150] : [0, 0, 196, 150];
   if (d.p.tl) { const [cx, cy] = devMid(d), P = [[0, 1], [2, 1], [0, 3], [2, 3]].map(([i, j]) => turnD([q[i] - cx, q[j] - cy], d)), X = P.map(p => p[0]), Y = P.map(p => p[1]), x = Math.min(...X), y = Math.min(...Y); return { x: d.x + cx + x, y: d.y + cy + y, w: Math.max(...X) - x, h: Math.max(...Y) - y }; }
   const k = quarter(d), [cx, cy] = devMid(d), [a, b] = turnV([q[0] - cx, q[1] - cy], k), [c, e] = turnV([q[2] - cx, q[3] - cy], k); return { x: d.x + cx + Math.min(a, c), y: d.y + cy + Math.min(b, e), w: Math.abs(a - c), h: Math.abs(b - e) };
 }
@@ -1578,7 +1976,7 @@ function status() {
 }
 
 /* ---------- Zeichnen ---------- */
-const Z = { board: 0, sb: 1, mag: 1, spring: 1, coil: 2 };
+const zOf = d => GER[DEVS[d.type].kind]?.z ?? Z[DEVS[d.type].kind] ?? 3, Z = { board: 0, sb: 1, mag: 1, spring: 1, coil: 2 };
 function devInner(d) {
   let s = devSVG(d); const D = DEVS[d.type], B = bbox(d); if (d.nm && D.kind !== 'board') { const c = D.kind === 'coil', q = quarter(d), y = d.type === 'esc' ? D.h + 20 : c && q & 1 ? -10 : c || canTurn(d) ? (c ? 0 : B.y - d.y) - (d.type === 'sv' && q === 3 ? 34 : 7) : D.kind === 'sb' ? -4 : -6; const nm = c && q & 1 && d.p.tl ? tilt([84, -84], d.p.tl) : d.type === 'sb' ? [[84, -83], [152, 15], [52, 1], [152, -75]][q] : null; s += `<text x="${nm ? 98 + nm[0] : c && q & 1 ? 178 : canTurn(d) && !c ? B.x - d.x + 4 : 4}" y="${nm ? 75 + nm[1] : y}" class="nm">${({ esc: 'Multimeter ' }[d.type] || '') + (d.type === 'esc' ? d.nm.slice(1) : d.type === 'sb' ? `B<tspan dy="5" font-size="75%">${d.p.ax || 'x'}</tspan>` : d.nm)}</text>`; }
   if (sel === d.id) { const b = bbox(d); s += `<rect x="${b.x - d.x - 6}" y="${b.y - d.y - 6}" width="${b.w + 12}" height="${b.h + 12}" rx="9" class="selr"/>`; }
@@ -1586,10 +1984,11 @@ function devInner(d) {
 }
 function render() {
   const tg = nextTargets(), u = pinUse(); let h = DEFS + '<g id="table">';
-  const ds = [...S.devs].sort((a, b) => (Z[DEVS[a.type].kind] ?? 3) - (Z[DEVS[b.type].kind] ?? 3)), bd = ds.filter(d => d.type === 'board'), rest = ds.filter(d => d.type !== 'board');
+  const ds = [...S.devs].sort((a, b) => zOf(a) - zOf(b)), bd = ds.filter(d => d.type === 'board'), rest = ds.filter(d => d.type !== 'board');
   const G = d => `<g data-dev="${d.id}" class="dev" transform="translate(${d.x},${d.y})" ${d.type === 'sb' || d.type === 'spring' || d.type === 'mag' ? '' : 'filter="url(#fSh)"'}>${devInner(d)}</g>`;
   rest.sort((a, b) => (DEVS[a.type].kind === 'coil') - (DEVS[b.type].kind === 'coil')); const ci = rest.findIndex(d => DEVS[d.type].kind === 'coil'), R = rest.map(G); R.splice(ci < 0 ? R.length : ci, 0, `<g id="tube" pointer-events="none">${tubeHTML()}</g>`);   // Rohr liegt über dem Magneten und unter der Spule
   h += bd.map(G).join('') + S.parts.map(p => partSVG(p, p.pins.map(refPos))).join('') + R.join('');
+  h += S.devs.map(d => GER[d.type]?.front?.(d) || '').join('');
   if (sel && part(sel)) { const q = part(sel).pins.map(refPos), x = q.map(a => a[0]), y = q.map(a => a[1]), a = Math.min(...x) - 24, b = Math.min(...y) - 24; h += `<rect x="${a}" y="${b}" width="${Math.max(...x) - a + 24}" height="${Math.max(...y) - b + 24}" rx="9" class="selr"/>`; }
   h += '<g id="cabs">' + S.cables.map((c, k) => cab(c, k)).join('') + '</g><g id="terms">';
   for (const d of S.devs) { const t = devTerms(d), B = d.type === 'board'; for (const k in t) { const r = d.id + ':' + k, x = d.x + t[k][0], y = d.y + t[k][1]; if (B && u[r]) continue; const c = tool ? (tool.pins.includes(r) ? 'pk' : tg === 'any' ? (B ? 'ok' : '') : tg ? (tg.includes(r) ? 'ok' : '') : '') : from === r ? 'pk' : ''; h += `<circle data-term="${r}" cx="${x}" cy="${y}" r="${B ? 17 : 16}" class="tm ${c}"><title>${B ? '' : esc((TERMN[DEVS[d.type].kind] || {})[k] || k)}</title></circle>`; } }
@@ -1630,7 +2029,7 @@ const IRON = 'In der Spule steckt ein Eisenkern, der Magnet kann nicht hindurchf
 /* Magnetfeldsensor und Spule mit Eisenkern: Sonde und Griff dürfen Spulenkörper und Kern nicht überdecken */
 function ironBoxes() {
   return S.devs.filter(c => DEVS[c.type].kind === 'coil' && phys.iron(c)).flatMap(c => {
-    const k = sim.coreOf(c), [cx, cy] = coilC(c), L = k === 'I' ? 122 : 144, R = k === 'I' ? 122 : k === 'U' ? 102 : 141;
+    const k = sim.coreOf(c), [cx, cy] = coilC(c), L = !longCore(k) ? 122 : 144, R = !longCore(k) ? 122 : k === 'U' ? 102 : 141;
     return [[-98, -75, 98, 75], [-L, -18, R, 18]].map(([a, b, d, e]) => { const p = turnD([a, b], c), q = turnD([d, e], c); return { a: cx + Math.min(p[0], q[0]), b: cy + Math.min(p[1], q[1]), c: cx + Math.max(p[0], q[0]), d: cy + Math.max(p[1], q[1]) }; });
   });
 }
@@ -1651,11 +2050,11 @@ function noCore() {                                              // Eisenkern au
   change(() => S.devs.forEach(d => { if (d.id === id || d.p.share === id) { d.p.core = 'none'; d.p.share = null; } }));
 }
 function dropMag(d) {
-  const k = magCoil(); if (!d || !k) return toast('Lege zuerst eine Spule auf den Tisch.'); if (phys.iron(k)) return toast(IRON); const turn = !(k.p.rot & 1) || !d.p.rot || (k.p.tl || 0) !== 90 - alphaOf(d) || (d.p.tl || 0) !== 90 - alphaOf(d); d.p.h ??= 7; placeMag(d); if (turn) after(); fitIfOut(); phys.drop(d, k, alphaOf(d)); dimDraw(); save(); if (!rec.on && sensors().length) toast('Der Magnet fällt. Starte vorher die Messung, wenn du die Spannung aufzeichnen willst.');
+  const k = magCoil(); if (!d || !k) return toast('Lege zuerst eine Spule auf den Tisch.'); if (phys.iron(k)) return toast(IRON); const turn = !(k.p.rot & 1) || !d.p.rot || (k.p.tl || 0) !== 90 - alphaOf(d) || (d.p.tl || 0) !== 90 - alphaOf(d); d.p.h ??= 7; d.p.auto = 'none'; placeMag(d); if (turn) after(); fitIfOut(); phys.drop(d, k, alphaOf(d)); dimDraw(); save(); if (!rec.on && sensors().length) toast('Der Magnet fällt. Starte vorher die Messung, wenn du die Spannung aufzeichnen willst.');
 }
 function dimHTML() {                                             // Maßpfeil und Knopf neben dem Magneten
   return S.devs.filter(d => d.type === 'mag').map(d => {
-    const m = magOver(d); if (!m || phys.S(d).fall || Math.abs(m.x) >= 70) return ''; const f = clamp(view.w / 1250, 1, 3.2), tube = tubeOf(d) && !phys.iron(m.k), y0 = m.y + halfMag(d), y1 = -98, x = -42, [bx, by] = m.tl && !m.ok ? [d.x + 30, d.y + 13 + 50 + 24 * f] : m.P(44 + (m.tl ? 10 * f : 0), m.ok ? m.y : m.y + 27);
+    const m = magOver(d); if (!m || phys.S(d).fall || (d.p.auto || 'none') !== 'none' || Math.abs(m.x) >= 70) return ''; const f = clamp(view.w / 1250, 1, 3.2), tube = tubeOf(d) && !phys.iron(m.k), y0 = m.y + halfMag(d), y1 = -98, x = -42, [bx, by] = m.tl && !m.ok ? [d.x + 30, d.y + 13 + 50 + 24 * f] : m.P(44 + (m.tl ? 10 * f : 0), m.ok ? m.y : m.y + 27);
     if (phys.iron(m.k)) { const f = Math.max(1, view.w / svg.getBoundingClientRect().width); return `<g data-nocore="1" class="fall" transform="translate(${bx},${by}) scale(${f})"><rect y="-17" width="212" height="34" rx="9" fill="#5b6470"/><text x="12" y="5" font-size="15" font-weight="600" fill="#fff">Eisenkern herausnehmen</text></g>`; }
     const [tx, ty] = m.P(x - 12, (y0 + y1) / 2), G = `<g transform="translate(${m.cx},${m.cy}) rotate(${-m.tl})">`; let s = '';
     if (m.ok && m.h > 0.4) s += G + `<path d="M${x - 8} ${y0}H${tube ? -20 : -14}M${x - 8} ${y1}H-70M${x} ${y0}V${y1}M${x - 4} ${y0 + 8}L${x} ${y0}L${x + 4} ${y0 + 8}M${x - 4} ${y1 - 8}L${x} ${y1}L${x + 4} ${y1 - 8}" fill="none" stroke="#16305c" stroke-width="${1.6 * f}"/>${tube ? '' : `<path d="M-17 ${y0}V${y1}M17 ${y0}V${y1}" stroke="#a98f5c" stroke-width="${1.5 * f}" stroke-dasharray="7 5"/>`}</g><text transform="translate(${tx},${ty + 6 + m.tl / 6 * f}) scale(${f})" text-anchor="end" class="nm">${m.tl ? 's' : 'h'} = ${fix(m.h, 1)} cm</text>`;
@@ -1701,13 +2100,14 @@ function frameDyn(now = performance.now(), dtR = 0.016) {
     } else if (['sv', 'si', 'sb'].includes(d.type) && now - (d._t || 0) > 160) {
       const el = document.getElementById('va-' + d.id); if (el) { d._t = now; const l = liveVal(d); el.textContent = l.blocked ? 'Kern im Weg' : d.type === 'sb' ? fix(sensVal(d), d.p.rng === 5 ? 3 : 1) + ' mT' : d.type === 'sv' ? fix(sensVal(d), 3) + ' V' : Math.abs(l.v) < 1 ? fix(sensVal(d) * 1000, 1) + ' mA' : '> 1 A'; }
     } else if (d.type === 'spring') { const g = $('#sp-' + d.id), y = (phys.S(d).y || 0) * PXCM; if (g && g._y !== y + '/' + d.p.m) { g.innerHTML = springInner(y, d.p.m); g._y = y + '/' + d.p.m; } }
-    else if (d.type === 'mag') { const p = phys.pos(d), g = svg.querySelector(`[data-dev="${d.id}"]`); g?.setAttribute('transform', `translate(${p.x - 50},${p.y - 13})`); }
+    else if (d.type === 'mag') { const p = phys.pos(d), g = svg.querySelector(`[data-dev="${d.id}"]`); g?.setAttribute('transform', `translate(${p.x - 50},${p.y - 13})` + (p.a ? ` rotate(${p.a} 50 13)` : '')); }
+    else GER[d.type]?.dyn?.(d);
   }
   for (const p of S.parts) {
     const D = PARTS[p.type]; let b = 0, fi = 0;
     if (D.kind === 'lamp') { const T = sim.mem[p.id]?.T || 295; b = clamp((T / 2700) ** 8.5, 0, 1.7); if (p.p.out || p.p.dead) b = 0; fi = clamp(Math.max(0, T - 780) / 700, 0, 1); b = Math.min(1, b * 0.9 + (T > 1000 ? 0.03 : 0)); const el = document.getElementById('gl-' + p.id); if (el) { el.setAttribute('opacity', b ** 0.62); el.setAttribute('r', 34 + 62 * b ** 0.5); } document.getElementById('fi-' + p.id)?.setAttribute('opacity', fi); }
     else if (D.kind === 'led') { const i = Math.max(0, sim.avg?.[p.id]?.i || 0); b = clamp((i / 0.015) ** 0.6, 0, 1); document.getElementById('gl-' + p.id)?.setAttribute('opacity', b); document.getElementById('fi-' + p.id)?.setAttribute('opacity', b * 0.8); }
-    else if (D.kind === 'glimm') { const i = Math.abs(sim.ui(p.id).i), q = p._g = Math.max(i > 1e-4 ? 1 : 0, (p._g || 0) * 0.85); document.getElementById('gl-' + p.id)?.setAttribute('opacity', q > 0.02 ? q : 0); }
+    else if (D.kind === 'glimm') { const m = sim.M(p.id), i = m.pk || 0; m.pk = 0; const q = p._g = Math.max(clamp((i / 0.05) ** 0.45, 0, 1), (p._g || 0) * 0.9); document.getElementById('gl-' + p.id)?.setAttribute('opacity', q > 0.02 ? q : 0); }
     else if (D.kind === 'motor') document.getElementById('ro-' + p.id)?.setAttribute('transform', `rotate(${((sim.mem[p.id]?.phi || 0) * 9) % 360})`);
   }
 }
@@ -1721,6 +2121,7 @@ function loop(now) {
   avgSpeed += 0.05 * (done / n - avgSpeed); frameDyn(now, real); if (now - slowT > 450) { slowT = now; slow(); } if (rec.on || rec.dirty) { if (now - (rec.dr || 0) > 60) { rec.dr = now; rec.dirty = false; drawRec(); } } requestAnimationFrame(loop);
 }
 sim.onTrip = d => toast('Die Sicherung am Netzgerät AC / DC ist herausgesprungen (weißer Rand am Knopf „Reset“). Behebe den Fehler und drücke sie dann wieder hinein.', 1);
+phys.onIron = () => { toast(IRON); panel(); };
 sim.onBurn = p => toast(`${p.nm || 'Lampe'} ist durchgebrannt: Die Spannung war zu hoch. Bauteil anklicken und Lampe wechseln.`, 1);
 const sensors = () => S.devs.filter(d => ['sv', 'si', 'sb'].includes(d.type));
 const HYST = { sv: 0.015, si: 0.0008, sb: 0.12 };                  // Rauschen darf den Trigger nicht auslösen
@@ -1751,7 +2152,7 @@ function delRun(id) { if (id === rec.rid) { rec.on = rec.active = false; rec.arm
 function delRuns() { rec.on = rec.active = false; rec.arm = null; rec.old = rec.old.filter(q => q.mode !== rec.mode); rec.meta = null; rec.t = []; rec.ch = {}; rec.pts = []; rec.why = ''; rec.cuts = []; runsChanged(); }
 function recStart() {
   const l = sensors(); if (!l.length) return toast('Schließe zuerst einen Sensor an.'); if (allRuns().filter(hasData).length >= 10) return toast('Es passen höchstens 10 Messungen in ein Diagramm. Lösche zuerst eine.');
-  const again = chart?.cur; bank(); const used = allRuns().map(q => q.no); let no = 1; while (used.includes(no)) no++; const mg = S.devs.find(d => d.type === 'mag'), h = rec.mode === 't' && mg && magCoil() && !phys.iron(magCoil()) ? `, ${alphaOf(mg) < 90 ? 's' : 'h'} = ${deN(mg.p.h ?? 7)} cm${alphaOf(mg) < 90 ? `, α = ${alphaOf(mg)}°` : ''}` : '';
+  const again = chart?.cur; bank(); const used = allRuns().map(q => q.no); let no = 1; while (used.includes(no)) no++; const mg = S.devs.find(d => d.type === 'mag'), h = rec.mode === 't' && mg && (mg.p.auto || 'none') === 'none' && mg.p.rot && magCoil() && !phys.iron(magCoil()) ? `, ${alphaOf(mg) < 90 ? 's' : 'h'} = ${deN(mg.p.h ?? 7)} cm${alphaOf(mg) < 90 ? `, α = ${alphaOf(mg)}°` : ''}` : '';
   rec.no = no; rec.rid = rec.sid = Date.now() + Math.random(); rec.name = 'Messung ' + no + h; rec.rfs = rec.fs; rec.meta = l.map(meta);
   if (rec.mode === 'xy') rec.active = true; else { rec.ids = l.map(d => d.id); rec.ids.forEach(i => rec.ch[i] = []); rec.t0 = sim.t; rec.next = sim.t; rec.why = ''; rec.arm = rec.ids.includes(rec.st.ch) ? {} : null; rec.end = rec.ids.includes(rec.sp.ch) ? {} : null; rec.on = true; }
   clearMarks(); panel();
@@ -1765,7 +2166,9 @@ function recPoint() {
 /* Lage der Spitze zur nächsten Spule: a längs der Sonde, b quer; par: Sonde und Spulenachse sind parallel */
 function sbRel(sb) { const c = nearCoil(sb); if (!c) return null; const [x, y] = sbTip(sb), [cx, cy] = coilC(c), [ex, ey] = sbDir(sb); return { c, a: (x - cx) * ex + (y - cy) * ey, b: (y - cy) * ex - (x - cx) * ey, par: (quarter(sb) & 1) === (c.p.rot & 1) && !c.p.tl }; }
 function sbPut(sb, a, b) { const [cx, cy] = coilC(nearCoil(sb)), [ex, ey] = sbDir(sb), [tx, ty] = sbTip(sb); sb.x += cx + a * ex - b * ey - tx; sb.y += cy + a * ey + b * ex - ty; }
-function sbPos(sb) { const q = sbRel(sb); return q ? q.a / PXCM : 0; }
+function sbPos(sb) {                                             // ohne Spule: Abstand der Spitze vom Magneten
+  const q = sbRel(sb); if (q) return q.a / PXCM; const [x, y] = sbTip(sb), [ex, ey] = sbDir(sb), m = S.devs.filter(d => d.type === 'mag').map(d => phys.pos(d)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; return m ? ((x - m.x) * ex + (y - m.y) * ey) / PXCM : 0;
+}
 const nearCoil = d => { const [x, y] = d.type === 'sb' ? sbTip(d) : [d.x, d.y + 30], D = c => Math.hypot(coilC(c)[0] - x, coilC(c)[1] - y); return S.devs.filter(c => DEVS[c.type].kind === 'coil').sort((a, b) => D(a) - D(b))[0]; };
 let chart;
 const lbl = (n, u) => n.replace(/\d+/, q => [...q].map(c => '₀₁₂₃₄₅₆₇₈₉'[c]).join('')) + ' in ' + u;
@@ -1785,8 +2188,8 @@ function armText() { const t = rec.st, m = (rec.meta || []).find(q => q.id === t
 function hints() {
   const o = [], A = id => sim.avg?.[id];
   for (const d of S.devs) {
-    const a = A(d.id);
-    if (d.type === 'ln' && d.p.on) { const e = sim.byId[d.id]; if (e?.mode === 'cc' && a && a.u < 0.25 && d.p.u > 0.5 && d.p.i > 0.02) o.push(['bad', 'Kurzschluss: Die Pole des Netzgeräts sind (fast) direkt verbunden. Prüfe auch, ob ein Amperemeter parallel geschaltet ist.']); else if (e?.mode === 'cc' && d.p.u > 0 && !['bi', 'bx'].includes(curExp?.id)) o.push(['info', `Die Strombegrenzung des Netzgeräts ist aktiv (CC): Der Strom wird auf ${si(d.p.i, 'A')} begrenzt.`]); }
+    const a = A(d.id); GER[d.type]?.hint?.(d, o, sim);
+    if (d.type === 'ln' && d.p.on) { const e = sim.byId[d.id]; if (e?.mode === 'cc' && a && a.u < 0.25 && d.p.u > 0.5 && d.p.i > 0.02 && !S.devs.some(q => q.type === 'swing' && cabUse(q.id + ':a').length)) o.push(['bad', 'Kurzschluss: Die Pole des Netzgeräts sind (fast) direkt verbunden. Prüfe auch, ob ein Amperemeter parallel geschaltet ist.']); else if (e?.mode === 'cc' && d.p.u > 0 && !['bi', 'bx', 'komp', 'kraft', 'dreh', 'walt', 'weide'].includes(curExp?.id)) o.push(['info', `Die Strombegrenzung des Netzgeräts ist aktiv (CC): Der Strom wird auf ${si(d.p.i, 'A')} begrenzt.`]); }
     if (d.type === 'fg' && d.p.wave !== 'off' && sim.byId[d.id]?.m.g < 0.97) o.push(['bad', 'Der Funktionsgenerator ist überlastet: Er liefert höchstens 1 A, die Spannung am Ausgang bricht ein.']);
     if (d.type === 'blue') {
       const e = sim.byId[d.id], g = sim.byId[d.id + '~'], m = sim.M(d.id), n = d.nm ? ` ${d.nm}` : '';
@@ -1812,6 +2215,7 @@ function hints() {
   for (const p of S.parts) {
     const D = PARTS[p.type], a = A(p.id); if (!a) continue;
     if (D.kind === 'elko' && a.u < -0.8) o.push(['bad', `${p.nm}: Der Elektrolytkondensator ist falsch gepolt. Der Pluspol gehört an die Seite mit +.`]);
+    if (D.Umax && a.u > D.Umax * 1.03) o.push(['bad', `${p.nm}: Der Superkondensator verträgt höchstens ${deN(D.Umax)} V. Verringere die Spannung.`]);
     if (D.kind === 'res' && a.ur * a.ir > 2.2) o.push(['warn', `${p.nm}: Der Widerstand setzt ${si(a.ur * a.ir, 'W', 2)} um und wird sehr heiß.`]);
     if (D.kind === 'diode' && a.i > 1.2) o.push(['warn', `${p.nm}: Die Stromstärke in der Diode ist zu groß. Schalte einen Widerstand in Reihe.`]);
     if (D.kind === 'lamp' && !p.p.dead && (sim.mem[p.id]?.T || 0) > 3150) o.push(['warn', `${p.nm}: Die Lampe wird mit zu hoher Spannung betrieben und kann durchbrennen.`]);
@@ -1854,7 +2258,7 @@ function setHTML() {
     const D = PARTS[p.type]; let h = `<h2>${p.nm ? sub(p.nm) + ': ' : ''}${D.n}</h2><p class="mut">Best.-Nr. ${D.nr} · ${D.box}</p>`;
     if (D.kind === 'sw') h += seg(p.id, 'on', p.p.on, [[true, 'geschlossen'], [false, 'geöffnet']]);
     if (D.kind === 'sw3') h += seg(p.id, 'pos', p.p.pos, [[0, 'Kontakt A'], [1, 'Kontakt B']]);
-    if (D.kind === 'pot') h += sl(p.id, 'k', 'Schleifer (0 = A, 1 = B)', p.p.k, 0, 1, 0.01, '');
+    if (D.kind === 'pot') h += sl(p.id, 'k', 'Schleifer (0 = A, 1 = B)', p.p.k, 0, 1, 0.01, '') + `<p class="mut">Drehwinkel des Schleifers: ${Math.round(p.p.k * 270)}° von 270°</p>`;
     if (D.kind === 'ldr' || D.kind === 'pd') h += sl(p.id, 'light', 'Beleuchtung', p.p.light, 0, 100, 1, '%'); if (D.kind === 'ntc' || D.kind === 'ptc') h += sl(p.id, 'T', 'Temperatur', p.p.T, 0, 120, 1, '°C');
     if (D.kind === 'lamp' || D.kind === 'glimm') h += p.p.dead ? '<p class="warn">Der Glühdraht ist durchgebrannt.</p><button class="b" data-c="newlamp">Neue Lampe einsetzen</button>' : seg(p.id, 'out', !!p.p.out, [[false, 'eingedreht'], [true, 'herausgedreht']]);
     if (D.kind === 'elko' || D.kind === 'cap') h += '<button class="b" data-c="discharge">Kondensator entladen (kurzschließen)</button>'; if (D.kind === 'ear') h += '<button class="b" data-c="tone">Ton anhören</button>';
@@ -1873,12 +2277,15 @@ function setHTML() {
       const other = S.devs.find(c => DEVS[c.type].kind === 'coil' && c.id !== d.id && c.p.share !== d.id), sh = d.p.core === 'shared';
       h += `<p class="mut">${D.N} Windungen (Abgriff bei ${D.N / 2}), ${si(D.Rw, 'Ω')}, höchstens ${si(D.Imax, 'A')}, Länge 5,0 cm</p><label class="sel"><span>Eisenkern</span><select data-sel="${d.id}:core">${Object.keys(CORES).map(k => `<option value="${k}" ${d.p.core === k ? 'selected' : ''}>${CORES[k].n}</option>`).join('')}${other || sh ? `<option value="shared" ${sh ? 'selected' : ''}>auf dem Kern von ${dev(d.p.share)?.nm || other.nm}</option>` : ''}</select></label><button class="b" data-c="turn">Um 90° drehen</button><p class="mut">Zwei Spulen mit gleicher Achse sind magnetisch gekoppelt. Je kleiner der Abstand, desto stärker.</p>`;
     }
-    if (d.type === 'mag' || d.type === 'spring') h += magPanel(d);
+    if (d.type === 'mag' || d.type === 'spring') h += magPanel(d); if (d.type === 'mag') h += autoPanel(d);
+    if (GER[d.type]) h += GER[d.type].panel(d) + (GER[d.type].live ? `<table class="lv">${GER[d.type].live(d).map((q, i) => row(q[0], 'xl' + i)).join('')}</table>` : '');
     if (d.type === 'board') h += '<p class="mut">Universal-Steckplatte 20402. Graue Linien sind leitend verbunden: oben und unten je eine Schiene, dazwischen Vierer- und Zweiergruppen. Steckelemente überbrücken die Lücken.</p><button class="b" data-c="turn">Um 90° drehen</button> <button class="b" data-c="clearboard">Platte leer räumen</button>';
     return h + `<div class="bt"><button class="b" data-c="lupe">Heranzoomen</button>${del}</div>`;
   }
   return '<h2>Einstellen</h2><p>Klicke auf ein Gerät, ein Bauteil oder ein Kabel. Hier erscheinen dann die Einstellungen.</p><ul class="ls"><li><b>Kabel:</b> erste Buchse anklicken, dann zweite Buchse.</li><li><b>Steckelement:</b> links auswählen, dann erste und zweite Buchse anklicken.</li><li><b>Schalter:</b> direkt auf den Hebel klicken.</li><li><b>Regler und Drehschalter:</b> anklicken und ziehen oder Mausrad.</li><li><b>Tisch bewegen:</b> freie Fläche ziehen, Mausrad oder zwei Finger zum Zoomen.</li><li><b>Drehen:</b> Steckplatte, Spule, Spannungs-, Stromstärke- oder Magnetfeldsensor anklicken und „90° drehen“ wählen (oder Taste R).</li><li><b>Löschen:</b> auswählen und Entf drücken.</li></ul>';
 }
+/* selbsttätige Bewegung des Magneten: Schwingung längs der Magnetachse oder Drehung */
+const autoPanel = d => { const a = d.p.auto || 'none'; return `<h3>Bewegung</h3>${seg(d.id, 'auto', a, [['none', 'von Hand'], ['osc', 'hin und her'], ['spin', 'dreht sich']])}` + (a === 'osc' ? sl(d.id, 'fA', 'Auslenkung', d.p.fA ?? 3, 0.2, 6, 0.1, 'cm') : '') + (a === 'none' ? '' : sl(d.id, 'ff', a === 'osc' ? 'Frequenz' : 'Drehfrequenz', d.p.ff ?? 1, 0.2, 10, 0.1, 'Hz')); };
 const sub = s => esc(s).replace(/(\d+)$/, '<sub>$1</sub>');
 function escPanel(d) {
   const r = escR(d.p.rng), G = (t, u) => `<div class="rg"><b>${t}</b>${ESC_R.filter(u).map(q => `<button data-s="${d.id}:rng:${q.id}" class="${q.id === r.id ? 'on' : ''}">${q.lab}</button>`).join('')}</div>`;
@@ -1903,7 +2310,7 @@ function magPanel(d) {
 }
 function liveSet() {
   const d = dev(sel); if (tab === 'set' && d) {
-    const q = (i, s) => { const e = document.getElementById(i); if (e) e.textContent = s; };
+    const q = (i, s) => { const e = document.getElementById(i); if (e) e.textContent = s; }; GER[d.type]?.live?.(d).forEach((e, i) => q('xl' + i, e[1]));
     if (['sv', 'si', 'sb'].includes(d.type)) { const l = liveVal(d); q('lv0', l.blocked ? 'Eisenkern im Weg' : l.unit === 'A' ? si(l.v, 'A') : fix(l.v, l.unit === 'V' ? 3 : 2) + ' ' + l.unit); q('lv1', nearCoil(d) ? fix(sbPos(d), 1) + ' cm' : '–'); }
     if (d.type === 'esc' && reveal[d.id]) { const { r, v, f } = escReading(d), k = isTen(r) ? 10 : 3, cz = d.p.mode === 'cz'; q('e0', `${k}er-Skala${cz ? ', Nullpunkt in der Mitte' : ''}`); q('e1', fix(clamp(f, -0.05, 1.07) * k, 2)); q('e2', Math.abs(f) > 1.07 ? 'außerhalb der Skala' : fix(v / (r.u === 'mA' ? 1e-3 : 1), r.fs / (r.u === 'mA' ? 1e-3 : 1) >= 30 ? 1 : r.fs / (r.u === 'mA' ? 1e-3 : 1) >= 3 ? 2 : 3) + ' ' + (r.u === 'mA' ? 'mA' : r.u[0])); }
   }
@@ -2006,21 +2413,21 @@ function ownDraw() { const [X, Y] = ownData(); ownChart.s = [{ x: X, y: Y, label
 
 /* --- Reiter Experimente --- */
 function expHTML() {
-  if (curExp) { const e = curExp; return `<button class="b sm" data-c="back">← Alle Experimente</button><h2>${e.t}</h2><p class="mut">${e.q}</p><p><b>${e.ziel}</b></p><h3>Material</h3><ul class="ls">${e.mat.map(m => `<li>${m}</li>`).join('')}</ul><div class="bt"><button class="b pri" data-c="load">Fertigen Aufbau laden</button><button class="b" data-c="selfb">Selbst aufbauen</button></div><h3>Aufträge</h3><ol class="ls">${e.steps.map(m => `<li>${m}</li>`).join('')}</ol><details class="aw"><summary>Auswertung (Hilfe)</summary><p>${fmt(e.ausw)}</p></details>`; }
-  const g = {}; EXPS.forEach(e => (g[e.grp] ||= []).push(e)); return `<h2>Experimente</h2><p>Baue frei auf dem Tisch oder wähle ein Experiment.</p><button class="b" data-c="free">Freies Experimentieren (Steckplatte und Netzgerät)</button>` + Object.keys(g).map(k => `<h3>${k}</h3><div class="ex">${g[k].map(e => `<button data-exp="${e.id}">${e.t}<small>${e.q}</small></button>`).join('')}</div>`).join('');
+  if (curExp) { const e = curExp; return `<button class="b sm" data-c="back">← Alle Experimente</button><h2>${e.t}</h2><p class="mut">${e.q}</p>${e.ac ? `<p class="acn">${AC_NOTE}</p>` : ''}<p><b>${e.ziel}</b></p><h3>Material</h3><ul class="ls">${e.mat.map(m => `<li>${m}</li>`).join('')}</ul><div class="bt"><button class="b pri" data-c="load">Fertigen Aufbau laden</button><button class="b" data-c="selfb">Selbst aufbauen</button></div><h3>Aufträge</h3><ol class="ls">${e.steps.map(m => `<li>${m}</li>`).join('')}</ol><details class="aw"><summary>Auswertung (Hilfe)</summary><p>${fmt(e.ausw)}</p></details>`; }
+  const g = {}; EXPS.forEach(e => (g[e.grp] ||= []).push(e)); return `<h2>Experimente</h2><p>Baue frei auf dem Tisch oder wähle ein Experiment.</p><button class="b" data-c="free">Freies Experimentieren (Steckplatte und Netzgerät)</button>` + Object.keys(g).map(k => `<h3>${k}</h3><div class="ex">${g[k].map(e => `<button data-exp="${e.id}">${e.t}<small>${e.q}</small>${e.ac ? `<small class="acn">${AC_NOTE}</small>` : ''}</button>`).join('')}</div>`).join('');
 }
-const fmt = s => esc(s).replace(/1\/\(4π²·f_0²·C\)/, frac('1', '4π² · f<sub>0</sub>² · C')).replace(/1\/\(2π·√\(L·C\)\)/, frac('1', '2π · √(L · C)')).replace(/t_H\/\(ln\(2\)·R\)/, frac('t<sub>H</sub>', 'ln(2) · R')).replace(/1\/2·C·U²/, frac('1', '2') + ' · C · U²').replace(/√\(m\/D\)/, '√(' + frac('m', 'D') + ')').replace(/µ_0·N\/ℓ/, frac('µ<sub>0</sub> · N', 'ℓ')).replace(/U_1\/U_2 = N_1\/N_2/, frac('U<sub>1</sub>', 'U<sub>2</sub>') + ' = ' + frac('N<sub>1</sub>', 'N<sub>2</sub>')).replace(/I_C\/I_B/, frac('I<sub>C</sub>', 'I<sub>B</sub>')).replace(/([A-Za-zµ])_(ges|ind|\w)/g, '$1<sub>$2</sub>').replace(/·/g, ' · ').replace(/ {2,}/g, ' ');
-function prep(e) { if (!e) return; const ty = { sv: 'sv', si: 'si', sb: 'sb' }; rec.on = rec.active = false; rec.t = []; rec.pts = []; rec.meta = null; rec.old = []; rec.cuts = []; rec.hide = false; rec.ch = {}; rec.out = ''; rec.ySel = {}; if (chart) { chart.fit = null; chart.cur = null; chart.zoom = null; } rec.mode = e.chan === 'xy' ? 'xy' : 't'; if (e.rec) { rec.fs = e.rec.fs; rec.T = e.rec.T; } else rec.T = 0; rec.arm = rec.end = null; rec.why = ''; rec.st = { ch: '', dir: 'up', v: 0.1, ...e.rec?.st }; rec.sp = { ch: '', dir: 'down', v: 0.1 }; rec.pre = e.rec?.pre || 0; if (e.rec?.st) rec.st.ch = S.devs.find(d => d.type === 'sv')?.id || ''; const f = t => S.devs.find(d => d.type === t)?.id; rec.x = e.chan === 'xy' ? (e.x === 'pos' ? 'pos' : f(e.x) || 't') : 't'; if (e.x === 'pos') { } if (e.id === 'lc') Object.assign(own, { xn: 'f', xu: 'Hz', yn: 'I', yu: 'mA' }); }
+const fmt = s => esc(s).replace(/([\wÛπµ²]+)\/(?:\(((?:[^()]|\([^()]*\))*)\)|([\wℓµ²]+))/g, (_, a, b, c) => frac(a, b || c)).replace(/([A-Za-zµ])_(ges|ind|mit|ohne|\w)/g, '$1<sub>$2</sub>').replace(/·/g, ' · ').replace(/ {2,}/g, ' ');
+function prep(e) { if (!e) return; const ty = { sv: 'sv', si: 'si', sb: 'sb' }; rec.on = rec.active = false; rec.t = []; rec.pts = []; rec.meta = null; rec.old = []; rec.cuts = []; rec.hide = false; rec.ch = {}; rec.out = ''; rec.ySel = {}; if (chart) { chart.fit = null; chart.cur = null; chart.zoom = null; } rec.mode = e.chan === 'xy' ? 'xy' : 't'; if (e.rec) { rec.fs = e.rec.fs; rec.T = e.rec.T; } else rec.T = 0; rec.arm = rec.end = null; rec.why = ''; rec.st = { ch: '', dir: 'up', v: 0.1, ...e.rec?.st }; rec.sp = { ch: '', dir: 'down', v: 0.1 }; rec.pre = e.rec?.pre || 0; if (e.rec?.st) rec.st.ch = S.devs.find(d => d.type === 'sv')?.id || ''; const f = t => S.devs.find(d => d.type === t)?.id; rec.x = e.chan === 'xy' ? (e.x === 'pos' ? 'pos' : f(e.x) || 't') : 't'; if (e.x === 'pos') { } const w = e.own || (e.id === 'lc' ? ['f', 'Hz', 'I', 'mA'] : null); if (w) Object.assign(own, { xn: w[0], xu: w[1], yn: w[2], yu: w[3] }); }
 function loadExp(e) { snap(); const b = new Builder(); e.build(b); S = b.s; sim.mem = {}; phys.m = {}; sel = tool = from = null; skz = null; after(); prep(e); fit(); status(); trayMark(); panel(); toast('Aufbau geladen. Du kannst alles verändern.'); }
-function selfBuild(e) { const b = new Builder(); e.build(b); const t = b.s.devs; snap(); S = newState(); t.forEach(d => S.devs.push({ ...d, p: { ...DEVS[d.type].def, ...(DEVS[d.type].kind === 'coil' || d.type === 'mag' ? { rot: d.p.rot, tube: d.p.tube } : {}) } })); S.id = b.s.id; sim.mem = {}; phys.m = {}; sel = null; skz = null; after(); prep(e); fit(); status(); toast('Die Geräte liegen bereit. Verdrahte jetzt selbst.'); }
+function selfBuild(e) { const b = new Builder(); e.build(b); const t = b.s.devs; snap(); S = newState(); t.forEach(d => S.devs.push({ ...d, p: { ...DEVS[d.type].def, ...(DEVS[d.type].kind === 'coil' || d.type === 'mag' ? { rot: d.p.rot, tube: d.p.tube, auto: d.p.auto, fA: d.p.fA ?? 3, ff: d.p.ff ?? 1 } : {}) } })); S.id = b.s.id; sim.mem = {}; phys.m = {}; sel = null; skz = null; after(); prep(e); fit(); status(); toast('Die Geräte liegen bereit. Verdrahte jetzt selbst.'); }
 
 /* ---------- Bedienung ---------- */
 function act(a, el) {
   const id = el?.closest('[data-dev]')?.dataset.dev || el?.closest('[data-part]')?.dataset.part, o = dev(id) || part(id); if (!o) return; const [k, v] = a.split(':'); sel = o.id;
-  if (k === 'power') param(o, 'on', !o.p.on); if (k === 'toggle') o.type === 'sw3' ? param(o, 'pos', o.p.pos ? 0 : 1) : param(o, 'on', !o.p.on); if (k === 'rng') { reveal[o.id + 'c'] = null; param(o, 'rng', v); } if (k === 'mode') param(o, 'mode', v); if (k === 'reset') return pushFuse(o); if (k === 'vol') param(o, 'u', +v); if (k === 'wave') param(o, 'wave', v); if (tab !== 'mess' && tab !== 'exp') setTab('set');
+  if (k === 'x') { GER[o.type].cmd(o, v); return setTab('set'); } if (k === 'power') param(o, 'on', !o.p.on); if (k === 'toggle') o.type === 'sw3' ? param(o, 'pos', o.p.pos ? 0 : 1) : param(o, 'on', !o.p.on); if (k === 'rng') { reveal[o.id + 'c'] = null; param(o, 'rng', v); } if (k === 'mode') param(o, 'mode', v); if (k === 'reset') return pushFuse(o); if (k === 'vol') param(o, 'u', +v); if (k === 'wave') param(o, 'wave', v); if (tab !== 'mess' && tab !== 'exp') setTab('set');
 }
 const F_MIN = 0.05, F_MAX = 50000;
-const KN = { ln: { u: [0, 18, 0.1], i: [0, 3, 0.01] }, blue: { step: [1, 12, 1, 'u'] }, fg: { a: [0, 7.5, 0.05] }, esc: { rng: 1 }, pot: { k: [0, 1, 0.01] } };
+const KN = { amp: { ri: 1, g: [0, 5, 1], tc: 1 }, ln: { u: [0, 18, 0.1], i: [0, 3, 0.01] }, blue: { step: [1, 12, 1, 'u'] }, fg: { a: [0, 7.5, 0.05] }, esc: { rng: 1 }, pot: { k: [0, 1, 0.01] } };
 /* Frequenz des Funktionsgenerators: Schieberegler logarithmisch, Knopf mit tempoabhängiger Schrittweite */
 const fPos = f => Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN), fRound = f => { const s = 10 ** (Math.floor(Math.log10(f) + 1e-9) - 2); return clamp(+(Math.round(f / s) * s).toPrecision(6), F_MIN, F_MAX); };
 /* Sicherung eindrücken: Besteht der Fehler noch, springt sie sofort wieder heraus, weil sie noch warm ist */
@@ -2030,12 +2437,13 @@ function pushFuse(o) {
 }
 function turn(o, k, steps) {                                     // Regler um n Rasten drehen
   if (o.type === 'esc') { const i = ESC_R.findIndex(r => r.id === o.p.rng), n = clamp(i + Math.sign(steps), 0, ESC_R.length - 1); if (n !== i) { reveal[o.id + 'c'] = null; param(o, 'rng', ESC_R[n].id, true); panel(); } return; }
+  if (o.type === 'amp' && k !== 'g') { const w = k === 'ri' ? ['el', 'low'] : [0, 0.1, 0.3, 1, 3]; param(o, k, w[clamp(w.indexOf(o.p[k]) + Math.sign(steps), 0, w.length - 1)], true); panel(); return; }
   if (k === 'wave') { const w = ['off', 'sine', 'triangle', 'square']; param(o, 'wave', w[clamp(w.indexOf(o.p.wave) + Math.sign(steps), 0, 3)], true); panel(); return; }
   if (o.type === 'fg' && k === 'f') {
     const now = performance.now(), v = Math.abs(steps) / clamp(now - (o._ft || 0), 8, 400), fine = Math.max(0.01, 10 ** (Math.floor(Math.log10(o.p.f) + 1e-9) - 3)), st = fine * (v < 0.02 ? 1 : v < 0.05 ? 5 : v < 0.12 ? 20 : 60); o._ft = now;
     param(o, 'f', clamp(+(Math.round((o.p.f + steps * st) / fine) * fine).toPrecision(8), F_MIN, F_MAX), true); return syncInputs(o, 'f');
   }
-  const K = PARTS[o.type]?.kind === 'pot' ? KN.pot.k : KN[o.type][k], key = K[3] || k, st = K[2]; param(o, key, +clamp(o.p[key] + steps * st, K[0], K[1]).toFixed(3), true); syncInputs(o, key);
+  const K = PARTS[o.type]?.kind === 'pot' ? KN.pot.k : KN[o.type][k], key = K[3] || k, st = K[2]; param(o, key, +clamp(o.p[key] + steps * st, K[0], K[1]).toFixed(3), true); syncInputs(o, key); if (o.type === 'amp') panel();
 }
 const syncInputs = (o, k) => { const a = $(`[data-p="${o.id}:${k}"]`), b = $(`[data-n="${o.id}:${k}"]`); if (a) a.value = o.type === 'fg' && k === 'f' ? fPos(o.p.f) : o.p[k]; if (b) b.value = String(o.p[k]).replace('.', ','); };
 let ptr = new Map(), drag = null;
@@ -2052,7 +2460,7 @@ svg.addEventListener('pointermove', e => {
   if (ptr.has(e.pointerId)) ptr.set(e.pointerId, [e.clientX, e.clientY]); if (!drag) return;
   if (drag.k === 'pinch') { if (ptr.size < 2) return; const d = pd(), c = pc(), r = svg.getBoundingClientRect(); view.x -= (c[0] - drag.c[0]) / r.width * view.w; view.y -= (c[1] - drag.c[1]) / r.height * view.h; zoomAt(drag.d / d, ...c); drag.d = d; drag.c = c; return; }
   drag.mv = Math.max(drag.mv, Math.hypot(e.clientX - drag.s[0], e.clientY - drag.s[1])); if (drag.mv < 5) return;
-  if (drag.k === 'knob') { const dx = e.clientX - drag.last[0], dy = e.clientY - drag.last[1]; drag.last = [e.clientX, e.clientY]; drag.acc += (dx - dy) / (drag.o.type === 'esc' || drag.kn === 'step' || drag.kn === 'wave' ? 14 : 3); const n = Math.trunc(drag.acc); if (n) { drag.acc -= n; if (sel !== drag.o.id) { sel = drag.o.id; } turn(drag.o, drag.kn, n); } return; }
+  if (drag.k === 'knob') { const dx = e.clientX - drag.last[0], dy = e.clientY - drag.last[1]; drag.last = [e.clientX, e.clientY]; drag.acc += (dx - dy) / (drag.o.type === 'esc' || drag.kn === 'step' || drag.kn === 'wave' || drag.o.type === 'amp' ? 14 : 3); const n = Math.trunc(drag.acc); if (n) { drag.acc -= n; if (sel !== drag.o.id) { sel = drag.o.id; } turn(drag.o, drag.kn, n); } return; }
   if (drag.k === 'pan' || (drag.k === 'devlazy' && (tool || from))) { drag.v ||= { ...view }; const r = svg.getBoundingClientRect(); view.x = drag.v.x - (e.clientX - drag.s[0]) / r.width * view.w; view.y = drag.v.y - (e.clientY - drag.s[1]) / r.height * view.h; setView(); return; }
   if (drag.k === 'dev' || drag.k === 'devlazy') { const w = toW(e), dx = w[0] - drag.w[0], dy = w[1] - drag.w[1]; if (drag.d.type === 'sb') { if (sbSlide(drag.d, drag.o[0] + dx, drag.o[1] + dy) && !drag.told) { drag.told = 1; toast(IRONSB); } } else { drag.d.x = drag.o[0] + dx; drag.d.y = drag.o[1] + dy; } drag.dep.forEach(([c, x, y]) => { c.x = x + dx; c.y = y + dy; }); drag.moved = 1; moveDev(drag.d); drag.dep.forEach(q => moveDev(q[0])); }
 });
@@ -2087,6 +2495,7 @@ const setVal = (id, k, v) => {
 };
 document.addEventListener('click', e => {
   const cs = e.target.closest('[data-cs]'); if (cs) { const [a, k, v] = cs.dataset.cs.split('|'); if (a === 'rec') { rec[k] = v; chart.fit = null; } else rec[k.split(':')[0]].ch = v; return panel(); }
+  const xb = e.target.closest('[data-x]'); if (xb) { const [i, c] = xb.dataset.x.split(':'), o = dev(i); return GER[o.type].cmd(o, c); }
   const b = e.target.closest('[data-s],[data-c],[data-exp],[data-f],[data-rs],[data-rd]'); if (!b) return; if (b.dataset.rs) { rec.sid = +b.dataset.rs; return runsChanged(true); } if (b.dataset.rd) return delRun(+b.dataset.rd); if (b.dataset.s) { const [i, k, ...v] = b.dataset.s.split(':'); return setVal(i, k, v.join(':')); } if (b.dataset.exp) { curExp = EXPS.find(q => q.id === b.dataset.exp); $('#panel').scrollTop = 0; return panel(); } if (b.dataset.f) { const o = dev(sel); return param(o, 'f', clamp(+(o.p.f + +b.dataset.f).toFixed(3), F_MIN, F_MAX)); }
   const c = b.dataset.c, o = dev(sel), p = part(sel);
   const A = {
