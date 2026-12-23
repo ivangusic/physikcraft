@@ -3097,11 +3097,14 @@ function drawRec() { if (!chart || !chart.cv.isConnected) return; const q = seri
 function armText() { const t = rec.st, m = (rec.meta || []).find(q => q.id === t.ch), y = rec.ch[t.ch] || []; return `Wartet auf den Starttrigger: ${subH(lbl(m.nm, m.u))} ${t.dir === 'up' ? 'steigend über' : 'fallend unter'} ${deN(t.v)}. Aktuell: ${fix(y.at(-1) || 0, 3)}`; }
 
 /* ---------- Hinweise des Laborassistenten ---------- */
+/* misst schon ein Gerät den Strom? Dann braucht es den Hinweis zur Anzeige des Netzgeräts nicht */
+const strommesser = () => S.devs.some(d => (d.type === 'si' || (d.type === 'esc' && escR(d.p.rng).u !== 'V')) && Math.abs(sim.avg?.[d.id]?.i || 0) > 1e-5);
 function hints() {
   const o = [], A = id => sim.avg?.[id];
   for (const d of S.devs) {
     const a = A(d.id); GER[d.type]?.hint?.(d, o, sim);
     if (d.type === 'ln' && d.p.on) { const e = sim.byId[d.id]; if (e?.mode === 'cc' && a && a.u < 0.25 && d.p.u > 0.5 && d.p.i > 0.02 && !S.devs.some(q => q.type === 'swing' && cabUse(q.id + ':a').length)) o.push(['bad', 'Kurzschluss: Die Pole des Netzgeräts sind (fast) direkt verbunden. Prüfe auch, ob ein Amperemeter parallel geschaltet ist.']); else if (e?.mode === 'cc' && d.p.u > 0 && !['bi', 'bx', 'komp', 'kraft', 'dreh', 'walt', 'weide'].includes(curExp?.id)) o.push(['info', `Die Strombegrenzung des Netzgeräts ist aktiv (CC): Der Strom wird auf ${si(d.p.i, 'A')} begrenzt.`]); }
+    if (d.type === 'ln' && d.p.on && a && -a.i > 1e-4 && -a.i < 0.005 && !strommesser()) o.push(['info', `Netzgerät${d.nm ? ' ' + d.nm : ''}: Es fließt ein kleiner Strom unter 10 mA, den die Anzeige nicht mehr auflöst. Miss ihn mit dem ESCOLA 10${ohneSi() ? '' : ' oder dem Stromstärkesensor'}.`]);
     if (d.type === 'fg' && d.p.wave !== 'off' && sim.byId[d.id]?.m.g < 0.97) o.push(['bad', 'Der Funktionsgenerator ist überlastet: Er liefert höchstens 1 A, die Spannung am Ausgang bricht ein.']);
     if (d.type === 'blue') {
       const e = sim.byId[d.id], g = sim.byId[d.id + '~'], m = sim.M(d.id), n = d.nm ? ` ${d.nm}` : '';
