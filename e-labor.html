@@ -33,11 +33,26 @@ h2{font-size:19px;margin:4px 0 6px;line-height:1.25}h3{font-size:15px;margin:16p
 #mk{display:none}#mk.on{display:flex;flex-wrap:wrap;gap:5px;padding:7px 8px;background:#fff6e0;border-top:1px solid #f0d49a;align-items:center;font-size:13px}#mk span{width:100%}.full #mk span{width:auto;margin-right:8px}#cv{cursor:crosshair}
 .cs{display:inline-flex;flex-wrap:wrap;gap:4px}.cs button{border:1px solid #b8c2cd;border-radius:7px;background:#fff;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer}.cs button.on{background:#1e66c8;color:#fff;border-color:#1e66c8}.cs button:disabled{opacity:.6}.xa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}sub{font-size:.75em;line-height:0}
 .acn{display:block;margin:6px 0;padding:5px 9px;border-radius:7px;background:#fff4d6;color:#7a4a00!important;border-left:4px solid #e6a100;font-size:13px}
+#lasche{display:none}
+/* Smartphone (Klasse phone setzt 80_ui.js): Hochformat mit Feld von unten, Querformat mit Feld von rechts, Lasche immer sichtbar */
+body.phone,body.phone.noside,body.phone.notray,body.phone.notray.noside{grid-template:46px minmax(0,1fr) auto 50px/minmax(0,1fr)}
+body.phone header{gap:6px;padding:0 8px}body.phone header h1,body.phone header .sp,body.phone header [data-c=tray],body.phone header [data-c=side],body.phone header [data-c=zin],body.phone header [data-c=zout]{display:none}body.phone header [data-c=fit]{order:-1}
+body.phone main,body.phone.notray main{grid-column:1;grid-row:2}
+body.phone aside,body.phone #tray{position:static;grid-column:1;grid-row:3;width:auto;height:52vh;height:52dvh;border:0;border-top:3px solid #2b7de0;box-shadow:0 -4px 14px #0003}
+body.phone.noside aside,body.phone.notray #tray{display:none}body.phone #panel{padding:10px 14px 24px}body.phone .items{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}body.phone #tabs button{padding:11px 0}
+body.phone #lasche{display:flex;grid-column:1;grid-row:4;background:#16305c;padding:5px 8px;gap:8px}
+#lasche button{flex:1;border:1px solid #ffffff3d;border-radius:9px;background:#ffffff1a;color:#fff;font:inherit;font-weight:600;cursor:pointer;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lasche button::after{content:" ▲";font-size:11px}#lasche button.on{background:#2b7de0;border-color:#2b7de0}#lasche button.on::after{content:" ▼"}
+body.phone #status{font-size:13px;line-height:18px;min-height:0;padding:6px 10px}body.phone #status.ruhe{display:none}body.phone #toast{bottom:14px;font-size:13px;width:max-content}body.phone #hints{left:6px;top:6px;max-width:94%}body.phone .h{font-size:12px;padding:5px 8px;line-height:1.3}
+body.phone .cv.full{inset:8px}
+@media(orientation:landscape){body.phone,body.phone.noside,body.phone.notray,body.phone.notray.noside{grid-template:42px minmax(0,1fr)/minmax(0,1fr) auto 42px}body.phone header button{padding:5px 8px}
+body.phone aside,body.phone #tray{grid-column:2;grid-row:2;width:min(380px,48vw);height:auto;border:0;border-left:3px solid #2b7de0;box-shadow:-4px 0 14px #0003}
+body.phone #lasche{grid-column:3;grid-row:2;flex-direction:column;padding:6px 5px}#lasche button{writing-mode:vertical-rl;transform:rotate(180deg);padding:6px 0}#lasche button::after{content:" ▲"}}
 </style></head><body>
 <header><h1><em>e</em>-Labor</h1><button data-c="tray">Bauteile</button><button data-c="undo">Rückgängig</button><button data-c="clear">Tisch abräumen</button><button data-c="savef">Speichern</button><button data-c="loadf">Laden</button><span class="sp"></span><button data-c="zout" title="Verkleinern">−</button><button data-c="fit">Alles zeigen</button><button data-c="zin" title="Vergrößern">+</button><button data-c="hints" class="on">Hinweise</button><button data-c="help">Hilfe</button><button data-c="side">Seitenfeld</button></header>
 <nav id="tray"></nav>
 <main><svg id="lab" preserveAspectRatio="xMidYMid meet"></svg><div id="hints"></div><div id="toast"></div><div id="status"></div></main>
 <aside><div id="tabs"><button data-tab="exp">Experimente</button><button data-tab="set">Einstellen</button><button data-tab="mess">Messen</button><button data-tab="own">Messreihe</button><button data-tab="schem">Schaltskizze</button></div><div id="panel"></div></aside>
+<nav id="lasche"><button data-c="tray">Bauteile</button><button data-c="side"><span id="lt"></span></button></nav>
 <div id="modal"></div><input id="file" type="file" accept=".json,application/json" hidden>
 <script>
 'use strict';
@@ -1901,7 +1916,7 @@ function addDev(type) {
   const w = D.w + 24, h = D.h + 24, hit = (x, y) => S.devs.some(d => { const b = bbox(d), m = d.type === 'si' || type === 'si' ? 48 : 14; return x < b.x + b.w + m && x + w > b.x - m && y < b.y + b.h + 14 && y + h > b.y - 14; });
   const bd = S.devs.find(d => d.type === 'board'), x0 = type === 'board' ? 300 : bd && D.cat === 'Messgeräte' ? bbox(bd).x + bbox(bd).w + 26 : 24; let best = null, bs = 1e9;
   for (let y = 40; y < 1200; y += 20) for (let x = 24; x < 1700; x += 20) { if (hit(x, y)) continue; const c = Math.abs(x - x0) + Math.abs(y - (type.startsWith('l') && type !== 'ln' ? 590 : 40)) * 1.4 + (x + w > 1540 ? 500 : 0) + (y + h > 940 ? 300 : 0); if (c < bs) { bs = c; best = [x, y]; } }
-  change(() => { const d = { id: 'g' + S.id++, type, x: best[0], y: best[1], p: { ...D.def } }; S.devs.push(d); sel = d.id; }); if (['ln', 'blue', 'fg', 'esc', 'mag', 'spring', 'sb'].includes(type) || GER[type]) setTab('set'); fitIfOut(); status();
+  change(() => { const d = { id: 'g' + S.id++, type, x: best[0], y: best[1], p: { ...D.def } }; S.devs.push(d); sel = d.id; }); if (['ln', 'blue', 'fg', 'esc', 'mag', 'spring', 'sb'].includes(type) || GER[type]) setTab('set'); trayZu(); fitIfOut(); status();
 }
 function bbox(d) {
   const D = DEVS[d.type]; if (d.type === 'mag' && d.p.rot && d.p.tl) { const P = [[-50, -13], [50, -13], [-50, 13], [50, 13]].map(([x, y]) => tilt([y, x], d.p.tl)), X = P.map(p => p[0]), Y = P.map(p => p[1]); return { x: d.x + 50 + Math.min(...X), y: d.y + 13 + Math.min(...Y), w: 2 * Math.max(...X), h: 2 * Math.max(...Y) }; }
@@ -1927,7 +1942,7 @@ function removeSel() {
 }
 
 /* ---------- Stecken ---------- */
-function setTool(type) { from = null; if (tool && tool.type === type && !tool.move) tool = null; else { if (!S.devs.some(d => d.type === 'board')) { toast('Lege zuerst die Steckplatte auf den Tisch.'); return; } tool = { type, pins: [] }; } render(); trayMark(); status(); }
+function setTool(type) { from = null; if (tool && tool.type === type && !tool.move) tool = null; else { if (!S.devs.some(d => d.type === 'board')) { toast('Lege zuerst die Steckplatte auf den Tisch.'); return; } tool = { type, pins: [] }; trayZu(); } render(); trayMark(); status(); }
 function nextTargets() {                                         // erlaubte Buchsen für den nächsten Stift
   if (!tool) return null; const D = PARTS[tool.type], u = pinUse(), n = tool.pins.length; if (!n) return null; const p0 = tool.pins[0], o = [];
   const free = r => r && !u[r] && !tool.pins.includes(r);
@@ -1972,7 +1987,7 @@ function status() {
   if (tool) { const D = PARTS[tool.type], n = tool.pins.length, w = D.pn ? D.pn[D.pins === 'line3' && n ? 1 : n] : null; s = `<b>${D.n}</b>: Klicke auf die ${['erste', 'zweite', 'dritte'][n]} Buchse${w ? ` (${w})` : ''}. <button data-c="esc">Abbrechen</button>`; }
   else if (from) s = `<b>Kabel</b> ab ${esc(termName(from))}: Klicke auf die zweite Buchse. <button data-c="esc">Abbrechen</button>`;
   else if (!S.devs.length) s = 'Lege links zuerst die Steckplatte und ein Netzgerät auf den Tisch oder öffne rechts ein Experiment.';
-  $('#status').innerHTML = s;
+  $('#status').innerHTML = s; $('#status').classList.toggle('ruhe', !tool && !from);
 }
 
 /* ---------- Zeichnen ---------- */
@@ -2244,7 +2259,14 @@ const iconBox = k => { const D = DEVS[k]; return k === 'board' ? '0 0 684 500' :
 function trayMark() { $$('#tray [data-part-add]').forEach(b => b.classList.toggle('on', tool?.type === b.dataset.partAdd)); }
 
 /* ---------- rechtes Feld ---------- */
-function setTab(t) { tab = t; document.body.classList.remove('noside'); $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); panel(); }
+/* Smartphone: Seitenfeld und Bauteilleiste sind eingeklappt und öffnen sich über die Lasche am Rand, immer nur eines von beiden.
+   Der Versuch bleibt daneben sichtbar. Ein Antippen im Versuch wechselt nur den Reiter und klappt nichts auf. */
+const phoneMQ = matchMedia('(max-width:700px),(max-height:500px) and (max-width:999px)'), phone = () => phoneMQ.matches;
+const lasche = () => { const c = document.body.classList; $('#lt').textContent = $(`#tabs [data-tab=${tab}]`).textContent; $$('#lasche button').forEach(b => { const auf = !c.contains(b.dataset.c === 'tray' ? 'notray' : 'noside'); b.classList.toggle('on', auf); b.setAttribute('aria-expanded', auf); }); };
+function klapp(k) { const c = document.body.classList, zu = c.contains(k); c.toggle(k); if (phone() && zu) c.add(k === 'noside' ? 'notray' : 'noside'); lasche(); fitSoon(); }
+function trayZu() { if (phone() && !document.body.classList.contains('notray')) klapp('notray'); }
+function phoneSet() { const c = document.body.classList; c.toggle('phone', phone()); if (phone()) c.add('noside', 'notray'); else { c.remove('notray'); c.toggle('noside', innerWidth < 1000); } lasche(); fitSoon(); }
+function setTab(t, auf) { tab = t; const c = document.body.classList; if (!phone()) c.remove('noside'); else if (auf && c.contains('noside')) klapp('noside'); lasche(); $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); panel(); }
 const sl = (id, k, l, v, a, b, s, u, extra = '') => `<label class="sl"><span>${l}</span><input type="range" data-p="${id}:${k}" min="${a}" max="${b}" step="${s}" value="${v}"><input type="text" inputmode="decimal" data-n="${id}:${k}" value="${String(v).replace('.', ',')}"><i>${u}</i></label>${extra}`;
 const seg = (id, k, v, o) => `<div class="seg">${o.map(([a, b]) => `<button data-s="${id}:${k}:${a}" class="${String(a) === String(v) ? 'on' : ''}">${b}</button>`).join('')}</div>`;
 function panel() {
@@ -2488,7 +2510,7 @@ svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up)
 function snapSb(d) { const q = sbRel(d); if (q?.par && Math.abs(q.b) < 34 && Math.abs(q.a) < 400) sbPut(d, q.a, 0); }
 svg.addEventListener('wheel', e => { e.preventDefault(); const kn = e.target.closest('[data-knob]'); if (kn) { const o = dev(e.target.closest('[data-dev]')?.dataset.dev) || part(e.target.closest('[data-part]')?.dataset.part); if (o) { sel = o.id; const now = performance.now(); if (o.type === 'esc' && now - (o._w || 0) < 130) return; o._w = now; turn(o, kn.dataset.knob, e.deltaY < 0 ? 1 : -1); save(); return; } } zoomAt(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016), e.clientX, e.clientY); }, { passive: false });
 $('#tray').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.add) addDev(b.dataset.add); if (b.dataset.partAdd) setTool(b.dataset.partAdd); if (b.dataset.col) { cabCol = b.dataset.col; $$('#tray [data-col]').forEach(q => q.classList.toggle('on', q === b)); } });
-$('#tabs').addEventListener('click', e => { const t = e.target.dataset.tab; if (t) setTab(t); });
+$('#tabs').addEventListener('click', e => { const t = e.target.dataset.tab; if (t) setTab(t, true); });
 const setVal = (id, k, v) => {
   if (id === 'rec') { if (v === rec[k]) return; if (rec.on || rec.active) recStop(); bank(); rec[k] = v; chart && (chart.fit = null, chart.cur = null, chart.zoom = null); rec.out = ''; rec.meta = null; return panel(); }
   if (id === 'cab') return change(() => { S.cables.find(c => c.id === sel).color = v; }); const o = dev(id) || part(id); if (k === 'ax' && (rec.on || rec.active)) return toast('Stoppe zuerst die Messung, bevor du die Achse wechselst.'); if (k === 'tube') return change(() => { o.p.tube = v === 'true'; if (!o.p.tube) o.p.al = 90; placeMag(o); }), fitIfOut(); if (k === 'rng' && o.type === 'esc') reveal[id + 'c'] = null; const t = o.p[k]; param(o, k, typeof t === 'boolean' || k === 'out' ? v === 'true' : typeof t === 'number' ? +v : v); if (k === 'kind' && o.type === 'mag' && magOver(o)?.ok) { placeMag(o); render(); }
@@ -2499,7 +2521,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-s],[data-c],[data-exp],[data-f],[data-rs],[data-rd]'); if (!b) return; if (b.dataset.rs) { rec.sid = +b.dataset.rs; return runsChanged(true); } if (b.dataset.rd) return delRun(+b.dataset.rd); if (b.dataset.s) { const [i, k, ...v] = b.dataset.s.split(':'); return setVal(i, k, v.join(':')); } if (b.dataset.exp) { curExp = EXPS.find(q => q.id === b.dataset.exp); $('#panel').scrollTop = 0; return panel(); } if (b.dataset.f) { const o = dev(sel); return param(o, 'f', clamp(+(o.p.f + +b.dataset.f).toFixed(3), F_MIN, F_MAX)); }
   const c = b.dataset.c, o = dev(sel), p = part(sel);
   const A = {
-    esc: () => { tool = from = null; render(); trayMark(); status(); }, del: removeSel, undo, fit, zin: () => mid(0.8), zout: () => mid(1.25), hints: () => { tips = !tips; $('[data-c=hints]').classList.toggle('on', tips); slow(); }, side: () => { document.body.classList.toggle('noside'); fitSoon(); }, tray: () => { document.body.classList.toggle('notray'); fitSoon(); }, tone: () => tone(sel),
+    esc: () => { tool = from = null; render(); trayMark(); status(); }, del: removeSel, undo, fit, zin: () => mid(0.8), zout: () => mid(1.25), hints: () => { tips = !tips; $('[data-c=hints]').classList.toggle('on', tips); slow(); }, side: () => klapp('noside'), tray: () => klapp('notray'), tone: () => tone(sel),
     clear: () => { if (!S.devs.length) return; change(() => { const i = S.id; S = newState(); S.id = i; sel = null; }); toast('Tisch abgeräumt. Mit „Rückgängig“ holst du den Aufbau zurück.'); status(); }, clearboard: () => change(() => { S.parts = S.parts.filter(q => refDev(q.pins[0]) !== o.id); S.cables = S.cables.filter(q => refDev(q.a) !== o.id && refDev(q.b) !== o.id); }),
     savef: () => dl(new Blob([JSON.stringify({ elabor: 1, S })], { type: 'application/json' }), 'e-Labor-Aufbau.json'), loadf: () => $('#file').click(),
     flip: () => change(() => { p.pins = PARTS[p.type].pins === 'pot2' ? [p.pins[1], p.pins[0], p.pins[2]] : [...p.pins].reverse(); }), move: () => { tool = { type: p.type, pins: [], move: p.id }; toast('Klicke auf die neuen Buchsen.'); render(); status(); }, newlamp: () => { sim.mem[p.id] = {}; param(p, 'dead', false); }, discharge: () => { sim.M(p.id).v = 0; sim.M(p.id).i = 0; sim.ev = 3; toast('Kondensator entladen.'); },
@@ -2514,7 +2536,7 @@ document.addEventListener('click', e => {
     draw: () => { skz = schematic(S); $('#skz').innerHTML = skzHTML(); }, skbig: () => { $('#modal').innerHTML = `<div class="box">${skz.svg}<button class="b" data-c="mclose">Schließen</button></div>`; $('#modal').classList.add('on'); }, mclose: () => $('#modal').classList.remove('on'), png,
     oadd: () => { own.rows.push(['', '']); panel(); }, oclr: () => { own.rows = [['', '']]; own.out = ''; ownChart.fit = null; panel(); }, ofit0: () => ofit(true), ofit1: () => ofit(false), ocsv: () => { const [X, Y] = ownData(); csv([[`${own.xn} in ${own.xu}`, `${own.yn} in ${own.yu}`], ...X.map((x, i) => [x, Y[i]])], 'Eigene Messreihe.csv'); },
     delruns: delRuns, xlsx: saveXlsx, dropm: () => dropMag(S.devs.find(d => d.type === 'mag')), oxlsx: () => { const [X, Y] = ownData(), k = v => Math.min(6, (String(v).split('.')[1] || '').length); if (!X.length) return toast('Trage zuerst Werte ein.'); dl(xlsxBlob([`${own.xn} in ${own.xu}`, `${own.yn} in ${own.yu}`], X.map((x, i) => [x, Y[i]]), [Math.max(...X.map(k)), Math.max(...Y.map(k))]), 'Eigene Messreihe.xlsx'); },
-    back: () => { curExp = null; panel(); }, load: () => loadExp(curExp), selfb: () => selfBuild(curExp), free: () => { snap(); S = new Builder().std().s; S.cables = []; sim.mem = {}; sel = null; after(); fit(); status(); toast('Steckplatte und Netzgerät liegen bereit.'); }, help: () => { sel = null; setTab('set'); },
+    back: () => { curExp = null; panel(); }, load: () => loadExp(curExp), selfb: () => selfBuild(curExp), free: () => { snap(); S = new Builder().std().s; S.cables = []; sim.mem = {}; sel = null; after(); fit(); status(); toast('Steckplatte und Netzgerät liegen bereit.'); }, help: () => { sel = null; setTab('set', true); },
   };
   if (c && c.startsWith('view:')) { rec.view = c.slice(5); return panel(); }
   A[c]?.();
@@ -2540,5 +2562,5 @@ addEventListener('resize', () => { const r = svg.getBoundingClientRect(); view.h
 
 /* ---------- Start ---------- */
 trayHTML(); { const q = new URLSearchParams(location.search).get('exp'), e = EXPS.find(x => x.id === q); let st = null; try { st = JSON.parse(localStorage.getItem('elabor')); } catch { } if (innerWidth < 1000) document.body.classList.add('noside'); if (e) { curExp = e; loadExp(e); } else if (st?.S?.devs?.length) { S = st.S; curExp = EXPS.find(x => x.id === st.curExp) || null; after(); prep(curExp); } else { S = new Builder().std().s; S.cables = []; after(); } }
-setTab(innerWidth < 1000 ? tab : 'exp'); if (innerWidth < 1000) document.body.classList.add('noside'); status(); requestAnimationFrame(() => { fit(); requestAnimationFrame(loop); });
+setTab(innerWidth < 1000 ? tab : 'exp'); if (innerWidth < 1000) document.body.classList.add('noside'); if (phone()) phoneSet(); phoneMQ.addEventListener('change', phoneSet); status(); requestAnimationFrame(() => { fit(); requestAnimationFrame(loop); });
 </script></body></html>
