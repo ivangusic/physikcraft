@@ -47,15 +47,33 @@ body.phone .cv.full{inset:8px}
 @media(orientation:landscape){body.phone,body.phone.noside,body.phone.notray,body.phone.notray.noside{grid-template:42px minmax(0,1fr)/minmax(0,1fr) auto 42px}body.phone header button{padding:5px 8px}
 body.phone aside,body.phone #tray{grid-column:2;grid-row:2;width:min(380px,48vw);height:auto;border:0;border-left:3px solid #2b7de0;box-shadow:-4px 0 14px #0003}
 body.phone #lasche{grid-column:3;grid-row:2;flex-direction:column;padding:6px 5px}#lasche button{writing-mode:vertical-rl;transform:rotate(180deg);padding:6px 0}#lasche button::after{content:" ▲"}}
+/* Aufgaben, Formeleditor, Zeichenfläche, Druck */
+#modus{background:#2b7de0;border-color:#2b7de0;font-weight:600}#modus::after{content:" ▾"}.ohneskz #tabs [data-tab=schem]{display:none}
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math;font-size:1.08em}.ab p{margin:8px 0}.ab input,.ab select,.box input,.box select{font:inherit}
+#modal .box.li,#modal .box.fe{text-align:left;width:min(760px,96vw)}#modal .box.kl{width:min(520px,94vw)}#modal .box.zb{width:min(980px,97vw)}.modi button{padding:14px 16px}.modi button.on{border-color:#1e66c8;background:#eef4fc}
+.afg{border-top:1px solid #dde3ea;padding:8px 0 12px}.nr{display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:6px;background:#16305c;color:#fff;font-size:13px;margin-right:4px}.be{color:#5b6875;font-size:12.5px;white-space:nowrap}
+.kst{background:#eaf0f7;border-left:4px solid #2b7de0;border-radius:8px;padding:9px 12px;margin:10px 0}.nkl,.z2{display:grid;grid-template-columns:3fr 2fr;gap:8px}.z2{grid-template-columns:1fr 1fr}.nkl label{font-size:13px;color:#5b6875}.nkl input,.erg input,.ef input,.ef select,.flt input,.lnk input,input.lk{width:100%;padding:6px 8px;border:1px solid #b8c2cd;border-radius:7px;background:#fff;color:#1c2530;font-size:15px}
+.erg{display:flex;align-items:center;gap:8px}.erg input{width:130px}input.lk{width:110px;padding:2px 6px}.opt label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;cursor:pointer}.opt input{margin-top:4px;flex:none}
+.rfw{border:1px solid #b8c2cd;border-radius:8px;background:#fff;overflow:hidden}.rfw:focus-within{border-color:#1e66c8;box-shadow:0 0 0 2px #1e66c833}.rf{min-height:64px;padding:7px 9px;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;cursor:text}.ef .rf{min-height:34px}.rf:empty::before{content:attr(data-ph);color:#8b97a3}.fxb{display:block;width:100%;border:0;border-top:1px solid #e3e6ea;background:#f4f6f9;padding:5px 9px;text-align:left;font:inherit;font-size:13px;color:#16305c;cursor:pointer}.fxb:hover{background:#e6eef8}
+.fx{display:inline-block;padding:1px 4px;margin:0 1px;border-radius:5px;background:#e8f1ff;cursor:pointer}.ord{padding-left:22px;margin:6px 0}.ord li{margin:5px 0}.ord li{background:#fff;border:1px solid #cfd7df;border-radius:8px;padding:6px 8px}.ord li span{display:inline-block;width:calc(100% - 72px);vertical-align:middle}.ord button,.be1 button{border:1px solid #b8c2cd;background:#fff;border-radius:6px;width:30px;height:30px;margin-left:4px;cursor:pointer}.ord button:disabled,.be1 button:disabled{opacity:.35}
+.ab .ed td input{width:100%;padding:6px 8px;background:none;text-align:center}.ab .ed td input[readonly]{background:#eef2f6;color:#33414f}.bild{margin:8px 0}.bild img{width:100%;border:1px solid #cfd7df;border-radius:8px;display:block;margin-bottom:5px}.zvor{display:block;width:100%;padding:0;border:1px solid #cfd7df;border-radius:8px;overflow:hidden;background:#fff;cursor:pointer}.zvor svg{display:block;width:100%;height:auto}.abg{border-top:2px solid #16305c;margin-top:14px;padding-top:12px}.abg .pri{width:100%;padding:12px}
+.zl{display:grid;grid-template-columns:1fr auto;gap:6px}.flt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.flt input{grid-column:1/-1}.opz{margin:4px 0}.opz .seg{margin:4px 0 8px}.loe{background:#fff4e8}.bed{border:1px solid #cfd7df;border-radius:10px;background:#fff;padding:9px 11px;margin:10px 0}.be1{display:flex;align-items:center}.be1 b{flex:1;color:#16305c}.ef{display:block;margin:9px 0;font-size:14px}.ef>span{display:block;color:#5b6875;font-size:13px;margin-bottom:3px}.bed summary{cursor:pointer;color:#1e66c8;font-size:14px;margin:6px 0}
+.fetb{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0;align-items:center}.fetb button{min-width:36px;min-height:36px;border:1px solid #b8c2cd;border-radius:7px;background:#fff;font:inherit;padding:3px 8px;cursor:pointer;color:#1c2530}.fetb button:hover{background:#eef3f9}.fetb button.on{background:#1e66c8;border-color:#1e66c8;color:#fff}.fetb.nb button{font-size:13px;min-height:0;padding:6px 9px}.fetb input{font:inherit;padding:5px 8px;border:1px solid #b8c2cd;border-radius:7px}
+#fef{position:relative;min-height:110px;border:2px solid #1e66c8;border-radius:10px;margin:8px 0;padding:18px 12px;cursor:text;overflow:auto;display:grid;align-items:center;background:#fff}#fem math{font-size:25px}#fec{position:absolute;width:2px;background:#1e66c8;animation:bl 1.1s steps(1) infinite;pointer-events:none}@keyframes bl{50%{opacity:0}}#fei{position:absolute;opacity:0;left:12px;top:40px;width:20px;height:20px;border:0;font-size:16px}.leer{color:#1e66c8}.latex summary{cursor:pointer;color:#1e66c8}.latex input{width:100%;font-family:ui-monospace,Consolas,monospace!important;padding:7px;border:1px solid #b8c2cd;border-radius:7px}
+.qr{text-align:center}#modal .qr svg{width:min(420px,70vw);height:auto;max-height:52vh}.lnk{display:grid;grid-template-columns:1fr auto;gap:8px}
+#zf svg{width:100%;height:auto;display:block;border:1px solid #b8c2cd;border-radius:8px;touch-action:none;cursor:crosshair}#zs button{padding:2px}#modal .zi{width:38px;height:38px;display:block}#zs .zi rect{fill:none}#zs button.on{background:#cfe2fb}
+#druck{display:none}body.phone #modal .box{padding:12px;max-height:96vh}body.phone .fetb button{min-width:32px;min-height:34px;padding:2px 6px}
+@media print{@page{size:A4;margin:0}html,body,body.phone,body.phone.noside.notray{display:block!important;height:auto;overflow:visible;background:#fff}body>*{display:none!important}body>#druck{display:block!important}#druck img{display:block;width:210mm;height:296.5mm;break-after:page}#druck img:last-child{break-after:auto}}
 </style></head><body>
-<header><h1><em>e</em>-Labor</h1><button data-c="tray">Bauteile</button><button data-c="undo">Rückgängig</button><button data-c="clear">Tisch abräumen</button><button data-c="savef">Speichern</button><button data-c="loadf">Laden</button><span class="sp"></span><button data-c="zout" title="Verkleinern">−</button><button data-c="fit">Alles zeigen</button><button data-c="zin" title="Vergrößern">+</button><button data-c="hints" class="on">Hinweise</button><button data-c="help">Hilfe</button><button data-c="side">Seitenfeld</button></header>
+<header><h1><em>e</em>-Labor</h1><button data-ab="wahlmodus" id="modus" title="Modus wechseln">Frei erforschen</button><button data-c="tray">Bauteile</button><button data-c="undo">Rückgängig</button><button data-c="clear">Tisch abräumen</button><button data-c="savef">Speichern</button><button data-c="loadf">Laden</button><span class="sp"></span><button data-c="zout" title="Verkleinern">−</button><button data-c="fit">Alles zeigen</button><button data-c="zin" title="Vergrößern">+</button><button data-c="hints" class="on">Hinweise</button><button data-c="help">Hilfe</button><button data-c="side">Seitenfeld</button></header>
 <nav id="tray"></nav>
 <main><svg id="lab" preserveAspectRatio="xMidYMid meet"></svg><div id="hints"></div><div id="toast"></div><div id="status"></div></main>
 <aside><div id="tabs"><button data-tab="exp">Experimente</button><button data-tab="set">Einstellen</button><button data-tab="mess">Messen</button><button data-tab="own">Messreihe</button><button data-tab="schem">Schaltskizze</button></div><div id="panel"></div></aside>
 <nav id="lasche"><button data-c="tray">Bauteile</button><button data-c="side"><span id="lt"></span></button></nav>
-<div id="modal"></div><input id="file" type="file" accept=".json,application/json" hidden>
+<div id="modal"></div><input id="file" type="file" accept=".json,application/json" hidden><div id="druck"></div>
 <script>
 'use strict';
+const VORLAGEN = [{"format":"elabor-aufgabe","v":1,"id":"rc-entladen-q1","titel":"Entladung eines Kondensators","stufe":"Sek II","klasse":["Q1"],"thema":"Elektrisches Feld","niveau":"GK/LK","dauer":60,"rlp":["Elektrisches Feld: Entladevorgang eines Kondensators aufnehmen und auswerten"],"kurz":"Entladekurve aufnehmen, Halbwertszeit bestimmen und mit der Theorie vergleichen.","versuch":"rc","start":"fertig","skizze":true,"hilfen":true,"bloecke":[{"typ":"text","text":"Ein Kondensator mit $C = 470\\,\\mathrm{\\mu F}$ wird auf etwa 10 V aufgeladen und danach über einen Widerstand mit $R = 5,1\\,\\mathrm{k\\Omega}$ entladen. Der Umschalter verbindet den Kondensator entweder mit dem Netzgerät (A) oder mit dem Widerstand (B)."},{"typ":"skizze"},{"typ":"teil","text":"Vorbereitung"},{"typ":"zeichnung","id":"z1","nur":"ohne","text":"Zeichne eine Schaltskizze des Aufbaus. Beschrifte alle Bauteile.","be":4,"afb":"II","hilfe":"Beginne mit der Spannungsquelle. Der Spannungsmesser liegt parallel zum Kondensator."},{"typ":"frei","id":"a1","text":"Formuliere eine Vermutung: Wie verläuft die Spannung $U(t)$ am Kondensator während der Entladung? Begründe kurz.","zeilen":4,"be":3,"afb":"II","hilfe":"Überlege, wie groß die Entladestromstärke am Anfang und gegen Ende ist."},{"typ":"teil","text":"Durchführung"},{"typ":"text","text":"1. Lade den Kondensator (Umschalter auf A).\n2. Öffne den Reiter „Messen“ und starte die Messung.\n3. Lege den Umschalter auf B und stoppe die Messung, wenn die Spannung fast null ist."},{"typ":"diagramm","id":"a2","text":"Füge dein $t$-$U$-Diagramm der Entladung ein.","be":3,"afb":"I"},{"typ":"tabelle","id":"a3","text":"Lies die Spannung zu den angegebenen Zeiten nach Beginn der Entladung ab.","spalten":["$t$ in s","$U$ in V"],"zeilen":6,"vorgaben":[["0",""],["1",""],["2",""],["3",""],["5",""],["8",""]],"be":3,"afb":"I","hilfe":"Nutze im Diagramm die zwei Messlinien. Die erste liegt am Beginn der Entladung."},{"typ":"teil","text":"Auswertung"},{"typ":"zahl","id":"a4","text":"Bestimme aus deinem Diagramm die Halbwertszeit der Entladung.","groesse":"t_{\\mathrm H}","einheit":"s","be":2,"afb":"I"},{"typ":"frei","id":"a5","text":"Leite aus $U(t) = U_0 \\cdot e^{-\\frac{t}{R \\cdot C}}$ eine Gleichung für die Halbwertszeit her und berechne sie für diesen Aufbau.","zeilen":6,"be":5,"afb":"II","hilfe":"Setze $U(t_{\\mathrm H}) = \\frac{U_0}{2}$ und wende auf beiden Seiten den natürlichen Logarithmus an."},{"typ":"frei","id":"a6","text":"Vergleiche Messung und Rechnung. Nenne zwei mögliche Ursachen für Abweichungen.","zeilen":4,"be":4,"afb":"III"},{"typ":"auswahl","id":"a7","text":"Der Widerstand wird verdoppelt. Was ändert sich?","optionen":["Die Halbwertszeit verdoppelt sich.","Die Halbwertszeit halbiert sich.","Die Anfangsspannung halbiert sich.","Die Stromstärke zu Beginn halbiert sich."],"mehrfach":true,"be":2,"afb":"II"},{"typ":"ordnen","id":"a8","text":"Bringe die Aussagen in eine sinnvolle Reihenfolge, sodass eine Begründung für den Kurvenverlauf entsteht.","elemente":["Dadurch wird die Entladestromstärke kleiner.","Zu Beginn der Entladung ist die Spannung am Kondensator am größten.","Mit der Ladung sinkt auch die Spannung am Kondensator.","Durch den Widerstand fließt deshalb die größte Stromstärke, und die Ladung nimmt schnell ab.","Die Spannung sinkt also immer langsamer."],"be":3,"afb":"II"}]}];
 /* ===== Grundlagen: Steckplatte, Bauteilkatalog, Zahlenformat ===== */
 const P = 46;                         // Buchsenabstand (19 mm) in Zeichen-Einheiten
 const BW = 14, BH = 10;               // 14 x 10 Buchsen
@@ -1805,7 +1823,7 @@ class Chart {
     const end = e => { if (drag === 'm') { const [x] = P0(e); if (Math.abs(x - x0) <= 6) this.mark = null; this.onMark(); } drag = null; if (e.pointerType === 'touch' && !this.keep) setTimeout(() => { this.hov = null; soon(); }, 2500); soon(); }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
     cv.addEventListener('pointerleave', () => { if (drag === null) { this.hov = null; soon(); } });
   }
-  image() { const c = document.createElement('canvas'); this.draw({ cv: c, W: 1200, H: 700, k: 2 }); return c; }
+  image(W = 1200, H = 700) { const c = document.createElement('canvas'); this.draw({ cv: c, W, H, k: 2 }); return c; }
   draw(img) {                                                   // img: Zeichnen in ein Bild statt auf den Bildschirm
     const cv = img ? img.cv : this.cv, r = img ? { width: img.W, height: img.H } : cv.getBoundingClientRect(), k = img ? img.k : window.devicePixelRatio || 1, W = r.width, H = r.height; if (W < 20) return;
     if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
@@ -1883,6 +1901,511 @@ function xlsxBlob(head, rows, dec) {
   ]);
 }
 
+/* ===== Formeln: LaTeX lesen, als MathML anzeigen, auf Papier zeichnen, Formeleditor =====
+   Eine Formel ist eine Zeile (Array) aus Zeichen { k: 'i' | 'n' | 'o' | 'f' | 's', c, tex, rm }
+   und Bausteinen { k: 'frac', a, b }, { k: 'sqrt', a, n }, { k: 'sup' | 'sub', a }, { k: 'acc', c, a }. */
+const TX = {
+  gr: { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω', ell: 'ℓ', hbar: 'ℏ' },
+  op: { cdot: '·', times: '×', pm: '±', mp: '∓', approx: '≈', neq: '≠', ne: '≠', leq: '≤', le: '≤', geq: '≥', ge: '≥', sim: '∼', to: '→', rightarrow: '→', Rightarrow: '⇒', propto: '∝', parallel: '∥', perp: '⊥', sum: '∑', int: '∫', prod: '∏' },
+  or: { infty: '∞', degree: '°', circ: '°' },
+  fn: ['ln', 'log', 'lg', 'sin', 'cos', 'tan', 'exp', 'lim'], acc: { vec: '→', overline: '‾', bar: '‾', hat: '^', dot: '˙' }, sp: { ',': 0.17, ';': 0.28, ':': 0.22, ' ': 0.25, quad: 1 },
+};
+const TX_ZU = {}; for (const g of ['gr', 'op', 'or']) for (const k in TX[g]) TX_ZU[TX[g][k]] ||= '\\' + k;
+Object.assign(TX_ZU, { 'ε': '\\varepsilon', 'φ': '\\varphi', '°': '\\degree' });
+const slotsOf = n => ['n', 'a', 'b'].filter(s => Array.isArray(n[s]));
+function zeichen(c, rm) {
+  if (/[0-9]/.test(c)) return { k: 'n', c }; if (c === '-') c = '−'; if (c === '*') c = '·'; if (c === 'µ') c = 'μ';
+  if (/[A-Za-zÄÖÜäöüßα-ωΑ-Ωϑℓℏ]/.test(c)) return { k: 'i', c, ...(rm ? { rm: 1 } : {}) }; if (/[%°∞′']/.test(c)) return { k: 'n', c }; return { k: 'o', c };
+}
+/* Komma zwischen Ziffern ist ein Dezimalkomma */
+const dezK = (r, i) => r[i].c === ',' && r[i - 1]?.k === 'n' && r[i + 1]?.k === 'n';
+function texLesen(s) {
+  let p = 0; s = String(s ?? '');
+  const eins = rm => { while (s[p] === ' ') p++; if (s[p] === '{') { p++; const r = zeile(rm, '}'); p++; return r; } const n = atom(rm); return n ? [].concat(n) : []; };
+  const roh = () => { while (s[p] === ' ') p++; if (s[p] !== '{') return s[p++] || ''; let t = 0, a = ++p; for (; p < s.length; p++) { if (s[p] === '{') t++; if (s[p] === '}' && !t--) break; } return s.slice(a, p++); };
+  function atom(rm) {
+    const c = s[p]; if (c === undefined) return null;
+    if (c === '{') return eins(rm); if (c === '^' || c === '_') { p++; return { k: c === '^' ? 'sup' : 'sub', a: eins(rm) }; }
+    if (c !== '\\') { p++; return c === ' ' || c === '~' ? null : zeichen(c, rm); }
+    const m = /^\\([A-Za-z]+|.?)/.exec(s.slice(p)), w = m[1]; p += m[0].length;
+    if (w === 'frac' || w === 'dfrac' || w === 'tfrac') { const a = eins(rm); return { k: 'frac', a, b: eins(rm) }; }
+    if (w === 'sqrt') { let n; while (s[p] === ' ') p++; if (s[p] === '[') { p++; n = zeile(rm, ']'); p++; } const a = eins(rm); return n ? { k: 'sqrt', n, a } : { k: 'sqrt', a }; }
+    if (TX.acc[w]) return { k: 'acc', c: w === 'bar' ? 'overline' : w, a: eins(rm) };
+    if (w === 'mathrm') return eins(true); if (w === 'text') return [...roh()].map(q => q === ' ' ? { k: 's', c: 0.25, tex: '\\ ' } : zeichen(q, 1));
+    if (w === 'left' || w === 'right') { if (s[p] === '.') p++; return null; }
+    if (TX.fn.includes(w)) return { k: 'f', c: w }; if (TX.gr[w]) return { k: 'i', c: TX.gr[w], ...(rm ? { rm: 1 } : {}) }; if (TX.op[w]) return { k: 'o', c: TX.op[w] }; if (TX.or[w]) return { k: 'n', c: TX.or[w] };
+    if (w in TX.sp) return { k: 's', c: TX.sp[w], tex: '\\' + w }; if (/^[{}%$#&_|]$/.test(w)) return { k: 'o', c: w }; return [...w].map(q => zeichen(q, 1));
+  }
+  function zeile(rm, ende) { const r = []; while (p < s.length && s[p] !== ende) { if (s[p] === '}' || (s[p] === ']' && ende === ']')) { p++; continue; } const n = atom(rm); if (n) r.push(...[].concat(n)); } return r; }
+  return zeile(false, null);
+}
+/* zurück nach LaTeX; aufrechte Zeichen werden zu einem \mathrm{} zusammengefasst */
+function texAus(r) {
+  let o = '', rm = false; const put = t => { if (/\\[A-Za-z]+$/.test(o) && /^[A-Za-z0-9]/.test(t)) o += ' '; o += t; }, zu = () => { if (rm) { o += '}'; rm = false; } };
+  for (const n of r) {
+    if (n.k === 'i' && n.rm) { if (!rm) { put('\\mathrm{'); rm = true; } put(TX_ZU[n.c] || n.c); continue; } if (!(rm && n.k === 's')) zu();
+    if (n.k === 'frac') put(`\\frac{${texAus(n.a)}}{${texAus(n.b)}}`); else if (n.k === 'sqrt') put(`\\sqrt${n.n ? `[${texAus(n.n)}]` : ''}{${texAus(n.a)}}`); else if (n.k === 'sup' || n.k === 'sub') put(`${n.k === 'sup' ? '^' : '_'}{${texAus(n.a)}}`); else if (n.k === 'acc') put(`\\${n.c}{${texAus(n.a)}}`);
+    else if (n.k === 'f') put('\\' + n.c); else if (n.k === 's') put(n.tex); else put(n.c === '−' ? '-' : /[{}%$#&]/.test(n.c) ? '\\' + n.c : TX_ZU[n.c] || n.c);
+  }
+  zu(); return o;
+}
+const istOp = n => !n || (n.k === 'o' && !/[)\]|!,;]/.test(n.c)), GROSS = /[∑∏∫]/;
+/* reg: im Editor merkt sich jedes Element, zu welcher Zeile und Stelle es gehört */
+function mml(r, reg) {
+  const q = (row, i) => reg ? ` data-q="${reg.push([row, i]) - 1}"` : '', row = a => a.length ? `<mrow${q(a, -1)}>${mml(a, reg)}</mrow>` : `<mi mathvariant="normal" class="leer"${q(a, -1)}>${reg ? '□' : ''}</mi>`; let h = '';
+  for (let i = 0; i < r.length; i++) {
+    const n = r[i], z = q(r, i); let b;
+    if (n.k === 'sup' || n.k === 'sub') b = `<mi${z}></mi>`, i--;
+    else if (n.k === 'frac') b = `<mfrac${z}>${row(n.a)}${row(n.b)}</mfrac>`; else if (n.k === 'sqrt') b = n.n ? `<mroot${z}>${row(n.a)}${row(n.n)}</mroot>` : `<msqrt${z}>${row(n.a)}</msqrt>`;
+    else if (n.k === 'acc') b = `<mover accent="true"${z}>${row(n.a)}<mo stretchy="${n.c === 'overline' || n.a.length > 1}">${TX.acc[n.c]}</mo></mover>`;
+    else if (n.k === 'n' || dezK(r, i)) b = `<mn${z}>${esc(n.c)}</mn>`; else if (n.k === 's') b = `<mspace${z} width="${n.c}em"></mspace>`; else if (n.k === 'f') b = `<mi${z}>${n.c}</mi>${/[(^_]/.test(r[i + 1]?.c) || ['sup', 'sub'].includes(r[i + 1]?.k) || !r[i + 1] ? '' : '<mspace width=".17em"></mspace>'}`;
+    else if (n.k === 'i') b = `<mi${n.rm ? ' mathvariant="normal"' : ''}${z}>${n.c}</mi>`; else b = `<mo${z}${/[−+±]/.test(n.c) && istOp(r[i - 1]) ? ' form="prefix"' : ''}${/[,;]/.test(n.c) ? ' separator="true"' : ''}>${esc(n.c)}</mo>`;
+    const p = r[i + 1], s = r[i + 2], A = p && (p.k === 'sub' || p.k === 'sup') ? p : null, B = A && s && (s.k === 'sub' || s.k === 'sup') && s.k !== A.k ? s : null;
+    if (A) { const f = n => `<mrow${q(r, r.indexOf(n))}>${row(n.a)}</mrow>`, sb = A.k === 'sub' ? A : B, sp = A.k === 'sup' ? A : B, lim = n.k === 'o' && /[∑∏]/.test(n.c), t = sb && sp ? (lim ? 'munderover' : 'msubsup') : sb ? (lim ? 'munder' : 'msub') : (lim ? 'mover' : 'msup'); if (n.k === 'f') b = `<mi${z}>${n.c}</mi>`; b = `<${t}>${b}${sb ? f(sb) : ''}${sp ? f(sp) : ''}</${t}>`; i += B ? 2 : 1; }
+    h += b;
+  }
+  return h;
+}
+const texHTML = t => `<math>${mml(texLesen(t))}</math>`;
+/* Text mit Formeln zwischen $…$, **fett** und Zeilenumbrüchen */
+function stuecke(s) { const o = []; let f = false, m; const re = /\\\$|\$([^$]+)\$|\*\*|\n/g; let a = 0; s = String(s ?? ''); const t = x => { if (!x) return; const l = o.at(-1); if (l && 't' in l && l.f === f) l.t += x; else o.push({ t: x, f }); }; while ((m = re.exec(s))) { t(s.slice(a, m.index)); a = re.lastIndex; if (m[0] === '\\$') t('$'); else if (m[1] !== undefined) o.push({ m: m[1] }); else if (m[0] === '\n') o.push({ n: 1 }); else f = !f; } t(s.slice(a)); return o; }
+const rich = s => stuecke(s).map(q => q.m !== undefined ? texHTML(q.m) : q.n ? '<br>' : q.f ? `<b>${esc(q.t)}</b>` : esc(q.t)).join('');
+
+/* ---------- Satz auf Papier (Canvas) ---------- */
+const FS = '"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif', FM = '"Cambria Math",Cambria,"STIX Two Text","Times New Roman",Times,serif';
+const mCtx = document.createElement('canvas').getContext('2d');
+function kasten(kids) { return { w: kids.reduce((s, b) => s + b.w, 0), a: Math.max(0, ...kids.map(b => b.a)), d: Math.max(0, ...kids.map(b => b.d)), z: (c, x, y) => { for (const b of kids) { b.z(c, x, y); x += b.w; } } }; }
+function wort(t, font, sz, l = 0, r = 0) { mCtx.font = font; const w = mCtx.measureText(t).width; return { w: w + l + r, a: sz * 0.74, d: sz * 0.22, z: (c, x, y) => { c.font = font; c.fillText(t, x + l, y); } }; }
+function satz(r, sz) {
+  const ax = sz * 0.26, K = []; let i = 0; const it = `italic ${sz}px ${FM}`, up = `${sz}px ${FM}`, leer = () => ({ w: sz * 0.3, a: sz * 0.6, d: 0, z() { } });
+  while (i < r.length) {
+    const n = r[i], vor = r[i - 1]; let b;
+    if (n.k === 'o' && /[([]/.test(n.c)) {
+      let t = 0, j = i; for (; j < r.length; j++) if (r[j].k === 'o') { if (/[([]/.test(r[j].c)) t++; if (/[)\]]/.test(r[j].c) && !--t) break; } const inn = satz(r.slice(i + 1, j), sz), gr = inn.a + inn.d > sz * 1.25, zu = r[j]?.c, H = inn.a + 1, D = inn.d + 1, w = gr ? sz * 0.32 : 0;
+      const kl = (c, x, y, s, e) => { c.lineWidth = sz * 0.055; c.beginPath(); if (e) { c.moveTo(x + s * w * .4, y - H); c.lineTo(x, y - H); c.lineTo(x, y + D); c.lineTo(x + s * w * .4, y + D); } else { c.moveTo(x + s * w * .75, y - H); c.quadraticCurveTo(x - s * w * .35, y + (D - H) / 2, x + s * w * .75, y + D); } c.stroke(); };
+      b = gr ? { w: inn.w + (zu ? 2 : 1) * w * 1.15, a: H, d: D, z: (c, x, y) => { kl(c, x + w * .2, y, 1, n.c === '['); inn.z(c, x + w * 1.1, y); if (zu) kl(c, x + w * 2.1 + inn.w, y, -1, zu === ']'); } } : kasten([wort(n.c, up, sz), inn, ...(zu ? [wort(zu, up, sz)] : [])]); i = j;
+    } else if (n.k === 'sup' || n.k === 'sub') { b = { w: 0, a: sz * .5, d: 0, z() { } }; i--; }
+    else if (n.k === 'frac') { const s = sz * 0.88, A = n.a.length ? satz(n.a, s) : leer(), B = n.b.length ? satz(n.b, s) : leer(), w = Math.max(A.w, B.w) + sz * 0.3, g = sz * 0.13; b = { w: w + sz * .16, a: ax + g + A.a + A.d, d: g + B.a + B.d - ax, z: (c, x, y) => { x += sz * .08; c.fillRect(x, y - ax - sz * .03, w, sz * .06); A.z(c, x + (w - A.w) / 2, y - ax - g - A.d); B.z(c, x + (w - B.w) / 2, y - ax + g + B.a); } }; }
+    else if (n.k === 'sqrt') { const A = n.a.length ? satz(n.a, sz) : leer(), N = n.n && satz(n.n, sz * .6), l = sz * .55 + (N ? Math.max(0, N.w - sz * .25) : 0), H = A.a + sz * .16; b = { w: A.w + l + sz * .12, a: H + sz * .05 + (N ? N.a * .4 : 0), d: A.d, z: (c, x, y) => { const q = x + l; c.lineWidth = sz * .055; c.beginPath(); c.moveTo(q - sz * .5, y - sz * .24); c.lineTo(q - sz * .38, y - sz * .3); c.lineTo(q - sz * .2, y + A.d); c.lineTo(q - sz * .02, y - H); c.lineTo(q + A.w + sz * .08, y - H); c.stroke(); if (N) N.z(c, x, y - sz * .45); A.z(c, q, y); } }; }
+    else if (n.k === 'acc') { const A = n.a.length ? satz(n.a, sz) : leer(); b = { ...A, a: A.a + sz * .2, z: (c, x, y) => { A.z(c, x, y); const h = y - A.a - sz * .06, m = x + A.w / 2; c.lineWidth = sz * .05; c.beginPath(); if (n.c === 'dot') { c.arc(m, h, sz * .05, 0, 7); c.fill(); return; } if (n.c === 'hat') { c.moveTo(m - sz * .15, h + sz * .06); c.lineTo(m, h - sz * .06); c.lineTo(m + sz * .15, h + sz * .06); } else { c.moveTo(x, h); c.lineTo(x + A.w, h); if (n.c === 'vec') { c.moveTo(x + A.w - sz * .12, h - sz * .09); c.lineTo(x + A.w, h); c.lineTo(x + A.w - sz * .12, h + sz * .09); } } c.stroke(); } }; }
+    else if (n.k === 's') b = { w: n.c * sz, a: 0, d: 0, z() { } };
+    else if (n.k === 'f') b = wort(n.c, up, sz, vor && !istOp(vor) ? sz * .15 : 0, /[(]/.test(r[i + 1]?.c) || ['sup', 'sub'].includes(r[i + 1]?.k) ? 0 : sz * .15);
+    else if (n.k === 'o' && !dezK(r, i)) { const g = GROSS.test(n.c), s = /[=≈≠≤≥<>→⇒∼∝∥⊥]/.test(n.c) ? .26 : /[+−·×±∓]/.test(n.c) ? (istOp(vor) ? 0 : .2) : 0; b = wort(n.c, g ? `${sz * 1.35}px ${FM}` : up, g ? sz * 1.3 : sz, s * sz, (/[,;]/.test(n.c) ? .17 : s) * sz); }
+    else b = wort(n.c, n.k === 'i' && !n.rm && !/[Α-Ω]/.test(n.c) ? it : up, sz);
+    const A = r[i + 1], B = r[i + 2], ss = A && (A.k === 'sub' || A.k === 'sup'), two = ss && B && (B.k === 'sub' || B.k === 'sup') && B.k !== A.k;
+    if (ss) { const u = A.k === 'sub' ? A : two ? B : null, o = A.k === 'sup' ? A : two ? B : null, U = u && satz(u.a, sz * .74), O = o && satz(o.a, sz * .74), g = b, uy = Math.max(sz * .2, g.d - sz * .05), oy = Math.max(sz * .36, g.a - sz * .38) + (O ? O.d * .7 : 0); b = { w: g.w + Math.max(U?.w || 0, O?.w || 0) + sz * .04, a: Math.max(g.a, O ? oy + O.a : 0), d: Math.max(g.d, U ? uy + U.d : 0), z: (c, x, y) => { g.z(c, x, y); if (U) U.z(c, x + g.w, y + uy); if (O) O.z(c, x + g.w + sz * .03, y - oy); } }; i += two ? 2 : 1; }
+    K.push(b); i++;
+  }
+  return kasten(K);
+}
+/* Fließtext mit Formeln in Zeilen brechen */
+function zeilen(s, W, sz = 10.5, bold = false) {
+  const L = [[]]; let x = 0, sp = 0; const font = f => `${f || bold ? '600 ' : ''}${sz}px ${FS}`, neu = () => { L.push([]); x = sp = 0; };
+  const rein = b => { if (x && x + sp + b.w > W) neu(); if (sp && x) { L.at(-1).push({ w: sp, a: 0, d: 0, z() { } }); x += sp; } sp = 0; L.at(-1).push(b); x += b.w; };
+  for (const q of stuecke(s)) {
+    if (q.n) neu(); else if (q.m !== undefined) rein(satz(texLesen(q.m), sz * 1.08));
+    else for (const w of q.t.split(/([ \u00a0]+)/)) { if (!w) continue; mCtx.font = font(q.f); if (/^\s/.test(w)) { sp = mCtx.measureText(' ').width * w.length; continue; } let r = w; while (mCtx.measureText(r).width > W) { let n = r.length; while (n > 1 && mCtx.measureText(r.slice(0, n)).width > W) n--; rein(wort(r.slice(0, n), font(q.f), sz)); neu(); r = r.slice(n); } rein(wort(r, font(q.f), sz)); }
+  }
+  return L.map(l => { const k = kasten(l); k.a = Math.max(k.a, sz * .74); k.d = Math.max(k.d, sz * .22); return k; });
+}
+
+/* ---------- Formeleditor ---------- */
+const FE = { r: [], z: null, i: 0, rm: false, ok: null };
+const FE_K = [['Bruch', 'frac', '$\\frac{a}{b}$'], ['Wurzel', 'sqrt', '$\\sqrt{a}$'], ['n-te Wurzel', 'root', '$\\sqrt[n]{a}$'], ['Hochzahl', 'sup', '$x^{n}$'], ['Index', 'sub', '$x_{n}$'], ['Vektor', 'vec', '$\\vec{a}$']];
+const FE_Z = [['·', '±', '=', '≈', '≠', '<', '>', '≤', '≥', '∼', '⇒', '→', '∞', '°', '(', ')'], [...'αβγεηλμπρστφωΔΦΩℓ']], FE_F = ['ln', 'lg', 'sin', 'cos', 'tan'];
+function formelEditor(tex, ok) {
+  FE.r = texLesen(tex); FE.z = FE.r; FE.i = FE.r.length; FE.rm = false; FE.ok = ok;
+  $('#modal').innerHTML = `<div class="box fe"><h2>Formel</h2><div class="fetb">${FE_K.map(q => `<button title="${q[0]}" data-fe="${q[1]}">${rich(q[2])}</button>`).join('')}</div>${FE_Z.map(z => `<div class="fetb">${z.map(c => `<button data-fe="z${c}">${c}</button>`).join('')}</div>`).join('')}<div class="fetb">${FE_F.map(f => `<button data-fe="f${f}">${f}</button>`).join('')}<button data-fe="e">e<sup>□</sup></button><button data-fe="rm" id="ferm" title="Einheiten schreibt man aufrecht">Einheit (aufrecht)</button><button data-fe="li" title="Cursor nach links">◀</button><button data-fe="re" title="Cursor nach rechts">▶</button><button data-fe="weg" title="Zeichen löschen">⌫</button></div>
+<div id="fef"><div id="fem"></div><i id="fec"></i><input id="fei" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Formel eingeben"></div>
+<p class="mut">Einfach lostippen: / macht einen Bruch, ^ eine Hochzahl, _ einen Index, * ein Malzeichen. Mit der Leertaste oder → kommst du wieder heraus.</p>
+<details class="latex"><summary>LaTeX</summary><input id="fel" spellcheck="false" autocapitalize="off" autocomplete="off"></details><div class="bt" style="justify-content:flex-end"><button class="b" data-c="mclose">Abbrechen</button><button class="b pri" data-fe="ok">Übernehmen</button></div></div>`;
+  $('#modal').classList.add('on'); const f = $('#fei'); f.value = ' ';
+  f.addEventListener('input', () => { const v = f.value; f.value = ' '; f.setSelectionRange(1, 1); if (!v.length) feWeg(); else for (const c of v.replace(/^ /, '')) feTaste(c); feZeig(); });
+  f.addEventListener('keydown', e => { const k = { ArrowLeft: 'li', ArrowRight: 're', Backspace: 'weg', Enter: 'ok', ArrowUp: 'auf', ArrowDown: 'ab' }[e.key]; if (k) { e.preventDefault(); feCmd(k); } else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); FE.z = FE.r; FE.i = e.key === 'End' ? FE.r.length : 0; feZeig(); } });
+  $('#fel').addEventListener('input', e => { FE.r = texLesen(e.target.value); FE.z = FE.r; FE.i = FE.r.length; feZeig(true); });
+  $('#fel').addEventListener('keydown', e => { if (e.key === 'Enter') feCmd('ok'); });
+  $('#fef').addEventListener('pointerdown', e => { e.preventDefault(); feKlick(e); f.focus(); }); f.addEventListener('focus', () => f.setSelectionRange(1, 1)); feZeig(); f.focus();
+}
+function feZeig(ausLatex) {
+  const reg = FE.reg = []; $('#fem').innerHTML = `<math display="block"><mrow>${mml(FE.r, reg)}</mrow></math>`; if (!ausLatex) $('#fel').value = texAus(FE.r); $('#ferm').classList.toggle('on', FE.rm);
+  const el = (z, i) => { const n = reg.findIndex(q => q[0] === z && q[1] === i); return n < 0 ? null : $(`#fem [data-q="${n}"]`); }, B = $('#fef').getBoundingClientRect(), { z, i } = FE; let e = i ? el(z, i - 1) : el(z, 0) || el(z, -1), r = e?.getBoundingClientRect(); if (i && r && !r.width) { const v = el(z, i - 2); if (v && !['sup', 'sub'].includes(z[i - 1].k)) r = v.getBoundingClientRect(); }
+  const c = $('#fec'), h = r ? Math.max(14, r.height) : 24; c.style.cssText = r ? `left:${(i ? r.right : r.left) - B.left}px;top:${r.top - B.top + (r.height - h) / 2 - 2}px;height:${h + 4}px` : `left:${B.width / 2}px;top:${B.height / 2 - 14}px;height:28px`;
+}
+const feEltern = (ziel, r = FE.r) => { for (let i = 0; i < r.length; i++) for (const s of slotsOf(r[i])) { if (r[i][s] === ziel) return { z: r, i, n: r[i], s }; const t = feEltern(ziel, r[i][s]); if (t) return t; } return null; };
+function feRein(n, slot) { FE.z.splice(FE.i, 0, n); if (slot) { FE.z = n[slot]; FE.i = FE.z.length; } else FE.i++; }
+function feTaste(c) {
+  if (c === ' ') return feCmd('re', 1); if (c === '/') return feCmd('frac', 1); if (c === '^') return feCmd('sup', 1); if (c === '_') return feCmd('sub', 1); if (c === '\\' || c === '$') return;
+  feRein(zeichen(c, FE.rm)); if (!FE.rm) for (const f of TX.fn) { const v = FE.z.slice(FE.i - f.length, FE.i); if (FE.i >= f.length && v.every(q => q.k === 'i' && !q.rm) && v.map(q => q.c).join('') === f) { FE.z.splice(FE.i - f.length, f.length, { k: 'f', c: f }); FE.i -= f.length - 1; break; } }
+}
+function feWeg() {
+  const { z, i } = FE; if (i) { const n = z[i - 1], s = slotsOf(n); if (s.length && s.some(q => n[q].length)) { FE.z = n[s.at(-1)]; FE.i = FE.z.length; } else { z.splice(i - 1, 1); FE.i--; } return; }
+  const p = feEltern(z); if (!p) return; const s = slotsOf(p.n), k = s.indexOf(p.s); if (k) { FE.z = p.n[s[k - 1]]; FE.i = FE.z.length; return; } p.z.splice(p.i, 1, ...s.flatMap(q => p.n[q])); FE.z = p.z; FE.i = p.i;
+}
+function feCmd(k, still) {
+  const { z, i } = FE;
+  if (k === 'ok') { const t = texAus(FE.r), f = FE.ok; $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; return f(t); }
+  if (k[0] === 'z' && k.length > 1) feRein(zeichen(k.slice(1), FE.rm)); else if (k[0] === 'f' && FE_F.includes(k.slice(1))) feRein({ k: 'f', c: k.slice(1) });
+  else if (k === 'frac') { let a = i, t = 0; while (a > 0) { const n = z[a - 1]; if (n.k === 'o') { if (/[)\]]/.test(n.c)) t++; else if (/[([]/.test(n.c)) { if (!t) break; t--; } else if (!t) break; } a--; } let v = z.splice(a, i - a); if (v[0]?.c === '(' && v.at(-1)?.c === ')') { let d = 0; if (v.every((n, j) => { if (n.c === '(') d++; if (n.c === ')') d--; return d || j === v.length - 1; })) v = v.slice(1, -1); } FE.i = a; feRein({ k: 'frac', a: v, b: [] }, v.length ? 'b' : 'a'); }
+  else if (k === 'sqrt') feRein({ k: 'sqrt', a: [] }, 'a'); else if (k === 'root') feRein({ k: 'sqrt', n: [], a: [] }, 'n'); else if (k === 'sup' || k === 'sub') feRein({ k, a: [] }, 'a'); else if (k === 'vec') feRein({ k: 'acc', c: 'vec', a: [] }, 'a'); else if (k === 'e') { feRein({ k: 'i', c: 'e' }); feRein({ k: 'sup', a: [] }, 'a'); }
+  else if (k === 'rm') FE.rm = !FE.rm; else if (k === 'weg') feWeg();
+  else if (k === 're') { const n = z[i]; if (n) { const s = slotsOf(n); if (s.length) { FE.z = n[s[0]]; FE.i = 0; } else FE.i++; } else { const p = feEltern(z); if (p) { const s = slotsOf(p.n), j = s.indexOf(p.s) + 1; if (s[j]) { FE.z = p.n[s[j]]; FE.i = 0; } else { FE.z = p.z; FE.i = p.i + 1; } } } }
+  else if (k === 'li') { const n = z[i - 1]; if (i) { const s = slotsOf(n); if (s.length) { FE.z = n[s.at(-1)]; FE.i = FE.z.length; } else FE.i--; } else { const p = feEltern(z); if (p) { const s = slotsOf(p.n), j = s.indexOf(p.s) - 1; if (s[j]) { FE.z = p.n[s[j]]; FE.i = FE.z.length; } else { FE.z = p.z; FE.i = p.i; } } } }
+  else if (k === 'auf' || k === 'ab') { let p = feEltern(z); while (p && p.n.k !== 'frac') p = feEltern(p.z); if (p) { FE.z = p.n[k === 'auf' ? 'a' : 'b']; FE.i = FE.z.length; } }
+  if (!still) { feZeig(); $('#fei').focus(); }
+}
+function feKlick(e) {
+  let best = null, bd = 1e9; FE.reg.forEach(([z, i], n) => { if (i < 0 ? z.length : slotsOf(z[i]).length) return; const r = $(`#fem [data-q="${n}"]`)?.getBoundingClientRect(); if (!r || !r.width && !r.height) return; const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom), d = dx + 2 * dy; if (d < bd) { bd = d; best = [z, i < 0 ? 0 : i + (e.clientX > (r.left + r.right) / 2 ? 1 : 0)]; } });
+  if (best) { const m = $('#fem mrow').getBoundingClientRect(); if (e.clientX > m.right + 6) best = [FE.r, FE.r.length]; else if (e.clientX < m.left - 6) best = [FE.r, 0]; [FE.z, FE.i] = best; feZeig(); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-fe]'); if (b) feCmd(b.dataset.fe); });
+
+/* ---------- Textfeld mit Formeln ---------- */
+const fChip = t => `<span class="fx" contenteditable="false" data-tex="${esc(t)}" title="Antippen zum Ändern">${texHTML(t)}</span>\u200b`;
+const rfHTML = s => String(s ?? '').split(/(\\\$|\$[^$]+\$|\n)/).map(q => q === '\n' ? '<br>' : q === '\\$' ? '$' : /^\$[^$]+\$$/.test(q) ? fChip(q.slice(1, -1)) : esc(q)).join('') + (/\n$/.test(s || '') ? '<br>' : '');
+const feld = (key, s, ph = '', cls = '') => `<div class="rfw ${cls}"><div class="rf" contenteditable="true" role="textbox" aria-multiline="true" data-rf="${esc(key)}" data-ph="${esc(ph)}">${rfHTML(s)}</div><button class="fxb" data-fx="1" title="Formel einfügen"><i>f</i>(x) Formel</button></div>`;
+function rfText(el) { let o = ''; const g = n => { for (const c of n.childNodes) { if (c.nodeType === 3) o += c.data.replace(/\u200b/g, '').replace(/\u00a0/g, ' ').replace(/\$/g, '\\$'); else if (c.dataset?.tex !== undefined) o += `$${c.dataset.tex}$`; else if (c.tagName === 'BR') o += '\n'; else { if (/^(DIV|P)$/.test(c.tagName) && o && !o.endsWith('\n')) o += '\n'; g(c); } } }; g(el); return o.replace(/\n$/, ''); }
+let rfSel = null; const rfMelde = el => el.dispatchEvent(new Event('input', { bubbles: true }));
+document.addEventListener('selectionchange', () => { const s = getSelection(), n = s.rangeCount && s.getRangeAt(0), el = n && (n.startContainer.closest ? n.startContainer : n.startContainer.parentElement)?.closest('.rf'); if (el) rfSel = { el, r: n.cloneRange() }; });
+document.addEventListener('paste', e => { if (!e.target.closest?.('.rf')) return; e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+document.addEventListener('drop', e => { if (e.target.closest?.('.rf')) e.preventDefault(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('.rf')) { e.preventDefault(); document.execCommand('insertLineBreak'); } });
+document.addEventListener('click', e => {
+  const c = e.target.closest('.rf .fx'), b = e.target.closest('[data-fx]'); if (!c && !b) return;
+  if (c) { const el = c.closest('.rf'); return formelEditor(c.dataset.tex, t => { if (t) { c.dataset.tex = t; c.innerHTML = texHTML(t); } else c.remove(); rfMelde(el); }); }
+  const el = b.parentElement.querySelector('.rf'); let r = rfSel?.el === el ? rfSel.r : null; if (!r) { r = document.createRange(); r.selectNodeContents(el); r.collapse(false); }
+  formelEditor('', t => { if (!t) return; r.deleteContents(); const d = document.createElement('div'); d.innerHTML = fChip(t); const l = d.lastChild; const f = document.createDocumentFragment(); f.append(...d.childNodes); r.insertNode(f); el.focus(); const s = getSelection(), q = document.createRange(); q.setStart(l, 1); q.collapse(true); s.removeAllRanges(); s.addRange(q); rfMelde(el); });
+});
+
+/* ===== QR-Code (Byte-Modus, Versionen 1 bis 40, Fehlerkorrektur M oder L) ===== */
+const QR_E = { L: [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30], M: [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28] };
+const QR_B = { L: [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25], M: [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49] };
+function qrCode(text, maxV = 40) {
+  const D = new TextEncoder().encode(text), roh = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; }, kap = (v, e) => Math.floor(roh(v) / 8) - QR_E[e][v] * QR_B[e][v];
+  let V, E; for (const e of ['M', 'L']) { for (let v = 1; v <= (e === 'M' ? Math.min(20, maxV) : maxV); v++) if (kap(v, e) * 8 >= 4 + (v < 10 ? 8 : 16) + D.length * 8) { V = v; E = e; break; } if (V) break; } if (!V) return null;
+  const bits = [], put = (x, n) => { for (let i = n - 1; i >= 0; i--) bits.push(x >>> i & 1); }; put(4, 4); put(D.length, V < 10 ? 8 : 16); D.forEach(b => put(b, 8)); const cap = kap(V, E) * 8; put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0); for (let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) put(p, 8);
+  const dat = []; for (let i = 0; i < bits.length; i += 8) dat.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = z << 1 ^ (z >>> 7) * 0x11D; z ^= (y >>> i & 1) * x; } return z; }, eL = QR_E[E][V], nB = QR_B[E][V], gen = Array(eL).fill(0); gen[eL - 1] = 1; for (let i = 0, r = 1; i < eL; i++) { for (let j = 0; j < eL; j++) { gen[j] = mul(gen[j], r); if (j + 1 < eL) gen[j] ^= gen[j + 1]; } r = mul(r, 2); }
+  const ges = Math.floor(roh(V) / 8), kurz = nB - ges % nB, kL = Math.floor(ges / nB), bl = []; for (let i = 0, k = 0; i < nB; i++) { const d = dat.slice(k, k + kL - eL + (i < kurz ? 0 : 1)); k += d.length; const r = Array(eL).fill(0); for (const b of d) { const f = b ^ r.shift(); r.push(0); gen.forEach((c, j) => r[j] ^= mul(c, f)); } if (i < kurz) d.push(-1); bl.push(d.concat(r)); }
+  const all = []; for (let i = 0; i < bl[0].length; i++) for (const b of bl) if (b[i] !== -1) all.push(b[i]);
+  const N = V * 4 + 17, M = Array.from({ length: N }, () => Array(N).fill(false)), F = M.map(r => r.slice()), set = (x, y, b) => { M[y][x] = !!b; F[y][x] = true; };
+  for (let i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [N - 4, 3], [3, N - 4]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.max(Math.abs(x), Math.abs(y)), X = cx + x, Y = cy + y; if (X >= 0 && X < N && Y >= 0 && Y < N) set(X, Y, d !== 2 && d !== 4); }
+  if (V > 1) { const n = Math.floor(V / 7) + 2, st = V === 32 ? 26 : Math.ceil((V * 4 + 4) / (n * 2 - 2)) * 2, P = [6]; for (let p = N - 7; P.length < n; p -= st) P.splice(1, 0, p); P.forEach((a, i) => P.forEach((b, j) => { if ((!i && !j) || (!i && j === n - 1) || (i === n - 1 && !j)) return; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(a + x, b + y, Math.max(Math.abs(x), Math.abs(y)) !== 1); })); }
+  const form = m => { const d = (E === 'L' ? 1 : 0) << 3 | m; let r = d; for (let i = 0; i < 10; i++) r = r << 1 ^ (r >>> 9) * 0x537; const b = (d << 10 | r) ^ 0x5412, g = i => b >>> i & 1; for (let i = 0; i <= 5; i++) set(8, i, g(i)); set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, g(i)); for (let i = 0; i < 8; i++) set(N - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) set(8, N - 15 + i, g(i)); set(8, N - 8, 1); }; form(0);
+  if (V >= 7) { let r = V; for (let i = 0; i < 12; i++) r = r << 1 ^ (r >>> 11) * 0x1F25; const b = V << 12 | r; for (let i = 0; i < 18; i++) { const a = N - 11 + i % 3, c = Math.floor(i / 3); set(a, c, b >>> i & 1); set(c, a, b >>> i & 1); } }
+  let k = 0; for (let r = N - 1; r >= 1; r -= 2) { if (r === 6) r = 5; for (let v = 0; v < N; v++) for (let j = 0; j < 2; j++) { const x = r - j, y = (r + 1 & 2) === 0 ? N - 1 - v : v; if (!F[y][x] && k < all.length * 8) { M[y][x] = !!(all[k >>> 3] >>> 7 - (k & 7) & 1); k++; } } }
+  const masken = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2], dreh = m => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!F[y][x] && !masken[m](x, y)) M[y][x] = !M[y][x]; };
+  const straf = () => { let s = 0, dk = 0; const lin = g => { for (let a = 0; a < N; a++) { let l = 0, c = null, t = ''; for (let b = 0; b < N; b++) { const v = g(a, b); t += +v; if (v === c) { l++; if (l === 5) s += 3; else if (l > 5) s++; } else { c = v; l = 1; } } for (let i = 0; i + 11 <= N; i++) { const q = t.substr(i, 11); if (q === '10111010000' || q === '00001011101') s += 40; } } }; lin((a, b) => M[a][b]); lin((a, b) => M[b][a]); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { dk += M[y][x]; if (x && y && M[y][x] === M[y - 1][x] && M[y][x] === M[y][x - 1] && M[y][x] === M[y - 1][x - 1]) s += 3; } return s + Math.floor(Math.abs(dk / N / N * 20 - 10)) * 10; };
+  let bm = 0, bs = Infinity; for (let m = 0; m < 8; m++) { form(m); dreh(m); const s = straf(); if (s < bs) { bs = s; bm = m; } dreh(m); } form(bm); dreh(bm); return { n: N, v: V, m: M };
+}
+const qrSVG = q => { let d = ''; q.m.forEach((r, y) => r.forEach((b, x) => { if (b) d += `M${x + 4} ${y + 4}h1v1h-1z`; })); const w = q.n + 8; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${w}" width="${w * 8}" height="${w * 8}" shape-rendering="crispEdges"><rect width="${w}" height="${w}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; };
+
+/* ===== Aufgaben: drei Modi (frei, Schüler, Lehrkraft), Arbeitsblatt, Lehrer-Editor =====
+   Aufgabenformat: siehe aufgaben/FORMAT.md. VORLAGEN fügt build.py ein, ohne die Lösungen. */
+const MODI = { frei: ['Frei erforschen', 'Baue und miss, was du willst, oder wähle ein Experiment.', 'Experimente'], aufg: ['Aufgaben bearbeiten', 'Bearbeite ein Arbeitsblatt neben dem Versuch und gib es als PDF ab.', 'Aufgabe'], lehr: ['Aufgaben erstellen (Lehrkraft)', 'Wähle oder schreibe Aufgaben, verteile sie per Link oder QR-Code, drucke Arbeitsblätter.', 'Aufgaben'] };
+const TYP = { text: 'Text', teil: 'Zwischenüberschrift', kasten: 'Merkkasten', skizze: 'Schaltskizze (automatisch)', frei: 'Freie Antwort', zahl: 'Ergebnis mit Einheit', auswahl: 'Auswahl', ordnen: 'Argumentationskette', luecke: 'Lückentext', tabelle: 'Messwerttabelle', diagramm: 'Diagramm einfügen', zeichnung: 'Zeichnung', aufbau: 'Bild des Aufbaus' };
+const ANTW = ['frei', 'zahl', 'auswahl', 'ordnen', 'luecke', 'tabelle', 'diagramm', 'zeichnung', 'aufbau'];
+const NETZ = 'https://ivangusic.github.io/physikcraft/e-labor.html';
+const AB = { m: 'frei', a: null, v: { k: true, h: true, b: 'fertig' }, d: null, key: '', seite: 'liste', id: '', f: { q: '', st: '', kl: '', th: '' }, sc: {}, neu: false };
+const lies = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const merke = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { toast('Der Speicher dieses Browsers ist voll oder gesperrt. Sichere deinen Zwischenstand als Datei.'); return false; } };
+const klon = o => JSON.parse(JSON.stringify(o)), hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const ohneLoes = a => { const b = klon(a); delete b.eigen; b.bloecke.forEach(q => delete q.loesung); return b; };
+const eigene = () => lies('elabor-eigene', []), loesungen = () => lies('elabor-loesungen', {});
+const alleAufg = () => [...eigene(), ...VORLAGEN], aufgabe = id => alleAufg().find(a => a.id === id);
+const expOf = a => EXPS.find(e => e.id === a.versuch), sichtbar = (a, k) => a.bloecke.filter(b => (b.nur !== 'mit' || k) && (b.nur !== 'ohne' || !k) && (b.typ !== 'skizze' || (k && expOf(a))));
+const gueltig = a => a && a.format === 'elabor-aufgabe' && Array.isArray(a.bloecke) && a.bloecke.every(b => TYP[b.typ]) && typeof a.titel === 'string';
+/* Aufgaben aus Links und Dateien sind fremde Daten: nur bekannte Felder und Typen übernehmen */
+function saubern(a) {
+  if (!gueltig(a)) return null; const s = (v, n = 4000) => String(v ?? '').slice(0, n), l = v => (Array.isArray(v) ? v : []).slice(0, 40).map(q => s(q, 1000));
+  const o = { format: 'elabor-aufgabe', v: 1, id: s(a.id, 80).replace(/[^a-z0-9-]/g, '') || 'datei', titel: s(a.titel, 200), stufe: s(a.stufe, 20), klasse: l(a.klasse), thema: s(a.thema, 100), niveau: s(a.niveau, 40), dauer: +a.dauer || 0, rlp: l(a.rlp), kurz: s(a.kurz, 500), versuch: EXPS.some(e => e.id === a.versuch) ? a.versuch : '', start: ['fertig', 'geraete', 'leer'].includes(a.start) ? a.start : 'leer', skizze: !!a.skizze, hilfen: !!a.hilfen, bloecke: [] };
+  if (a.aus) o.aus = s(a.aus, 80).replace(/[^a-z0-9-]/g, ''); const ids = new Set();
+  a.bloecke.slice(0, 80).forEach((b, i) => { const q = { typ: b.typ }; if (ANTW.includes(b.typ)) { let id = s(b.id, 20).replace(/[^A-Za-z0-9_-]/g, '') || 'b' + i; while (ids.has(id)) id += 'x'; ids.add(id); q.id = id; } for (const k of ['text', 'titel', 'hilfe', 'loesung', 'groesse', 'einheit', 'afb']) if (b[k] !== undefined) q[k] = s(b[k]); if (['mit', 'ohne'].includes(b.nur)) q.nur = b.nur; if (b.be) q.be = +b.be || 0; if (b.zeilen) q.zeilen = clamp(Math.round(+b.zeilen) || 4, 1, 40); if (b.mehrfach) q.mehrfach = true; for (const k of ['optionen', 'elemente', 'woerter', 'spalten']) if (b[k]) q[k] = l(b[k]); if (Array.isArray(b.vorgaben)) q.vorgaben = b.vorgaben.slice(0, 40).map(l); o.bloecke.push(q); }); return o;
+}
+
+/* ---------- Links ---------- */
+const b64 = u => { let s = ''; for (const b of u) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const strom = async (u, T) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
+const bHash = a => hash(JSON.stringify(ohneLoes(a).bloecke));
+async function linkVon(a, v) {
+  const opt = `k=${+v.k}&h=${+v.h}&b=${v.b[0]}`, base = location.protocol === 'file:' ? NETZ : location.origin + location.pathname; if (!a.eigen) return `${base}#a=${a.id}&${opt}`;
+  const o = ohneLoes(a), T = VORLAGEN.find(t => t.id === a.aus); delete o.format; delete o.rlp; delete o.dauer; delete o.v;
+  if (T) { const J = T.bloecke.map(b => JSON.stringify(b)); o.p = bHash(T); o.bloecke = o.bloecke.map(b => { const i = J.indexOf(JSON.stringify(b)); return i < 0 ? b : i; }); for (const k of ['stufe', 'klasse', 'thema', 'niveau', 'kurz', 'versuch', 'start', 'skizze', 'hilfen']) if (JSON.stringify(o[k]) === JSON.stringify(T[k])) delete o[k]; }
+  const u = new TextEncoder().encode(JSON.stringify(o)); let t; try { t = 't=' + b64(await strom(u, new CompressionStream('deflate-raw'))); } catch { t = 'u=' + b64(u); } return `${base}#${opt}&${t}`;
+}
+async function ausLink(h) {
+  const q = new URLSearchParams(h.replace(/^#/, '')); if (!q.has('a') && !q.has('t') && !q.has('u')) return null; let a = null;
+  try {
+    if (q.has('a')) a = VORLAGEN.find(t => t.id === q.get('a')) || eigene().find(t => t.id === q.get('a'));
+    else { let u = unb64(q.get('t') || q.get('u')); if (q.has('t')) u = await strom(u, new DecompressionStream('deflate-raw')); a = JSON.parse(new TextDecoder().decode(u)); a.format = 'elabor-aufgabe'; if (a.p) { const T = VORLAGEN.find(t => t.id === a.aus); if (!T) throw 0; if (bHash(T) !== a.p) toast('Die Vorlage wurde seit dem Verteilen geändert. Einzelne Texte können abweichen.'); a.bloecke = a.bloecke.map(b => typeof b === 'number' ? T.bloecke[b] : b).filter(Boolean); a = { ...ohneLoes(T), ...a }; } a = saubern(a); }
+  } catch { a = null; }
+  if (!a) { toast('Diese Aufgabe konnte nicht geöffnet werden. Prüfe, ob der Link vollständig ist.'); return null; } return { a: ohneLoes(a), v: { k: q.get('k') !== '0', h: q.get('h') !== '0', b: { f: 'fertig', g: 'geraete', l: 'leer' }[q.get('b')] || a.start } };
+}
+const abKey = a => a.id + '-' + bHash(a);
+
+/* ---------- Schülermodus ---------- */
+const abDaten = key => lies('elabor-ab:' + key, null); let abT;
+const abSpeichern = sofort => { clearTimeout(abT); const f = () => { if (AB.d && (AB.d.name || AB.d.klasse || Object.keys(AB.d.ans).length || abDaten(AB.key))) { AB.d.t = Date.now(); merke('elabor-ab:' + AB.key, { ...AB.d, a: AB.a, v: AB.v }); } }; sofort ? f() : abT = setTimeout(f, 500); };
+function abOeffnen(a, v, d, tisch) {
+  if (AB.d) abSpeichern(true); AB.m = 'aufg'; AB.a = ohneLoes(a); AB.v = v; AB.key = abKey(AB.a); AB.d = d || abDaten(AB.key) || { ans: {}, name: '', klasse: '', hilf: {} }; delete AB.d.a; delete AB.d.v;
+  if (tisch) { S = tisch; sim.mem = {}; phys.m = {}; sel = null; curExp = expOf(a) || null; after(); prep(curExp); fit(); } else if (lies('elabor', {}).ab !== AB.key || !S.devs.length) abAufbau();
+  AB.neu = true; modusZeigen(); setTab('exp', true);
+}
+function abAufbau() {
+  const e = expOf(AB.a); curExp = e || null; if (e && AB.v.b === 'fertig') loadExp(e); else if (e && AB.v.b === 'geraete') selfBuild(e); else { snap(); S = new Builder().std().s; S.cables = []; sim.mem = {}; phys.m = {}; sel = null; skz = null; after(); prep(null); fit(); }
+}
+function modusZeigen() { $('#modus').textContent = MODI[AB.m][0].replace(/ \(.*/, ''); $('[data-tab=exp]').textContent = MODI[AB.m][2]; document.body.classList.toggle('ohneskz', AB.m === 'aufg' && !!AB.a && !AB.v.k); if (AB.m === 'aufg' && AB.a && !AB.v.k && tab === 'schem') tab = 'exp'; lasche(); }
+function modus(m) { if (AB.d) abSpeichern(true); AB.m = m; if (m !== 'aufg') { AB.a = AB.d = null; AB.key = ''; if (location.hash) history.replaceState(null, '', location.pathname + location.search); } AB.neu = true; $('#modal').classList.remove('on'); modusZeigen(); setTab('exp', true); }
+const modusWahl = () => zeigModal(`<h2>Was möchtest du tun?</h2><div class="ex modi">${Object.keys(MODI).map(k => `<button data-ab="modus:${k}" class="${AB.m === k ? 'on' : ''}"><b>${MODI[k][0]}</b><small>${MODI[k][1]}</small></button>`).join('')}</div><div class="bt"><button class="b" data-c="mclose">Schließen</button></div>`);
+const zeigModal = (h, cls = '') => { $('#modal').innerHTML = `<div class="box li ${cls}">${h}</div>`; $('#modal').classList.add('on'); };
+
+/* Blöcke nummerieren: alle Blöcke mit Antwort erhalten eine Nummer */
+const nummern = B => { let n = 0; return B.map(b => ANTW.includes(b.typ) ? ++n : 0); };
+const beT = b => b.be ? `<span class="be">${b.be} BE</span>` : '';
+const fertig = (b, x) => x !== undefined && x !== null && (Array.isArray(x) ? x.flat().some(q => q !== '' && q !== undefined && q !== null) : typeof x === 'object' ? Object.values(x).some(q => q !== '') : String(x).trim() !== '');
+let skzCache = {}; const skizzeVon = a => skzCache[a.versuch] ||= (() => { const b = new Builder(); expOf(a).build(b); return schematic(b.s); })();
+const tabVon = (b, x) => { const n = Math.max(b.zeilen || 0, b.vorgaben?.length || 0, x?.length || 0); return Array.from({ length: n }, (_, i) => b.spalten.map((_, j) => b.vorgaben?.[i]?.[j] || x?.[i]?.[j] || '')); };
+function blockHTML(b, n) {                                      // Schüleransicht eines Blocks
+  const x = AB.d.ans[b.id], t = b.text ? rich(b.text) : '';
+  if (b.typ === 'text') return `<p>${t}</p>`; if (b.typ === 'teil') return `<h3>${t}</h3>`; if (b.typ === 'kasten') return `<div class="kst">${b.titel ? `<b>${rich(b.titel)}</b><br>` : ''}${t}</div>`; if (b.typ === 'skizze') return `<div class="skz">${skizzeVon(AB.a).svg || ''}</div>`;
+  let h = '';
+  if (b.typ === 'frei') h = feld('ans:' + b.id, x, 'Deine Antwort');
+  if (b.typ === 'zahl') h = `<div class="erg">${b.groesse ? `${texHTML(b.groesse)} =` : ''} <input type="text" data-w="ans:${b.id}" value="${esc(x || '')}" aria-label="Ergebnis"> ${b.einheit ? texHTML(`\\mathrm{${b.einheit}}`) : ''}</div>`;
+  if (b.typ === 'auswahl') h = `<div class="opt">${b.optionen.map((o, i) => `<label><input type="${b.mehrfach ? 'checkbox' : 'radio'}" name="o${esc(b.id)}" data-opt="${b.id}:${i}" ${(x || []).includes(i) ? 'checked' : ''}><span>${rich(o)}</span></label>`).join('')}</div>${b.mehrfach ? '<p class="mut">Mehrere Antworten sind möglich.</p>' : ''}`;
+  if (b.typ === 'ordnen') { const r = x || b.elemente.map((_, i) => i); h = `<ol class="ord">${r.map((e, i) => `<li><span>${rich(b.elemente[e])}</span><button data-ab="hoch:${b.id}:${i}" ${i ? '' : 'disabled'} title="Nach oben">▲</button><button data-ab="hoch:${b.id}:${i + 1}" ${i < r.length - 1 ? '' : 'disabled'} title="Nach unten">▼</button></li>`).join('')}</ol>${x ? '' : `<button class="b sm" data-ab="ordok:${b.id}">Diese Reihenfolge ist richtig</button>`}`; }
+  if (b.typ === 'tabelle') h = `<table class="dt ed"><tr>${b.spalten.map(s => `<th>${rich(s)}</th>`).join('')}</tr>${tabVon(b, x).map((r, i) => `<tr>${r.map((v, j) => `<td><input data-w="tab:${b.id}:${i}:${j}" value="${esc(v)}" ${b.vorgaben?.[i]?.[j] ? 'readonly' : ''}></td>`).join('')}</tr>`).join('')}</table><button class="b sm" data-ab="zeile:${b.id}">Zeile hinzufügen</button>`;
+  if (b.typ === 'diagramm') h = bilder(b, x) + `<div class="bt"><button class="b sm" data-ab="dia:${b.id}:m">Diagramm aus „Messen“ einfügen</button><button class="b sm" data-ab="dia:${b.id}:o">Diagramm aus „Messreihe“ einfügen</button></div>`;
+  if (b.typ === 'aufbau') h = bilder(b, x) + `<div class="bt"><button class="b sm" data-ab="foto:${b.id}">Bild des Aufbaus einfügen</button></div>`;
+  if (b.typ === 'zeichnung') h = `${x?.length ? `<button class="zvor" data-ab="zeichne:${b.id}" title="Zeichnung ändern">${zSVG(x)}</button>` : ''}<div class="bt"><button class="b sm" data-ab="zeichne:${b.id}">${x?.length ? 'Zeichnung ändern' : 'Zeichenfläche öffnen'}</button></div>`;
+  const auf = b.typ === 'luecke' ? luecken(b, x || {}) : t;
+  return `<div class="afg"><p><b class="nr">${n}</b> ${auf} ${beT(b)}</p>${h}${AB.v.h && b.hilfe ? `<details class="aw" data-hilf="${esc(b.id)}" ${AB.d.hilf[b.id] ? 'open' : ''}><summary>Hilfe</summary><p>${rich(b.hilfe)}</p></details>` : ''}</div>`;
+}
+const bilder = (b, x) => (x || []).map((u, i) => `<figure class="bild"><img src="${esc(u)}" alt=""><button class="b sm" data-ab="bweg:${b.id}:${i}">Entfernen</button></figure>`).join('');
+const luecken = (b, x) => rich(b.text).replace(/\[\[(\d+)\]\]/g, (_, k) => b.woerter?.length ? `<select data-w="lk:${esc(b.id)}:${k}"><option value="">…</option>${b.woerter.map(w => `<option ${x[k] === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>` : `<input type="text" class="lk" data-w="lk:${esc(b.id)}:${k}" value="${esc(x[k] || '')}">`);
+function blattHTML() {
+  const a = AB.a, d = AB.d, B = sichtbar(a, AB.v.k), N = nummern(B);
+  return `<div class="bt oben"><button class="b sm" data-ab="liste">← Aufgaben</button><button class="b sm" data-ab="aufbau">Versuch neu laden</button></div><h2>${rich(a.titel)}</h2>${expOf(a)?.ac ? `<p class="acn">${AC_NOTE}</p>` : ''}
+<div class="nkl"><label>Name<input type="text" data-w="name" value="${esc(d.name)}" autocomplete="off"></label><label>Klasse / Kurs<input type="text" data-w="klasse" value="${esc(d.klasse)}" autocomplete="off"></label></div>
+${B.map((b, i) => blockHTML(b, N[i])).join('')}
+<div class="abg"><button class="b pri" data-ab="abgabe">Abgabe als PDF erstellen</button><div class="bt"><button class="b sm" data-ab="sichern">Zwischenstand speichern</button><button class="b sm" data-ab="loeschen">Antworten löschen</button></div><p class="mut">Name und Antworten bleiben nur in diesem Browser. Lösche sie, wenn auch andere dieses Gerät benutzen.</p></div>`;
+}
+
+/* ---------- Liste ---------- */
+const klT = a => (a.klasse || []).join(', ');
+function listeHTML() {
+  const L = alleAufg(), lehr = AB.m === 'lehr', f = AB.f, uni = g => [...new Set(L.flatMap(g).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })), opt = (k, t, w) => `<select data-w="f:${k}" aria-label="${t}"><option value="">${t}</option>${w.map(q => `<option ${f[k] === q ? 'selected' : ''}>${esc(q)}</option>`).join('')}</select>`;
+  const alt = lehr ? [] : Object.keys(localStorage).filter(k => k.startsWith('elabor-ab:')).map(k => [k.slice(10), lies(k, {})]).filter(q => q[1].a).sort((a, b) => b[1].t - a[1].t);
+  return `<h2>${lehr ? 'Aufgaben erstellen und verteilen' : 'Aufgaben'}</h2>${lehr ? '' : '<p class="mut">Hast du einen Link oder QR-Code bekommen? Dann öffnet er deine Aufgabe direkt. Du kannst dir auch selbst eine aussuchen.</p>'}
+<div class="bt">${lehr ? '<button class="b pri" data-ab="neu">Neue Aufgabe</button>' : ''}<button class="b" data-ab="datei">Datei öffnen</button>${lehr && eigene().length ? '<button class="b" data-ab="sichereig">Eigene Aufgaben sichern</button>' : ''}</div>
+${alt.length ? `<h3>Zuletzt bearbeitet</h3><div class="ex">${alt.map(([k, d]) => `<div class="zl"><button data-ab="weiter:${esc(k)}">${rich(d.a.titel)}<small>${d.name ? esc(d.name) + ' · ' : ''}${zeit(d.t)}</small></button><button class="b sm" data-ab="abweg:${esc(k)}" title="Antworten löschen">✕</button></div>`).join('')}</div>` : ''}
+${lehr ? `<details class="aw"><summary>Lösungen: ${Object.keys(loesungen()).length ? 'geladen' : 'nicht geladen'}</summary><p>Die Lösungen zu den Vorlagen stehen aus gutem Grund nicht auf dieser Webseite, weil sie sonst jeder lesen könnte. Öffne dafür einmal deine Lösungsdatei. Sie bleibt nur in diesem Browser.</p><div class="bt"><button class="b sm" data-ab="datei">Lösungsdatei öffnen</button>${Object.keys(loesungen()).length ? '<button class="b sm" data-ab="lweg">Lösungen aus dem Browser entfernen</button>' : ''}</div></details>` : ''}
+<div class="flt"><input type="search" data-w="f:q" placeholder="Suchen" value="${esc(f.q)}">${opt('st', 'Alle Stufen', ['Sek I', 'Sek II'])}${opt('kl', 'Alle Klassen', uni(a => a.klasse))}${opt('th', 'Alle Themen', uni(a => [a.thema]))}</div><div id="abl">${listeTeil()}</div>`;
+}
+function listeTeil() {
+  const f = AB.f, L = alleAufg().filter(a => (!f.st || a.stufe === f.st) && (!f.kl || a.klasse?.includes(f.kl)) && (!f.th || a.thema === f.th) && (!f.q || `${a.titel} ${a.kurz} ${a.thema} ${klT(a)}`.toLowerCase().includes(f.q.toLowerCase()))), g = {}; L.forEach(a => (g[a.eigen ? 'Eigene Aufgaben' : a.thema || 'Weitere'] ||= []).push(a));
+  return L.length ? Object.keys(g).map(k => `<h3>${esc(k)}</h3><div class="ex">${g[k].map(a => `<button data-ab="wahl:${a.id}">${rich(a.titel)}<small>${esc([a.stufe, klT(a) && 'Klasse ' + klT(a), a.niveau, a.dauer ? a.dauer + ' min' : ''].filter(Boolean).join(' · '))}</small><small>${rich(a.kurz || '')}</small></button>`).join('')}</div>`).join('') : '<p class="mut">Keine Aufgabe passt zu dieser Auswahl.</p>';
+}
+const zwei = n => String(n).padStart(2, '0'), zeit = t => { const d = new Date(t); return `${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.${d.getFullYear()}, ${zwei(d.getHours())}:${zwei(d.getMinutes())} Uhr`; };
+
+/* ---------- Lehrermodus ---------- */
+const schalt = (k, t, w, o) => `<div class="opz"><span>${t}</span>${`<div class="seg">${o.map(([a, b]) => `<button data-ab="opt:${k}:${a}" class="${String(w) === String(a) ? 'on' : ''}">${b}</button>`).join('')}</div>`}</div>`;
+const loesVon = (a, b) => b.loesung || loesungen()[a.eigen ? a.aus : a.id]?.[b.id] || '';
+function lehrVorschau(b, n, a) {
+  const t = b.text ? rich(b.text).replace(/\[\[\d+\]\]/g, '______') : '', L = ANTW.includes(b.typ) && loesVon(a, b);
+  if (!ANTW.includes(b.typ)) { const s = AB.d; AB.d = { ans: {}, hilf: {} }; const A = AB.a; AB.a = a; const h = blockHTML(b, 0); AB.a = A; AB.d = s; return h; }
+  const x = b.typ === 'auswahl' ? `<ul class="ls">${b.optionen.map(o => `<li>${rich(o)}</li>`).join('')}</ul>` : b.typ === 'ordnen' ? `<ol class="ls">${b.elemente.map(o => `<li>${rich(o)}</li>`).join('')}</ol>` : b.typ === 'tabelle' ? `<table class="dt"><tr>${b.spalten.map(s => `<th>${rich(s)}</th>`).join('')}</tr></table>` : b.typ === 'zahl' ? `<p>${b.groesse ? texHTML(b.groesse) + ' = ' : ''}______ ${b.einheit ? texHTML(`\\mathrm{${b.einheit}}`) : ''}</p>` : '';
+  return `<div class="afg"><p><b class="nr">${n}</b> ${t} ${beT(b)}</p>${b.typ === 'luecke' && b.woerter ? `<p class="mut">Wörter: ${b.woerter.map(esc).join(', ')}</p>` : ''}${x}<p class="mut">${TYP[b.typ]}${b.afb ? ' · AFB ' + esc(b.afb) : ''}</p>${b.hilfe ? `<details class="aw"><summary>Hilfe für Schüler</summary><p>${rich(b.hilfe)}</p></details>` : ''}${L ? `<details class="aw loe"><summary>Lösung</summary><p>${rich(L)}</p></details>` : ''}</div>`;
+}
+function detailHTML(a) {
+  const v = AB.v, B = sichtbar(a, v.k), N = nummern(B), be = B.reduce((s, b) => s + (b.be || 0), 0), hatL = a.bloecke.some(b => ANTW.includes(b.typ) && loesVon(a, b)), e = expOf(a);
+  return `<button class="b sm" data-ab="liste">← Alle Aufgaben</button><h2>${rich(a.titel)}</h2><p class="mut">${esc([a.stufe, klT(a) && 'Klasse ' + klT(a), a.niveau, a.dauer ? a.dauer + ' min' : '', be ? be + ' BE' : '', e ? 'Versuch: ' + e.t : 'ohne Versuch'].filter(Boolean).join(' · '))}</p>${a.rlp?.length ? `<details class="aw"><summary>Bezug zum Rahmenlehrplan</summary><ul class="ls">${a.rlp.map(q => `<li>${rich(q)}</li>`).join('')}</ul></details>` : ''}
+<div class="kst">${e ? schalt('k', 'Schaltskizze', v.k, [[true, 'mit Skizze'], [false, 'ohne Skizze']]) : ''}${a.bloecke.some(b => b.hilfe) ? schalt('h', 'Hilfen zum Aufklappen', v.h, [[true, 'mit Hilfen'], [false, 'ohne Hilfen']]) : ''}${e ? schalt('b', 'Versuch am Anfang', v.b, [['fertig', 'verdrahtet'], ['geraete', 'nur Geräte'], ['leer', 'leerer Tisch']]) : ''}
+<div class="bt"><button class="b pri" data-ab="teilen">Verteilen (Link und QR-Code)</button><button class="b" data-ab="drucken:">Arbeitsblatt drucken</button>${hatL ? '<button class="b" data-ab="drucken:L">Mit Lösungen drucken</button>' : ''}</div><div class="bt"><button class="b sm" data-ab="edit">${a.eigen ? 'Bearbeiten' : 'Kopie bearbeiten'}</button><button class="b sm" data-ab="testen">Als Schüler ausprobieren</button>${a.eigen ? '<button class="b sm red" data-ab="eweg">Aufgabe löschen</button>' : ''}</div></div>
+${B.map((b, i) => lehrVorschau(b, N[i], a)).join('')}`;
+}
+/* --- Editor: Änderungen werden sofort im Browser gespeichert --- */
+const wF = (k, l, v, x = '') => `<label class="ef"><span>${l}</span><input type="text" data-w="ed:${k}" value="${esc(v ?? '')}" ${x}></label>`, wS = (k, l, v, o) => `<label class="ef"><span>${l}</span><select data-w="ed:${k}">${o.map(([a, b]) => `<option value="${a}" ${String(a) === String(v ?? '') ? 'selected' : ''}>${b}</option>`).join('')}</select></label>`, wR = (k, l, v, ph) => `<div class="ef"><span>${l}</span>${feld('ed:' + k, v, ph)}</div>`;
+function editHTML(a) {
+  const g = {}; EXPS.forEach(e => (g[e.grp] ||= []).push(e));
+  return `<button class="b sm" data-ab="edfertig">← Fertig</button><h2>Aufgabe bearbeiten</h2><p class="mut">Änderungen werden automatisch in diesem Browser gespeichert. Mit dem Knopf „Formel“ setzt du Brüche, Indizes und Einheiten ein. **Doppelte Sternchen** machen Text fett.</p>
+${wR('titel', 'Titel', a.titel)}${wR('kurz', 'Kurzbeschreibung', a.kurz)}<div class="z2">${wS('stufe', 'Stufe', a.stufe, [['Sek I', 'Sek I'], ['Sek II', 'Sek II']])}${wF('klasse', 'Klasse (mit Komma trennen)', klT(a))}${wF('thema', 'Thema', a.thema)}${wF('dauer', 'Dauer in Minuten', a.dauer || '', 'inputmode="numeric"')}</div>
+<label class="ef"><span>Versuch</span><select data-w="ed:versuch"><option value="">ohne Versuch</option>${Object.keys(g).map(k => `<optgroup label="${esc(k)}">${g[k].map(e => `<option value="${e.id}" ${a.versuch === e.id ? 'selected' : ''}>${esc(e.t)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+<h3>Inhalt</h3>${a.bloecke.map((b, i) => blockEdit(b, i, a.bloecke.length)).join('')}<div class="ef"><span>Neuer Block am Ende</span><div class="fetb nb">${Object.keys(TYP).map(t => `<button data-ab="bneu:${t}">+ ${TYP[t]}</button>`).join('')}</div></div><div class="bt"><button class="b pri" data-ab="edfertig">Fertig</button></div>`;
+}
+function blockEdit(b, i, n) {
+  const k = i + ':', z = l => (l || []).join('\n'); let h = `<div class="be1"><b>${TYP[b.typ]}</b><button data-ab="bhoch:${i}" ${i ? '' : 'disabled'} title="Nach oben">▲</button><button data-ab="bhoch:${i + 1}" ${i < n - 1 ? '' : 'disabled'} title="Nach unten">▼</button><button data-ab="bkopie:${i}" title="Verdoppeln">⧉</button><button data-ab="bweg2:${i}" title="Löschen">✕</button></div>`;
+  if (b.typ === 'kasten') h += wR(k + 'titel', 'Überschrift', b.titel); if (b.typ === 'skizze') h += '<p class="mut">Wird aus dem Versuch erzeugt und erscheint nur in der Fassung mit Schaltskizze.</p>'; else h += wR(k + 'text', b.typ === 'luecke' ? 'Text, Lücken als [[1]], [[2]] …' : 'Text', b.text);
+  if (b.typ === 'luecke') h += wF(k + 'woerter', 'Wörter zur Auswahl (mit Komma trennen, leer = selbst schreiben)', (b.woerter || []).join(', ')); if (b.typ === 'zahl') h += `<div class="z2">${wR(k + 'groesse', 'Formelzeichen', b.groesse ? `$${b.groesse}$` : '', 'z. B. über „Formel“')}${wR(k + 'einheit', 'Einheit', b.einheit ? `$${b.einheit}$` : '')}</div>`;
+  if (b.typ === 'auswahl') h += wR(k + 'optionen', 'Antworten, eine pro Zeile', z(b.optionen)) + wS(k + 'mehrfach', 'Anzahl', !!b.mehrfach, [[false, 'eine Antwort'], [true, 'mehrere Antworten']]); if (b.typ === 'ordnen') h += wR(k + 'elemente', 'Aussagen, eine pro Zeile. Die Schüler sehen sie in dieser Reihenfolge, also bitte gemischt.', z(b.elemente)); if (b.typ === 'tabelle') h += wR(k + 'spalten', 'Spalten, eine pro Zeile', z(b.spalten)) + wF(k + 'zeilen', 'Zahl der Zeilen', b.zeilen, 'inputmode="numeric"') + wF(k + 'vorgabe1', 'Vorgegebene Werte der ersten Spalte (mit Semikolon trennen)', (b.vorgaben || []).map(r => r[0]).join('; '));
+  if (b.typ === 'frei') h += wF(k + 'zeilen', 'Schreibzeilen im Ausdruck', b.zeilen || 4, 'inputmode="numeric"'); if (ANTW.includes(b.typ)) h += `<details><summary>Hilfe, Punkte, Lösung</summary>${wR(k + 'hilfe', 'Hilfe zum Aufklappen', b.hilfe)}<div class="z2">${wF(k + 'be', 'Punkte (BE)', b.be || '', 'inputmode="numeric"')}${wS(k + 'afb', 'Anforderungsbereich', b.afb, [['', '–'], ['I', 'I'], ['II', 'II'], ['III', 'III']])}</div>${wR(k + 'loesung', 'Lösung (nur für dich, steht nie im Link)', b.loesung)}</details>`;
+  if (b.typ !== 'skizze') h += wS(k + 'nur', 'Erscheint', b.nur, [['', 'immer'], ['mit', 'nur mit Schaltskizze'], ['ohne', 'nur ohne Schaltskizze']]); return `<div class="bed">${h}</div>`;
+}
+const NEUB = { text: { text: '' }, teil: { text: 'Auswertung' }, kasten: { titel: 'Merke', text: '' }, skizze: {}, frei: { text: '', zeilen: 4 }, zahl: { text: '', groesse: '', einheit: '' }, auswahl: { text: '', optionen: ['Antwort 1', 'Antwort 2'], mehrfach: false }, ordnen: { text: 'Bringe die Aussagen in eine sinnvolle Reihenfolge.', elemente: ['Aussage 1', 'Aussage 2'] }, luecke: { text: 'Je größer …, desto [[1]] …', woerter: ['größer', 'kleiner'] }, tabelle: { text: 'Trage deine Messwerte ein.', spalten: ['$t$ in s', '$U$ in V'], zeilen: 8 }, diagramm: { text: 'Füge dein Diagramm ein.' }, zeichnung: { text: 'Zeichne eine Schaltskizze des Aufbaus.' }, aufbau: { text: 'Füge ein Bild deines Aufbaus ein.' } };
+const neueId = a => { let i = 1; while (a.bloecke.some(b => b.id === 'a' + i)) i++; return 'a' + i; };
+function edSpeichern(a) { const L = eigene(), i = L.findIndex(q => q.id === a.id); if (i < 0) L.unshift(a); else L[i] = a; return merke('elabor-eigene', L); }
+function edSetzen(k, v) {
+  const a = aufgabe(AB.id); if (!a?.eigen) return; const p = k.split(':'), liste = s => s.split('\n').map(q => q.trim()).filter(Boolean), komma = s => s.split(',').map(q => q.trim()).filter(Boolean);
+  if (p.length === 1) { if (k === 'klasse') a.klasse = komma(v); else if (k === 'dauer') a.dauer = +v || 0; else if (k === 'versuch') { if (!a.versuch && v) a.start = 'fertig'; a.versuch = v; if (!v) a.start = 'leer'; } else a[k] = v; }
+  else { const b = a.bloecke[+p[0]], f = p[1]; if (!b) return; if (['optionen', 'elemente', 'spalten'].includes(f)) { b[f] = liste(v); if (f === 'spalten') b.vorgaben = b.vorgaben?.map(r => b.spalten.map((_, j) => r[j] ?? '')); } else if (f === 'woerter') { b.woerter = komma(v); if (!b.woerter.length) delete b.woerter; } else if (f === 'be' || f === 'zeilen') { b[f] = +v || 0; if (!b[f]) delete b[f]; if (f === 'zeilen' && !b.zeilen) b.zeilen = 4; } else if (f === 'mehrfach') b.mehrfach = v === 'true'; else if (f === 'groesse' || f === 'einheit') b[f] = stuecke(v).map(q => q.m ?? (q.t ? (f === 'einheit' ? q.t.replace(/%/g, '\\%') : q.t) : '')).join(''); else if (f === 'vorgabe1') { const w = v.split(';').map(q => q.trim()); if (w.some(Boolean)) { b.vorgaben = w.map(q => b.spalten.map((_, j) => j ? '' : q)); b.zeilen = Math.max(b.zeilen, w.length); } else delete b.vorgaben; } else if (v === '' && ['hilfe', 'loesung', 'afb', 'nur'].includes(f)) delete b[f]; else b[f] = v; }
+  edSpeichern(a);
+}
+
+/* ---------- Anzeige im Seitenfeld ---------- */
+function abPanel(el) {
+  if (AB.m === 'frei') return false; const sig = [AB.m, AB.m === 'aufg' ? (AB.a ? AB.key + AB.v.k + AB.v.h : 'liste') : AB.seite + AB.id].join('|');
+  if (!AB.neu && el.firstElementChild?.dataset.sig === sig) return true; AB.neu = false; const a = AB.id && aufgabe(AB.id); if (AB.m === 'lehr' && !a) AB.seite = 'liste';
+  el.innerHTML = `<div class="ab" data-sig="${esc(sig)}">${AB.m === 'aufg' ? (AB.a ? blattHTML() : listeHTML()) : AB.seite === 'liste' ? listeHTML() : AB.seite === 'edit' ? editHTML(a) : detailHTML(a)}</div>`; const y = AB.sc[sig] || 0; el.scrollTop = y; AB.halt = y; return true;
+}
+const abFrisch = () => { AB.neu = true; panel(); };
+
+/* ---------- Bilder ---------- */
+const svgBild = (s, w, h, k = 2, typ) => new Promise(ok => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); ok(typ ? c.toDataURL(typ, 0.85) : c); }; i.onerror = () => ok(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); });
+function aufbauBild() {
+  const c = svg.cloneNode(true), r = svg.getBoundingClientRect(), W = 1200, H = Math.round(W * clamp(r.height / r.width, .4, 1.2)), B = S.devs.map(bbox); c.querySelectorAll('.selr').forEach(e => e.remove());
+  const x0 = Math.min(...B.map(b => b.x)) - 40, y0 = Math.min(...B.map(b => b.y)) - 40, x1 = Math.max(...B.map(b => b.x + b.w)) + 40, y1 = Math.max(...B.map(b => b.y + b.h)) + 40, h = Math.min(1100, Math.round(W * (y1 - y0) / (x1 - x0)));
+  c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('viewBox', B.length ? `${x0} ${y0} ${x1 - x0} ${y1 - y0}` : svg.getAttribute('viewBox')); c.setAttribute('width', W); c.setAttribute('height', B.length ? h : H); const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = '.tm{fill:transparent}.nm{font-size:15px;font-weight:700;fill:#1c2530;paint-order:stroke;stroke:#e9e3d6;stroke-width:4}text{font-family:"Segoe UI",Arial,sans-serif}.hide{display:none}'; c.prepend(st);
+  return svgBild(new XMLSerializer().serializeToString(c), W, B.length ? h : H, 1.2, 'image/jpeg');
+}
+
+/* ---------- Zeichenfläche mit Schaltzeichen ---------- */
+const ZW = 768, ZH = 448, ZR = 16, ZS = { dc: 'Gleichspannung', ac: 'Wechselspannung', res: 'Widerstand', cap: 'Kondensator', coil: 'Spule', lamp: 'Lampe', V: 'Spannungsmesser', A: 'Strommesser', sw: 'Schalter', sw3: 'Umschalter', diode: 'Diode', led: 'Leuchtdiode', motor: 'Motor' };
+const zSym = k => k === 'sw3' ? '<path d="M-16-32V-12M16-32V-12M0 32V14M0 14L-12-11"/><circle cx="-16" cy="-12" r="2.6" class="w"/><circle cx="16" cy="-12" r="2.6" class="w"/><circle cy="14" r="2.6" class="k"/>' : SY[k](false);
+const zEl = (q, i) => { const at = `data-z="${i}"`; if (q.t === 's') return `<g ${at} transform="translate(${q.x},${q.y})"><rect x="-32" y="-32" width="64" height="64" fill="transparent" stroke="none"/><g transform="rotate(${q.r * 90})">${zSym(q.k)}</g>${LETTER[q.k] ? `<text text-anchor="middle" y="5.5">${LETTER[q.k]}</text>` : ''}</g>`; if (q.t === 'x') { const m = /^([^_]+)_(\w+)(.*)$/.exec(q.s); return `<text ${at} x="${q.x}" y="${q.y}">${m ? `${esc(m[1])}<tspan font-size="11" dy="4">${esc(m[2])}</tspan><tspan dy="-4">${esc(m[3])}</tspan>` : esc(q.s)}</text>`; } const d = q.p.map((p, j) => (j ? 'L' : 'M') + p.join(' ')).join(''); return `<g ${at}><path d="${d}"/><path d="${d}" stroke="transparent" stroke-width="14"/></g>`; };
+const zSVG = (L, gr) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ZW} ${ZH}" width="${ZW}" height="${ZH}" class="zfl"><style>.zfl g{fill:none;stroke:#111;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.zfl .w{fill:#fff}.zfl .k{fill:#111}.zfl text{fill:#111;stroke:none;font:16px "Segoe UI",Arial,sans-serif}</style><rect width="${ZW}" height="${ZH}" fill="#fff"/>${gr ? `<path d="${Array.from({ length: ZW / ZR }, (_, i) => `M${i * ZR} 0V${ZH}`).join('')}${Array.from({ length: ZH / ZR }, (_, i) => `M0 ${i * ZR}H${ZW}`).join('')}" stroke="#e3eaf2" fill="none"/>` : ''}${(L || []).map(zEl).join('')}</svg>`;
+const ZE = { L: [], alt: [], w: 'linie', r: 0, id: '', p: null };
+function zeichnen(id) {
+  Object.assign(ZE, { L: klon(AB.d.ans[id] || []), alt: [], w: 'linie', r: 0, id, p: null });
+  zeigModal(`<h2>Zeichnung</h2><div class="fetb" id="zw">${[['linie', 'Leitung'], ['stift', 'Freihand'], ['text', 'Text'], ['weg', 'Radierer'], ['schieb', 'Verschieben']].map(q => `<button data-zw="${q[0]}">${q[1]}</button>`).join('')}<input id="zt" type="text" placeholder="Beschriftung, z. B. U_C" size="18"><button data-zw="!dreh">Drehen</button><button data-zw="!undo">Rückgängig</button><button data-zw="!leer">Alles löschen</button></div><div class="fetb" id="zs">${Object.keys(ZS).map(k => `<button data-zw="s:${k}" title="${ZS[k]}"><svg viewBox="-34 -34 68 68" class="zfl zi"><g>${zSym(k)}</g>${LETTER[k] ? `<text text-anchor="middle" y="6">${LETTER[k]}</text>` : ''}</svg></button>`).join('')}</div><p class="mut" id="zh"></p><div id="zf"></div><div class="bt" style="justify-content:flex-end"><button class="b" data-c="mclose">Abbrechen</button><button class="b pri" data-zw="!ok">Übernehmen</button></div>`, 'zb'); zNeu(); zWerk();
+}
+const zNeu = () => { $('#zf').innerHTML = zSVG(ZE.L, true); }, zMerk = () => { ZE.alt.push(JSON.stringify(ZE.L)); };
+const zWerk = () => { $$('#zw button,#zs button').forEach(b => b.classList.toggle('on', b.dataset.zw === ZE.w)); $('#zt').style.display = ZE.w === 'text' ? '' : 'none'; $('#zh').textContent = { linie: 'Ziehe eine Leitung von Punkt zu Punkt. Sie rastet am Gitter ein.', stift: 'Zeichne frei mit Finger, Stift oder Maus.', text: 'Schreibe die Beschriftung in das Feld und tippe dann auf die Stelle. U_C ergibt einen Index.', weg: 'Tippe an, was weg soll.', schieb: 'Ziehe Schaltzeichen oder Texte an eine andere Stelle.' }[ZE.w] || `${ZS[ZE.w.slice(2)]}: Tippe auf die Stelle. „Drehen“ dreht das nächste Zeichen (jetzt ${ZE.r % 2 ? 'waagerecht' : 'senkrecht'}).`; };
+document.addEventListener('pointerdown', e => {
+  const s = e.target.closest?.('#zf svg'); if (!s) return; e.preventDefault(); const P = e => { const r = $('#zf svg').getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width * ZW, 0, ZW), clamp((e.clientY - r.top) / r.height * ZH, 0, ZH)]; }, G = p => p.map(v => Math.round(v / ZR) * ZR), p = P(e), z = e.target.closest('[data-z]'), i = z ? +z.dataset.z : -1;
+  if (ZE.w === 'weg') { if (i >= 0) { zMerk(); ZE.L.splice(i, 1); zNeu(); } return; }
+  if (ZE.w.startsWith('s:')) { zMerk(); const [x, y] = G(p); ZE.L.push({ t: 's', k: ZE.w.slice(2), x, y, r: ZE.r % 4 }); return zNeu(); }
+  if (ZE.w === 'text') { const t = $('#zt').value.trim(); if (!t) { $('#zt').focus(); return; } zMerk(); ZE.L.push({ t: 'x', x: Math.round(p[0]), y: Math.round(p[1]) + 5, s: t }); return zNeu(); }
+  let q; if (ZE.w === 'schieb') { if (i < 0) return; q = ZE.L[i]; zMerk(); } else { zMerk(); q = { t: 'p', p: [ZE.w === 'linie' ? G(p) : p.map(Math.round)] }; ZE.L.push(q); } const o = klon(q);
+  const mv = e => { const n = P(e); if (ZE.w === 'schieb') { const d = G([n[0] - p[0], n[1] - p[1]]); if (q.p) q.p = o.p.map(k => [k[0] + d[0], k[1] + d[1]]); else { q.x = o.x + d[0]; q.y = o.y + d[1]; } } else if (ZE.w === 'linie') { let g = G(n); const a = q.p[0]; if (Math.abs(g[0] - a[0]) > Math.abs(g[1] - a[1]) * 3) g[1] = a[1]; else if (Math.abs(g[1] - a[1]) > Math.abs(g[0] - a[0]) * 3) g[0] = a[0]; q.p[1] = g; } else { const l = q.p.at(-1); if (Math.hypot(n[0] - l[0], n[1] - l[1]) > 2.5) q.p.push(n.map(Math.round)); } const f = $('#zf svg'); if (f) f.outerHTML = zSVG(ZE.L, true); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (q.t === 'p' && ZE.w === 'linie' && (!q.p[1] || q.p[0].join() === q.p[1].join())) { ZE.L.pop(); ZE.alt.pop(); } if ($('#zf')) zNeu(); }; $('#zf').setPointerCapture(e.pointerId); addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-zw]'); if (!b) return; const w = b.dataset.zw; if (w === '!undo') { if (ZE.alt.length) { ZE.L = JSON.parse(ZE.alt.pop()); zNeu(); } return; } if (w === '!leer') { zMerk(); ZE.L = []; return zNeu(); } if (w === '!dreh') { ZE.r++; return zWerk(); }
+  if (w === '!ok') { if (ZE.L.length) AB.d.ans[ZE.id] = ZE.L; else delete AB.d.ans[ZE.id]; $('#modal').classList.remove('on'); abSpeichern(true); return abFrisch(); } ZE.w = w; zWerk(); if (w === 'text') $('#zt').focus();
+});
+
+/* ---------- Eingaben ---------- */
+function setW(k, v) {
+  const [a, b, c, d] = k.split(':'); if (a === 'f') { AB.f[b] = v; $('#abl').innerHTML = listeTeil(); return; } if (a === 'ed') return edSetzen(k.slice(3), v); if (a === 'share') return; if (!AB.d) return;
+  if (a === 'name' || a === 'klasse') { AB.d[a] = v; $$('[data-w="' + a + '"]').forEach(e => { if (e.value !== v) e.value = v; }); } if (a === 'ans') AB.d.ans[b] = v; if (a === 'lk') (AB.d.ans[b] ||= {})[c] = v; if (a === 'tab') { const q = AB.a.bloecke.find(e => e.id === b), x = AB.d.ans[b] || []; while (x.length <= +c) x.push([]); x[+c][+d] = v; AB.d.ans[b] = x.map(r => q.spalten.map((_, j) => r?.[j] ?? '')); } abSpeichern();
+}
+document.addEventListener('input', e => { const t = e.target, r = t.closest?.('[data-rf]'); if (r) return setW(r.dataset.rf, rfText(r)); if (t.dataset?.w) setW(t.dataset.w, t.value); });
+document.addEventListener('change', e => { const o = e.target.dataset?.opt; if (!o || !AB.d) return; const [id] = o.split(':'); AB.d.ans[id] = $$(`[data-opt^="${id}:"]`).filter(q => q.checked).map(q => +q.dataset.opt.split(':')[1]); abSpeichern(); });
+document.addEventListener('toggle', e => { const h = e.target.dataset?.hilf; if (h && AB.d) { AB.d.hilf[h] = e.target.open; abSpeichern(); } }, true);
+
+const dateiWahl = () => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json'; f.onchange = async () => { try { abDatei(JSON.parse(await f.files[0].text())); } catch { toast('Diese Datei kann das e-Labor nicht lesen.'); } }; f.click(); };
+function abDatei(j) {
+  if (j.format === 'elabor-loesungen') { if (AB.m !== 'lehr') return toast('Das ist eine Lösungsdatei. Öffne sie im Modus „Aufgaben erstellen (Lehrkraft)“.'); merke('elabor-loesungen', j.loesungen); toast('Lösungen geladen. Sie bleiben nur in diesem Browser.'); return abFrisch(); }
+  if (j.format === 'elabor-abgabe') { const a = saubern(j.a); if (!a) throw 0; const D = j.d || {}, ans = {}; for (const b of a.bloecke) { const x = D.ans?.[b.id]; if (x === undefined) continue; if (['diagramm', 'aufbau'].includes(b.typ)) ans[b.id] = [].concat(x).filter(u => /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(u)); else if (b.typ === 'zeichnung') ans[b.id] = (Array.isArray(x) ? x : []).filter(q => q.t === 's' ? ZS[q.k] : q.t === 'x' || Array.isArray(q.p)).map(q => q.t === 's' ? { t: 's', k: q.k, x: +q.x, y: +q.y, r: +q.r || 0 } : q.t === 'x' ? { t: 'x', x: +q.x, y: +q.y, s: String(q.s) } : { t: 'p', p: q.p.map(p => [+p[0], +p[1]]) }); else if (b.typ === 'ordnen') { const n = b.elemente.length; if (Array.isArray(x) && x.length === n && new Set(x).size === n && x.every(i => i >= 0 && i < n)) ans[b.id] = x.map(Number); } else ans[b.id] = x; } abOeffnen(a, { k: !!j.v?.k, h: !!j.v?.h, b: j.v?.b || a.start }, { ans, name: String(D.name || ''), klasse: String(D.klasse || ''), hilf: {} }, j.S?.devs ? j.S : null); abSpeichern(true); return toast('Zwischenstand geladen.'); }
+  if (j.format === 'elabor-sammlung' && AB.m === 'lehr') { const L = (j.aufgaben || []).map(saubern).filter(Boolean).map(a => ({ ...a, eigen: 1 })), alt = eigene().filter(a => !L.some(b => b.id === a.id)); if (merke('elabor-eigene', [...L, ...alt])) toast(`${L.length} eigene ${L.length === 1 ? 'Aufgabe' : 'Aufgaben'} geladen.`); return abFrisch(); }
+  const a = saubern(j); if (!a) return toast('Diese Datei enthält keine Aufgabe.'); if (AB.m === 'lehr') { a.eigen = 1; if (VORLAGEN.some(q => q.id === a.id)) { a.aus = a.id; a.id = 'eigen-' + Date.now().toString(36); } edSpeichern(a); AB.id = a.id; AB.seite = 'detail'; AB.v = { k: a.skizze, h: a.hilfen, b: a.start }; return abFrisch(); }
+  abOeffnen(a, { k: j.v?.k ?? a.skizze, h: j.v?.h ?? a.hilfen, b: j.v?.b || a.start });
+}
+const jsonDl = (o, n) => dl(new Blob([JSON.stringify(o)], { type: 'application/json' }), n);
+/* Dateinamen ohne Umlaute und Sonderzeichen, damit Teams, SharePoint und Mail sie annehmen */
+const dname = s => stuecke(s).map(q => q.t || (q.m || '').replace(/[^A-Za-z0-9]/g, '')).join('').replace(/[äöüÄÖÜß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' }[c])).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'Aufgabe';
+
+async function teilen() {
+  const a = aufgabe(AB.id), v = AB.v, u = await linkVon(a, v), q = qrCode(u, 25), txt = `${v.k && expOf(a) ? 'mit Schaltskizze' : 'ohne Schaltskizze'}, ${v.h ? 'mit Hilfen' : 'ohne Hilfen'}`; AB.link = u; AB.qr = q;
+  zeigModal(`<h2>${rich(a.titel)}</h2><p class="mut">Fassung ${expOf(a) ? txt : v.h ? 'mit Hilfen' : 'ohne Hilfen'}. Für die andere Fassung schalte vorher um und verteile sie mit einem eigenen Link.</p>${q ? `<div class="qr">${qrSVG(q)}</div>` : '<p class="warn">Diese Aufgabe ist für einen gut lesbaren QR-Code zu lang. Verteile den Link oder die Datei.</p>'}
+<div class="lnk"><input type="text" readonly value="${esc(u)}" onfocus="this.select()"><button class="b pri" data-ab="kopieren">Link kopieren</button></div><div class="bt">${q ? '<button class="b sm" data-ab="qrbild">QR-Code als Bild</button>' : ''}<button class="b sm" data-ab="adatei">Als Datei speichern</button><button class="b sm" data-c="mclose">Schließen</button></div><p class="mut">In Teams fügst du den Link bei der Aufgabe ein, die Schüler laden dort ihr PDF hoch.${location.protocol === 'file:' ? ' Der Link führt zur Online-Seite und funktioniert erst, wenn diese Fassung dort veröffentlicht ist.' : ''}</p>`);
+}
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-ab]'); if (!el) return; const [c, x, y] = el.dataset.ab.split(':'), d = AB.d, a = AB.m === 'lehr' ? AB.id && aufgabe(AB.id) : AB.a, B = x && d && AB.a?.bloecke.find(b => b.id === x);
+  const X = {
+    wahlmodus: modusWahl, modus: () => { if (x === 'lehr') { AB.seite = 'liste'; AB.id = ''; } if (x === 'aufg' && AB.m !== 'aufg') AB.a = AB.d = null; modus(x); },
+    liste: () => { if (AB.m === 'lehr') AB.seite = 'liste'; else { abSpeichern(true); AB.a = AB.d = null; AB.key = ''; history.replaceState(null, '', location.pathname + location.search); modusZeigen(); } abFrisch(); },
+    wahl: async () => { const q = aufgabe(x), v = { k: q.skizze, h: q.hilfen, b: q.start }; if (AB.m === 'lehr') { AB.id = x; AB.seite = 'detail'; AB.v = v; $('#panel').scrollTop = 0; return abFrisch(); } abOeffnen(q, v); history.replaceState(null, '', '#' + (await linkVon(q, v)).split('#')[1]); },
+    weiter: () => { const k = el.dataset.ab.slice(7), q = abDaten(k); abOeffnen(saubern(q.a), q.v, q); }, abweg: () => frage('Diese Antworten endgültig löschen?', 'Löschen', () => { localStorage.removeItem('elabor-ab:' + el.dataset.ab.slice(6)); abFrisch(); }),
+    aufbau: () => { abAufbau(); }, datei: dateiWahl, lweg: () => { localStorage.removeItem('elabor-loesungen'); abFrisch(); },
+    ordok: () => { d.ans[x] = B.elemente.map((_, i) => i); abSpeichern(); abFrisch(); }, hoch: () => { const r = d.ans[x] || B.elemente.map((_, i) => i), i = +y; [r[i - 1], r[i]] = [r[i], r[i - 1]]; d.ans[x] = r; abSpeichern(); abFrisch(); },
+    zeile: () => { const r = tabVon(B, d.ans[x]); r.push(B.spalten.map(() => '')); d.ans[x] = r; abSpeichern(); abFrisch(); }, bweg: () => { d.ans[x].splice(+y, 1); if (!d.ans[x].length) delete d.ans[x]; abSpeichern(); abFrisch(); },
+    dia: () => { const C = y === 'm' ? chart : ownChart; if (rec.on || rec.active) return toast('Stoppe zuerst die Messung.'); if (y === 'm' && C) { const q = series(); C.s = q.s; C.many = q.many; C.xl = q.xl; C.int = q.int; } if (!C?.s?.some(q => q.x.length)) return toast(y === 'm' ? 'Im Reiter „Messen“ gibt es noch kein Diagramm. Nimm zuerst eine Messung auf.' : 'Im Reiter „Messreihe“ stehen noch keine Werte.'); C.hov = null; if ((d.ans[x] || []).length >= 4) return toast('Mehr als vier Bilder passen nicht in eine Aufgabe.'); (d.ans[x] ||= []).push(C.image(780, 440).toDataURL('image/png')); abSpeichern(true); abFrisch(); toast('Diagramm eingefügt.'); },
+    foto: async () => { const u = await aufbauBild(); if (!u) return toast('Das Bild konnte nicht erzeugt werden.'); d.ans[x] = [...(d.ans[x] || []), u].slice(-3); abSpeichern(true); abFrisch(); }, zeichne: () => zeichnen(x),
+    sichern: () => { jsonDl({ format: 'elabor-abgabe', a: AB.a, v: AB.v, d, S }, `Zwischenstand_${dname(AB.a.titel)}.json`); toast('Gespeichert. Mit „Datei öffnen“ in der Aufgabenliste machst du später weiter.'); },
+    loeschen: () => frage('Name und alle Antworten dieser Aufgabe löschen?', 'Löschen', () => { AB.d = { ans: {}, name: '', klasse: '', hilf: {} }; clearTimeout(abT); localStorage.removeItem('elabor-ab:' + AB.key); abFrisch(); }),
+    abgabe: abgabeFragen, pdf: abgabePDF, pdfdl: () => dl(AB.pdf.b, AB.pdf.n), pdfsh: () => navigator.share({ files: [AB.pdf.f], title: AB.pdf.n }).catch(() => { }),
+    neu: () => { const id = 'eigen-' + Date.now().toString(36), n = { format: 'elabor-aufgabe', v: 1, id, titel: 'Neue Aufgabe', stufe: 'Sek II', klasse: [], thema: '', kurz: '', versuch: 'rc', start: 'fertig', skizze: true, hilfen: true, eigen: 1, bloecke: [{ typ: 'text', text: '' }, { typ: 'skizze' }, { typ: 'frei', id: 'a1', text: '', zeilen: 4 }] }; if (edSpeichern(n)) { AB.id = id; AB.seite = 'edit'; AB.v = { k: true, h: true, b: 'fertig' }; abFrisch(); } },
+    opt: () => { AB.v = { ...AB.v, [x]: x === 'b' ? y : y === 'true' }; if (a.eigen) { a.skizze = AB.v.k; a.hilfen = AB.v.h; a.start = AB.v.b; edSpeichern(a); } abFrisch(); },
+    edit: () => { if (!a.eigen) { const n = klon(a), L = loesungen()[a.id] || {}; n.bloecke.forEach(b => { if (b.id && L[b.id]) b.loesung = L[b.id]; }); Object.assign(n, { id: 'eigen-' + Date.now().toString(36), aus: a.id, eigen: 1, titel: a.titel + ' (Kopie)', skizze: AB.v.k, hilfen: AB.v.h, start: AB.v.b }); if (!edSpeichern(n)) return; AB.id = n.id; } AB.seite = 'edit'; abFrisch(); },
+    edfertig: () => { AB.seite = 'detail'; AB.v = { k: a.skizze, h: a.hilfen, b: a.start }; abFrisch(); }, eweg: () => frage('Diese eigene Aufgabe endgültig löschen?', 'Löschen', () => { merke('elabor-eigene', eigene().filter(q => q.id !== a.id)); AB.id = ''; AB.seite = 'liste'; abFrisch(); }),
+    bneu: () => { const b = { typ: x, ...klon(NEUB[x]) }; if (ANTW.includes(x)) b.id = neueId(a); a.bloecke.push(b); edSpeichern(a); abFrisch(); }, bhoch: () => { const i = +x; [a.bloecke[i - 1], a.bloecke[i]] = [a.bloecke[i], a.bloecke[i - 1]]; edSpeichern(a); abFrisch(); }, bkopie: () => { const b = klon(a.bloecke[+x]); if (b.id) b.id = neueId(a); a.bloecke.splice(+x + 1, 0, b); edSpeichern(a); abFrisch(); },
+    bweg2: () => { AB.weg = JSON.stringify(a); a.bloecke.splice(+x, 1); edSpeichern(a); abFrisch(); toast('Block gelöscht.'); }, testen: () => abOeffnen(a, { ...AB.v }), teilen, drucken: () => drucken(a, AB.v, x === 'L'),
+    sichereig: () => jsonDl({ format: 'elabor-sammlung', aufgaben: eigene() }, 'Eigene-Aufgaben_mit-Loesungen.json'), kopieren: async () => { try { await navigator.clipboard.writeText(AB.link); } catch { $('.lnk input').select(); document.execCommand('copy'); } el.textContent = 'Kopiert ✓'; },
+    qrbild: async () => (await svgBild(qrSVG(AB.qr), 800, 800, 1)).toBlob(b => dl(b, `QR_${dname(a.titel)}.png`)), adatei: () => jsonDl({ ...ohneLoes(a), v: 1, ...{ skizze: AB.v.k, hilfen: AB.v.h, start: AB.v.b } }, `Aufgabe_${dname(a.titel)}.json`), ja: () => { const f = AB.ja; $('#modal').classList.remove('on'); f(); },
+  }; X[c]?.();
+});
+const frage = (t, j, f) => { AB.ja = f; zeigModal(`<p>${t}</p><div class="bt"><button class="b" data-c="mclose">Abbrechen</button><button class="b red" data-ab="ja">${j}</button></div>`, 'kl'); };
+
+/* Aufruf beim Start und wenn ein neuer Link geöffnet wird */
+async function abStart() { $('#panel').addEventListener('scroll', e => { const s = e.target.firstElementChild?.dataset.sig; if (s) AB.sc[s] = e.target.scrollTop; }); const q = await ausLink(location.hash); if (q) abOeffnen(q.a, q.v); addEventListener('hashchange', async () => { const q = await ausLink(location.hash); if (q) abOeffnen(q.a, q.v); }); addEventListener('pagehide', () => { if (AB.d) abSpeichern(true); }); }
+
+/* ===== Arbeitsblatt und Abgabe als PDF: Seiten werden gezeichnet, dann gedruckt oder als PDF gespeichert ===== */
+const PW = 595, PH = 842, PR = 46, PB = PW - 2 * PR, PK = 3;
+const linie = (c, x, y, w, f = '#9aa5b1') => { c.fillStyle = f; c.fillRect(x, y, w, .6); c.fillStyle = '#111'; };
+/* opt: { ans } Abgabe, sonst leeres Arbeitsblatt; loes: Lösungen dazu; kopf: { name, klasse, zeit } */
+async function seiten(a, v, { d = null, loes = false } = {}) {
+  const I = [], add = (h, z, x = {}) => I.push({ h, z, ...x }), B = sichtbar(a, v.k), N = nummern(B), ANT = '#0b3d91';
+  const text = (s, { x = 0, w = PB, sz = 10.5, b = false, col = '#111', nach = 4, halt = 0, erst } = {}) => { const L = zeilen(s, w, sz, b); L.forEach((l, i) => { const o = Math.max(l.a, sz * .8), h = o + Math.max(l.d, sz * .3) + sz * .22; add(h, (c, y) => { if (!i && erst) erst(c, y + o); c.fillStyle = c.strokeStyle = col; l.z(c, PR + x, y + o); c.fillStyle = c.strokeStyle = '#111'; }, { halt: L.length < 5 ? (L.length - 1 - i) * sz * 1.3 + halt : i < 1 || i === L.length - 2 ? 16 : i === L.length - 1 ? halt : 0 }); }); add(nach, () => { }, { luft: 1 }); };
+  const bild = async (u, maxH, maxW = PB - 20) => { const i = new Image(); await new Promise(r => { i.onload = i.onerror = r; i.src = u; }); if (!i.naturalWidth) return; const k = Math.min(maxW / i.naturalWidth, maxH / i.naturalHeight), W = i.naturalWidth * k, H = i.naturalHeight * k; add(H + 8, (c, y, hh) => { const h = hh - 8, w = W * h / H; c.drawImage(i, PR + 20, y + 2, w, h); c.strokeStyle = '#cfd7df'; c.lineWidth = .6; c.strokeRect(PR + 20, y + 2, w, h); }, { min: H * .68 + 8 }); };
+  const tafel = (sp, Z, col) => { const w = Math.min(130, (PB - 20) / sp.length), kopf = sp.map(s => zeilen(s, w - 8, 9.5, false)), hk = Math.max(...kopf.map(k => k.reduce((s, l) => s + l.a + l.d + 3, 0))) + 6, zell = (c, y, h, f) => sp.forEach((_, j) => { if (f) { c.fillStyle = f; c.fillRect(PR + 20 + j * w, y, w, h); } c.strokeStyle = '#8b97a3'; c.lineWidth = .6; c.strokeRect(PR + 20 + j * w, y, w, h); c.fillStyle = c.strokeStyle = '#111'; }); add(hk, (c, y) => { zell(c, y, hk, '#eef2f6'); kopf.forEach((k, j) => { let q = y + 3; k.forEach(l => { q += l.a; l.z(c, PR + 20 + j * w + (w - l.w) / 2, q); q += l.d + 3; }); }); }, { halt: 40 }); Z.forEach(r => add(17, (c, y) => { zell(c, y, 17); r.forEach((t, j) => { const l = zeilen(String(t).replace(/\$/g, '\\$'), 1e4, 9.5)[0]; c.save(); c.beginPath(); c.rect(PR + 20 + j * w, y, w, 17); c.clip(); c.fillStyle = col; l.z(c, PR + 20 + j * w + (w - Math.min(l.w, w - 6)) / 2, y + 12); c.restore(); }); })); add(8, () => { }, { luft: 1 }); };
+  const kasterl = (h, karo) => add(h + 8, (c, y) => { const w = PB - 20, x = PR + 20; if (karo) { c.strokeStyle = '#d5dde6'; c.lineWidth = .4; c.beginPath(); for (let i = 0; i <= w; i += 14.17) { c.moveTo(x + i, y + 2); c.lineTo(x + i, y + 2 + h); } for (let i = 0; i <= h; i += 14.17) { c.moveTo(x, y + 2 + i); c.lineTo(x + w, y + 2 + i); } c.stroke(); } c.strokeStyle = '#8b97a3'; c.lineWidth = .7; c.strokeRect(x, y + 2, w, h); });
+  const leer = () => text('nicht bearbeitet', { x: 20, col: '#8b97a3', w: PB - 20 });
+  /* Kopf */
+  text(a.titel, { sz: 16, b: true, nach: 2 }); text([a.stufe, klT(a) && 'Klasse ' + klT(a), a.thema].filter(Boolean).join(' · '), { sz: 9, col: '#5b6875', nach: 4 });
+  if (d) { text(`**Name:** ${(d.name || '–').replace(/[$*]/g, '')}    **Klasse / Kurs:** ${(d.klasse || '–').replace(/[$*]/g, '')}`, { sz: 11, nach: 1 }); text(`**Abgabe erstellt:** ${d.zeit} (Uhrzeit dieses Geräts)`, { sz: 10, nach: 8 }); } else if (loes) text('**Mit Lösungen, nur für die Lehrkraft**', { col: '#a33c00', nach: 8 }); else add(26, (c, y) => { c.font = `10.5px ${FS}`; let x = PR; for (const [t, w] of [['Name:', 190], ['Klasse:', 60], ['Datum:', 80]]) { c.fillText(t, x, y + 14); const q = c.measureText(t).width + 5; linie(c, x + q, y + 15, w); x += q + w + 14; } });
+  if (expOf(a)?.ac) text(AC_NOTE, { sz: 9.5, col: '#7a4a00', nach: 6 });
+  for (let i = 0; i < B.length; i++) {
+    const b = B[i], x = d?.ans[b.id], ja = d && fertig(b, x), T = { x: 20, w: PB - 20 };
+    if (b.typ === 'text') { text(b.text, { nach: 7 }); continue; } if (b.typ === 'teil') { add(4, () => { }, { luft: 1 }); text(b.text, { sz: 12.5, b: true, col: '#16305c', nach: 3, halt: 60 }); continue; }
+    if (b.typ === 'kasten') { const s = I.length; text((b.titel ? `**${b.titel}**\n` : '') + b.text, { x: 10, w: PB - 20, nach: 6 }); for (let k = s; k < I.length; k++) { const z = I[k].z, h = I[k].h; I[k].z = (c, y) => { c.fillStyle = '#eaf0f7'; c.fillRect(PR, y - .3, PB, h + .6); c.fillStyle = '#2b7de0'; c.fillRect(PR, y - .3, 2.5, h + .6); c.fillStyle = '#111'; z(c, y); }; } add(7, () => { }, { luft: 1 }); continue; }
+    if (b.typ === 'skizze') { const s = skizzeVon(a); if (s.svg) { const c = await svgBild(s.svg, s.w, s.h, 2.5), k = Math.min(.72, (PB - 40) / s.w, 260 / s.h); add(s.h * k + 8, (g, y) => g.drawImage(c, PR + (PB - s.w * k) / 2, y, s.w * k, s.h * k)); } continue; }
+    let t = b.text; if (b.typ === 'luecke') t = t.replace(/\[\[(\d+)\]\]/g, (_, k) => d ? `**[ ${(x?.[k] || '…').replace(/[$*]/g, '')} ]**` : '______________'); if (b.be) t += `  (${b.be} BE)`;
+    text(t, { ...T, halt: ja && ['diagramm', 'aufbau', 'zeichnung'].includes(b.typ) ? 170 : !d && !loes && ['diagramm', 'aufbau', 'zeichnung'].includes(b.typ) ? 210 : 34, erst: (c, y) => { c.font = `600 10.5px ${FS}`; c.fillStyle = '#16305c'; c.fillText(String(N[i]), PR, y); c.fillStyle = '#111'; } });
+    if (b.typ === 'luecke' && b.woerter && !d) text('Wörter: ' + b.woerter.join(', '), { ...T, sz: 9.5, col: '#5b6875' });
+    if (b.typ === 'frei') { if (ja) text(x, { ...T, col: ANT, nach: 8 }); else if (d) leer(); else if (!loes) for (let k = 0; k < (b.zeilen || 4); k++) add(22, (c, y) => linie(c, PR + 20, y + 19, PB - 20)); }
+    if (b.typ === 'zahl') { const gr = b.groesse ? `$${b.groesse}$ = ` : ''; text(`${gr}${d ? (ja ? `**${x.replace(/[$*]/g, '')}**` : '–') : '______________'} ${b.einheit ? `$\\mathrm{${b.einheit}}$` : ''}`, { ...T, col: ja ? ANT : '#111', nach: 8 }); }
+    if (b.typ === 'auswahl') { b.optionen.forEach((o, k) => text(o, { x: 38, w: PB - 38, nach: 1, col: x?.includes(k) ? ANT : '#111', erst: (c, y) => { c.strokeStyle = '#333'; c.lineWidth = .8; c.strokeRect(PR + 21, y - 8, 9, 9); if (x?.includes(k)) { c.strokeStyle = ANT; c.lineWidth = 1.6; c.beginPath(); c.moveTo(PR + 22.5, y - 3.5); c.lineTo(PR + 25, y - 1); c.lineTo(PR + 29, y - 7); c.stroke(); } } })); if (d && !ja) leer(); add(6, () => { }, { luft: 1 }); }
+    if (b.typ === 'ordnen') { if (d && !ja) leer(); else (x || b.elemente.map((_, k) => k)).forEach((e, k) => text(b.elemente[e], { x: 44, w: PB - 44, nach: 2, col: d ? ANT : '#111', erst: (c, y) => { if (d) { c.fillStyle = ANT; c.font = `600 10.5px ${FS}`; c.fillText(k + 1 + '.', PR + 24, y); } else { c.strokeStyle = '#333'; c.lineWidth = .8; c.strokeRect(PR + 21, y - 10, 14, 13); } } })); add(6, () => { }, { luft: 1 }); }
+    if (b.typ === 'tabelle') { if (d) { const Z = tabVon(b, x); while (Z.length > 1 && Z.at(-1).every(q => !q)) Z.pop(); tafel(b.spalten, Z, ANT); if (!ja) leer(); } else tafel(b.spalten, tabVon(b), '#111'); }
+    if (b.typ === 'diagramm' || b.typ === 'aufbau') { if (ja) for (const u of x) await bild(u, 270); else if (d) leer(); else if (!loes) kasterl(b.typ === 'diagramm' ? 198.4 : 150, b.typ === 'diagramm'); }
+    if (b.typ === 'zeichnung') { if (ja) await bild(await svgBild(zSVG(x), ZW, ZH, 2, 'image/png'), 280); else if (d) leer(); else if (!loes) kasterl(170, true); }
+    if (loes && loesVon(a, b)) { text('**Lösung:** ' + loesVon(a, b), { ...T, col: '#a33c00', nach: 8 }); } if (loes && b.afb) text('AFB ' + b.afb, { ...T, sz: 8.5, col: '#5b6875', nach: 6 });
+  }
+  /* Umbruch */
+  const S0 = [[]]; let y = PR; const unten = PH - 46; I.forEach(q => { if (q.luft && y === PR) return; let h = q.h; if (q.min && y + h > unten && y + q.min <= unten) h = unten - y; if (y + h + (q.halt || 0) > unten && y > PR && !(q.luft)) { h = q.h; S0.push([]); y = PR; } S0.at(-1).push([q, y, h]); y += h; });
+  return S0.map((s, n) => { const c = document.createElement('canvas'); c.width = PW * PK; c.height = PH * PK; const g = c.getContext('2d'); g.scale(PK, PK); g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.fillStyle = '#111'; s.forEach(([q, y, h]) => q.z(g, y, h)); g.fillStyle = '#5b6875'; g.font = `8.5px ${FS}`; const f = `e-Labor${d?.name ? ' · ' + d.name : ''}`; g.fillText(f, PR, PH - 24); const t = `Seite ${n + 1} von ${S0.length}`; g.fillText(t, PW - PR - g.measureText(t).width, PH - 24); return c; });
+}
+/* PDF: jede Seite ist ein JPEG-Bild in Druckauflösung */
+async function pdfAus(C, titel) {
+  const T = new TextEncoder(), P = [], off = []; let n = 0; const w = q => { const u = typeof q === 'string' ? T.encode(q) : q; P.push(u); n += u.length; }, obj = (i, k, daten) => { off[i] = n; w(`${i} 0 obj\n${k}\n`); if (daten) { w('stream\n'); w(daten); w('\nendstream\n'); } w('endobj\n'); };
+  const hex = s => '<FEFF' + [...s].flatMap(c => c.split('')).map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('') + '>'; w('%PDF-1.4\n%\u00e2\u00e3\n'); obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, `<</Type/Pages/Count ${C.length}/Kids[${C.map((_, i) => `${4 + i * 3} 0 R`).join(' ')}]>>`); obj(3, `<</Title ${hex(titel)}/Creator ${hex('e-Labor')}>>`);
+  for (let i = 0; i < C.length; i++) { const k = 4 + i * 3, b = new Uint8Array(await (await new Promise(r => C[i].toBlob(r, 'image/jpeg', .88))).arrayBuffer()), z = T.encode(`q ${PW} 0 0 ${PH} 0 0 cm /B Do Q`); obj(k, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW} ${PH}]/Resources<</XObject<</B ${k + 2} 0 R>>>>/Contents ${k + 1} 0 R>>`); obj(k + 1, `<</Length ${z.length}>>`, z); obj(k + 2, `<</Type/XObject/Subtype/Image/Width ${C[i].width}/Height ${C[i].height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>`, b); }
+  const m = off.length, x = n; w(`xref\n0 ${m}\n0000000000 65535 f \n${off.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${m}/Root 1 0 R/Info 3 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(P, { type: 'application/pdf' });
+}
+function abgabeFragen() {
+  const B = sichtbar(AB.a, AB.v.k), N = nummern(B), off = B.map((b, i) => N[i] && !fertig(b, AB.d.ans[b.id]) ? N[i] : 0).filter(Boolean), d = AB.d;
+  zeigModal(`<h2>Abgabe erstellen</h2><div class="nkl"><label>Name<input type="text" data-w="name" value="${esc(d.name)}" autocomplete="off"></label><label>Klasse / Kurs<input type="text" data-w="klasse" value="${esc(d.klasse)}" autocomplete="off"></label></div>${off.length ? `<p class="warn">Noch offen: ${off.length === 1 ? 'Aufgabe' : 'Aufgaben'} ${off.join(', ')}. Du kannst trotzdem abgeben.</p>` : '<p class="okk">Alle Aufgaben sind bearbeitet.</p>'}<div class="bt"><button class="b" data-c="mclose">Zurück</button><button class="b pri" data-ab="pdf">PDF erstellen</button></div>`, 'kl');
+}
+async function abgabePDF() {
+  if (!AB.d.name.trim()) { toast('Trage zuerst deinen Namen ein.'); return $('#modal [data-w=name]')?.focus(); } const t = Date.now(), z = new Date(t); abSpeichern(true); zeigModal('<p>Dein PDF wird erstellt …</p>', 'kl');
+  const C = await seiten(AB.a, AB.v, { d: { ...AB.d, zeit: zeit(t) } }), b = await pdfAus(C, `${AB.a.titel} – ${AB.d.name}`), n = `${dname(AB.d.name)}_${dname(AB.a.titel)}_${z.getFullYear()}-${zwei(z.getMonth() + 1)}-${zwei(z.getDate())}_${zwei(z.getHours())}-${zwei(z.getMinutes())}.pdf`, f = new File([b], n, { type: 'application/pdf' }); AB.pdf = { b, n, f }; dl(b, n);
+  zeigModal(`<h2>Deine Abgabe ist fertig</h2><p><b>${esc(n)}</b></p><p>Die Datei liegt in deinen Downloads. Lade sie dort hoch, wo du die Aufgabe bekommen hast, zum Beispiel in Teams.</p><div class="bt"><button class="b pri" data-ab="pdfdl">Noch einmal herunterladen</button>${navigator.canShare?.({ files: [f] }) ? '<button class="b" data-ab="pdfsh">Teilen</button>' : ''}<button class="b" data-c="mclose">Schließen</button></div>`, 'kl');
+}
+async function drucken(a, v, loes) {
+  toast('Das Arbeitsblatt wird vorbereitet …'); const C = await seiten(a, v, { loes }), D = $('#druck'); D.innerHTML = ''; await Promise.all(C.map(c => new Promise(async r => { const i = new Image(), b = await new Promise(q => c.toBlob(q, 'image/png')); i.onload = r; i.src = URL.createObjectURL(b); D.append(i); }))); print();
+}
+
 /* ===== Oberfläche ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let S = newState(), sel = null, tool = null, from = null, cabCol = 'auto', tab = 'exp', curExp = null, tips = true, reveal = {}, undoS = [], hintsNow = [];
@@ -1906,7 +2429,7 @@ function change(f, keep) { snap(); f(); after(keep); }
 function after() { nameAll(S); syncNames(); sim.compile(S); if (sbFree()) toast('Die Sonde passt nicht in eine Spule mit Eisenkern. Sie liegt jetzt daneben.'); phys.reset(); setAvgIds(); render(); panel(); save(); }
 function syncNames() { if (sel && !dev(sel) && !part(sel) && !S.cables.some(c => c.id === sel)) sel = null; }
 function setAvgIds() { sim.setAvg([...S.devs.filter(d => ['esc', 'ln', 'sv', 'si'].includes(d.type)).map(d => d.id), ...S.parts.filter(p => p.type !== 'bridge').map(p => p.id)]); }
-let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('elabor', JSON.stringify({ S, curExp: curExp?.id })); } catch { } }, 400); };
+let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('elabor', JSON.stringify({ S, curExp: curExp?.id, ab: AB.key })); } catch { } }, 400); };
 const undo = () => { if (!undoS.length) return toast('Nichts zum Rückgängigmachen.'); S = JSON.parse(undoS.pop()); after(); };
 function param(o, k, v, light) { o.p[k] = v; sim.compile(S); setAvgIds(); if (!light) { render(); panel(); } else redraw(o); save(); }
 function redraw(o) { const g = svg.querySelector(`[data-dev="${o.id}"]`), q = svg.querySelector(`[data-part="${o.id}"]`); if (g) g.innerHTML = devInner(o); if (q) { q.outerHTML = partSVG(o, o.pins.map(refPos)); } frameDyn(); }
@@ -2270,7 +2793,7 @@ function setTab(t, auf) { tab = t; const c = document.body.classList; if (!phone
 const sl = (id, k, l, v, a, b, s, u, extra = '') => `<label class="sl"><span>${l}</span><input type="range" data-p="${id}:${k}" min="${a}" max="${b}" step="${s}" value="${v}"><input type="text" inputmode="decimal" data-n="${id}:${k}" value="${String(v).replace('.', ',')}"><i>${u}</i></label>${extra}`;
 const seg = (id, k, v, o) => `<div class="seg">${o.map(([a, b]) => `<button data-s="${id}:${k}:${a}" class="${String(a) === String(v) ? 'on' : ''}">${b}</button>`).join('')}</div>`;
 function panel() {
-  const el = $('#panel'), sc = el.scrollTop; if (tab === 'set') el.innerHTML = setHTML(); else if (tab === 'mess') messPanel(el); else if (tab === 'schem') schemPanel(el); else if (tab === 'own') ownPanel(el); else el.innerHTML = expHTML(); el.scrollTop = sc; liveSet();
+  const el = $('#panel'), sc = el.scrollTop; if (tab === 'set') el.innerHTML = setHTML(); else if (tab === 'mess') messPanel(el); else if (tab === 'schem') schemPanel(el); else if (tab === 'own') ownPanel(el); else if (abPanel(el)) { liveSet(); return; } else el.innerHTML = expHTML(); el.scrollTop = sc; liveSet();
 }
 const row = (l, id) => `<tr><td>${l}</td><td id="${id}">–</td></tr>`;
 function setHTML() {
@@ -2556,11 +3079,11 @@ document.addEventListener('change', e => {
   if (t.id === 'file' && t.files[0]) t.files[0].text().then(s => { try { const j = JSON.parse(s); if (!j.S?.devs) throw 0; snap(); S = j.S; sim.mem = {}; phys.m = {}; sel = null; after(); fit(); status(); toast('Aufbau geladen.'); } catch { toast('Diese Datei ist kein e-Labor-Aufbau.'); } t.value = ''; });
 });
 document.addEventListener('keydown', e => {
-  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { if (e.key === 'Enter' && e.target.id === 'rd') $('[data-c=check]').click(); return; } if (e.key === 'Escape') { tool = from = null; if (chart?.mark) { chart.mark = null; markBar(); } $('#modal').classList.remove('on'); $('.cv.full')?.classList.remove('full'); render(); trayMark(); status(); drawRec(); } if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) turnDev(dev(sel)); if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSel(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+  if (e.target.isContentEditable || ($('#modal').classList.contains('on') && e.key !== 'Escape')) return; if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { if (e.key === 'Enter' && e.target.id === 'rd') $('[data-c=check]').click(); return; } if (e.key === 'Escape') { tool = from = null; if (chart?.mark) { chart.mark = null; markBar(); } $('#modal').classList.remove('on'); $('.cv.full')?.classList.remove('full'); render(); trayMark(); status(); drawRec(); } if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) turnDev(dev(sel)); if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSel(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
 });
 addEventListener('resize', () => { const r = svg.getBoundingClientRect(); view.h = view.w * r.height / r.width; setView(); drawRec(); });
 
 /* ---------- Start ---------- */
 trayHTML(); { const q = new URLSearchParams(location.search).get('exp'), e = EXPS.find(x => x.id === q); let st = null; try { st = JSON.parse(localStorage.getItem('elabor')); } catch { } if (innerWidth < 1000) document.body.classList.add('noside'); if (e) { curExp = e; loadExp(e); } else if (st?.S?.devs?.length) { S = st.S; curExp = EXPS.find(x => x.id === st.curExp) || null; after(); prep(curExp); } else { S = new Builder().std().s; S.cables = []; after(); } }
-setTab(innerWidth < 1000 ? tab : 'exp'); if (innerWidth < 1000) document.body.classList.add('noside'); if (phone()) phoneSet(); phoneMQ.addEventListener('change', phoneSet); status(); requestAnimationFrame(() => { fit(); requestAnimationFrame(loop); });
+setTab(innerWidth < 1000 ? tab : 'exp'); if (innerWidth < 1000) document.body.classList.add('noside'); if (phone()) phoneSet(); phoneMQ.addEventListener('change', phoneSet); status(); abStart(); requestAnimationFrame(() => { fit(); requestAnimationFrame(loop); });
 </script></body></html>
