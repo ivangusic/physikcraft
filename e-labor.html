@@ -76,8 +76,11 @@ math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math;font-si
 
 /* Werte prüfen */
 .pw{display:flex;flex-wrap:wrap;gap:7px 14px;align-items:center;margin:7px 0}.pw span{white-space:nowrap}.pw input{width:74px;font:inherit;padding:5px 7px;border:1px solid #b8c2cd;border-radius:7px}.pw select{font:inherit;padding:4px;border:1px solid #b8c2cd;border-radius:7px;background:#fff}.pwm{flex:1 1 100%;margin:0}.pwm:empty{display:none}.pwm.ja{color:#12572a;font-weight:600}.pwm.no{color:#8a3b00}.pwz{border:1px solid #cfd7df;border-radius:9px;padding:8px 11px;margin:8px 0}.pwz.an{border-color:#1e66c8;background:#f1f6fd}.pwk{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+#modal .box.su{text-align:left;width:min(820px,96vw);height:min(760px,90vh);padding:0 18px 18px;align-self:center}.sk{position:sticky;top:0;z-index:2;background:#fff;display:flex;gap:8px;padding:16px 0 10px}#suq{flex:1;min-width:0;font:inherit;font-size:17px;padding:10px 12px;border:1px solid #8fa1b3;border-radius:8px}#suq:focus{outline:2px solid #1e66c8;outline-offset:0}.su h2{margin:6px 0 10px}.su .seg{flex-wrap:wrap}.su .mehr{margin-top:6px}.su .ex button:focus{outline:2px solid #1e66c8}
+.reg{columns:3 200px;column-gap:22px}.reg section{display:flex;gap:10px;break-inside:avoid;padding:5px 0;border-top:1px solid #e3e8ee}.reg section>b{width:18px;color:#1e66c8;padding-top:4px}.reg button{display:block;background:none;border:0;padding:4px 0;font:inherit;color:#16305c;text-align:left;cursor:pointer}.reg button:hover{text-decoration:underline}body.phone .reg button{padding:8px 0}body.phone #modal .box.su{padding:0 12px 12px;height:94vh}.it.fund{outline:3px solid #ffd23f;outline-offset:-3px}
 </style></head><body>
-<header><h1><em>e</em>-Labor</h1><button data-ab="wahlmodus" id="modus" title="Modus wechseln">Frei erforschen</button><button data-c="tray">Bauteile</button><button data-c="undo">Rückgängig</button><button data-c="clear">Tisch abräumen</button><button data-c="savef">Speichern</button><button data-c="loadf">Laden</button><span class="sp"></span><button data-c="zout" title="Verkleinern">−</button><button data-c="fit">Alles zeigen</button><button data-c="zin" title="Vergrößern">+</button><button data-c="hints" class="on">Hinweise</button><button data-c="help">Hilfe</button><button data-c="side">Seitenfeld</button></header>
+<header><h1><em>e</em>-Labor</h1><button data-ab="wahlmodus" id="modus" title="Modus wechseln">Frei erforschen</button><button data-su title="Suchregister öffnen (Taste /)">Suche</button><button data-c="tray">Bauteile</button><button data-c="undo">Rückgängig</button><button data-c="clear">Tisch abräumen</button><button data-c="savef">Speichern</button><button data-c="loadf">Laden</button><span class="sp"></span><button data-c="zout" title="Verkleinern">−</button><button data-c="fit">Alles zeigen</button><button data-c="zin" title="Vergrößern">+</button><button data-c="hints" class="on">Hinweise</button><button data-c="help">Hilfe</button><button data-c="side">Seitenfeld</button></header>
 <nav id="tray"></nav>
 <main><svg id="lab" preserveAspectRatio="xMidYMid meet"></svg><div id="hints"></div><div id="toast"></div><div id="status"></div></main>
 <aside><div id="tabs"><button data-tab="exp">Experimente</button><button data-tab="set">Einstellen</button><button data-tab="mess">Messen</button><button data-tab="own">Messreihe</button><button data-tab="schem">Schaltskizze</button></div><div id="panel"></div></aside>
@@ -2620,7 +2623,7 @@ ${lehr ? `<details class="aw"><summary>Lösungen: ${Object.keys(loesungen()).len
 <div class="flt"><input type="search" data-w="f:q" placeholder="Suchen" value="${esc(f.q)}">${opt('st', 'Alle Stufen', ['Sek I', 'Sek II'])}${opt('kl', 'Alle Klassen', uni(a => a.klasse))}${opt('th', 'Alle Themen', uni(a => [a.thema]))}</div><div id="abl">${listeTeil()}</div>`;
 }
 function listeTeil() {
-  const f = AB.f, L = alleAufg().filter(a => (!f.st || a.stufe === f.st) && (!f.kl || a.klasse?.includes(f.kl)) && (!f.th || a.thema === f.th) && (!f.q || `${a.titel} ${a.kurz} ${a.thema} ${klT(a)}`.toLowerCase().includes(f.q.toLowerCase()))), g = {}; L.forEach(a => (g[a.eigen ? 'Eigene Aufgaben' : a.thema || 'Weitere'] ||= []).push(a));
+  const f = AB.f, L = alleAufg().filter(a => (!f.st || a.stufe === f.st) && (!f.kl || a.klasse?.includes(f.kl)) && (!f.th || a.thema === f.th) && (!f.q.trim() || suPasst(a, f.q))), g = {}; L.forEach(a => (g[a.eigen ? 'Eigene Aufgaben' : a.thema || 'Weitere'] ||= []).push(a));
   return L.length ? Object.keys(g).map(k => `<h3>${esc(k)}</h3><div class="ex">${g[k].map(a => `<button data-ab="wahl:${a.id}">${rich(a.titel)}<small>${esc([a.stufe, klT(a) && 'Klasse ' + klT(a), a.niveau, a.dauer ? a.dauer + ' min' : ''].filter(Boolean).join(' · '))}</small><small>${rich(a.kurz || '')}</small></button>`).join('')}</div>`).join('') : '<p class="mut">Keine Aufgabe passt zu dieser Auswahl.</p>';
 }
 const zwei = n => String(n).padStart(2, '0'), zeit = t => { const d = new Date(t); return `${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.${d.getFullYear()}, ${zwei(d.getHours())}:${zwei(d.getMinutes())} Uhr`; };
@@ -2922,6 +2925,119 @@ async function drucken(a, v, loes) {
 const SAFARI = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
 function blattDruck() { const t = document.title, z = () => { document.title = t; removeEventListener('afterprint', z); }; document.body.classList.toggle('safari', SAFARI); document.title = BL.n; addEventListener('afterprint', z); setTimeout(z, 60000); print(); }
 async function blattWord() { const b = await docxVon(BL.a, BL.v, BL.loes, BL.d); dl(b, BL.n + '.docx'); toast('Die Word-Datei liegt in deinen Downloads.'); }
+
+/* ===== Suchregister: Experimente, Aufgaben, Geräte, Bauteile und Funktionen über Schlagwörter finden =====
+   Jeder Versuch hat Schlagwörter (SU_TAG). Aufgaben erben die Schlagwörter ihres Versuchs. */
+const SU_TAG = {
+  reihe: 'Reihenschaltung Serienschaltung Stromkreis Teilspannung Maschenregel Helligkeit', parallel: 'Parallelschaltung Verzweigung Zweigstrom Knotenregel Stromkreis Helligkeit', escola: 'Messbereich Ablesen Messgerät Amperemeter Voltmeter Zeiger Skala',
+  rbest: 'Widerstand ohmsches Gesetz Ohm berechnen Prüfen', pbest: 'Leistung Watt Energie berechnen Prüfen', rges: 'Gesamtwiderstand Ersatzwiderstand Reihenschaltung Parallelschaltung Prüfen',
+  ohm: 'ohmsches Gesetz Kennlinie Widerstand proportional Gerade', gluehl: 'Kennlinie Kaltleiter Widerstand Temperatur', diode: 'Kennlinie Durchlassrichtung Sperrrichtung Schwellenspannung Halbleiter', teiler: 'Spannungsteiler Potenziometer LED Vorwiderstand Dimmer', winkel: 'Winkelsensor Potenziometer Spannungsteiler Sensor',
+  rc: 'Kondensator Aufladung Entladung Ladekurve Entladekurve e-Funktion exponentiell Halbwertszeit Zeitkonstante Kapazität', rcp: 'Kondensator Kapazität Parallelschaltung Entladung Halbwertszeit', rcr: 'Kondensator Kapazität Reihenschaltung Entladung Halbwertszeit', blitz: 'Kondensator elektrische Energie Blitzgerät Speicher Entladung', halb: 'Kondensator Halbwertszeit Entladung Widerstand', zeitk: 'Kondensator Zeitkonstante Entladung Stromstärke Ladung Fläche Integral Stoppuhr Rauchmelder', gold: 'Kondensator Superkondensator Goldcap Energie Akku Batterie Kapazität',
+  fstab: 'Magnetfeld Feldlinien Feldbild Eisenspäne Eisenfeilspäne Magnetnadel Kompass Nordpol Südpol Dauermagnet Permanentmagnet Scheibenmagnet', fhuf: 'Magnetfeld Feldlinien Feldbild Eisenspäne Eisenfeilspäne Magnetnadel Nordpol Südpol homogen Dauermagnet Permanentmagnet', fzwei: 'Magnetfeld Feldlinien Feldbild Eisenspäne Eisenfeilspäne Magnetnadel Nordpol Südpol Anziehung Abstoßung', fpol: 'Magnetfeld Magnetnadel Kompass Nordpol Südpol', fspule: 'Magnetfeld Feldlinien Feldbild Eisenspäne Eisenfeilspäne Magnetnadel Elektromagnet Nordpol Südpol homogen',
+  bi: 'Flussdichte Magnetfeld Elektromagnet Hallsonde Eisenkern Stromstärke proportional', bx: 'Flussdichte Magnetfeld homogen Hallsonde', komp: 'Erdmagnetfeld Kompass Magnetnadel Oersted Flussdichte Horizontalkomponente', hall: 'Flussdichte Abstand Hallsonde Hall-Effekt Magnetfeld Potenzgesetz Tastatur', kraft: 'Lorentzkraft Leiterschaukel Kraft Flussdichte Drei-Finger-Regel Motorprinzip',
+  fall: 'Induktion Induktionsspannung Induktionsgesetz Lenz freier Fall Fallbeschleunigung magnetischer Fluss', beweg: 'Induktion Induktionsspannung Induktionsgesetz magnetischer Fluss', mikro: 'Induktion Induktionsspannung Mikrofon Schall Lautsprecher Schwingung', drehm: 'Induktion Induktionsspannung Winkelsensor Rotation Generator Dynamo', schuettel: 'Induktion Induktionsspannung Taschenlampe Kondensator Energie', schaukel: 'Induktion Induktionsspannung bewegter Leiter Dämpfung Schwingung Messverstärker', dreh: 'Induktion Induktionsspannung Generator Wechselspannung Sinus Rotation Helmholtzspule Motor Scheitelwert', dreherd: 'Induktion Generator Erdmagnetfeld Rotation Messverstärker Helmholtzspule', erdkomp: 'Erdmagnetfeld Kompensation Helmholtzspule Inklination Flussdichte Messverstärker',
+  ring1: 'Induktion lenzsche Regel Wirbelstrom Ring', ring2: 'Induktion lenzsche Regel Thomson Wirbelstrom Ring Netzspannung', walt: 'Wirbelstrom Wirbelstrombremse Bremse Pendel lenzsche Regel Induktion', rohr: 'Wirbelstrom Wirbelstrombremse Bremse Kupferrohr Fallrohr lenzsche Regel Induktion Energie', rampe: 'Induktion Selbstinduktion Dreieckspannung Änderungsrate Induktivität', zahn: 'Induktion Transformator kontaktlos Laden Zahnbürste Energieübertragung', nagel: 'Induktion Metalldetektor Eisenkern Sensor Metallsuche', zange: 'Transformator Zangenamperemeter Stromstärke Induktion', funke: 'Selbstinduktion Öffnungsfunke Induktivität Ausschalten Glimmlampe', weide: 'Selbstinduktion Hochspannung Weidezaun Elektrozaun Induktivität', indac: 'Induktion Wechselspannung Feldspule Effektivwert Netzfrequenz Transformator', trafo: 'Transformator Trafo Übersetzung Windungszahl Wechselspannung Primärspule Sekundärspule', selbst: 'Selbstinduktion Induktivität Einschalten Ausschalten lenzsche Regel',
+  feder: 'Schwingung Federpendel harmonisch Periodendauer Frequenz Hooke Federkonstante Dämpfung Induktion', lc: 'Schwingkreis Schwingung Eigenfrequenz Resonanz Thomson Induktivität Kapazität', implant: 'Schwingkreis Resonanz Energieübertragung Implantat Kochfeld Induktion', taster: 'Schwingkreis Resonanz Sensor Touch Kapazität', ton: 'Schwingkreis Rückkopplung Oszillator Ton Schall Transistor Kopfhörer',
+  gleich: 'Gleichrichter Diode Wechselspannung Gleichspannung Glättung', trans: 'Transistor Verstärker Schalter Basisstrom Halbleiter',
+  indw: 'Wechselstrom Wechselstromwiderstand induktiver Widerstand Induktivität Blindwiderstand', xc: 'Wechselstrom Wechselstromwiderstand kapazitiver Widerstand Kapazität Blindwiderstand', rcz: 'Wechselstrom Wechselstromwiderstand Impedanz Phasenverschiebung', tief: 'Wechselstrom Filter Tiefpass Frequenz Gitarre Klang', hoch: 'Wechselstrom Filter Hochpass Frequenz Klang', weiche: 'Wechselstrom Filter Siebkette Bandpass Frequenzweiche Resonanz Lautsprecher',
+};
+const SU_GER = {
+  board: 'Steckbrett Universalplatte', ln: 'Stromversorgung Spannungsquelle Gleichspannung Labornetzgerät', blue: 'Stromversorgung Spannungsquelle Wechselspannung Gleichspannung Sicherung Trafo', fg: 'Frequenzgenerator Signalgenerator Sinus Rechteck Dreieck Wechselspannung Tongenerator', esc: 'Amperemeter Voltmeter Strommesser Spannungsmesser Messgerät analog Zeiger', sv: 'Voltmeter Spannungsmesser Messgerät digital', si: 'Amperemeter Strommesser Stromsensor Messgerät digital', sb: 'Hallsonde Teslameter Flussdichte Messgerät digital',
+  amp: 'Verstärker Electrometer', hh: 'Helmholtzspule Generator Motor Flachspule', swing: 'Lorentzkraft', walt: 'Wirbelstrombremse Pendel', ringf: 'lenzsche Regel', ringk: 'Thomson Ring', rohr: 'Kupferrohr Wirbelstrom', komp: 'Magnetnadel Erdmagnetfeld', uhr: 'Zeit Zeitmessung Uhr Timer', mag: 'Dauermagnet Permanentmagnet', stab: 'Dauermagnet Permanentmagnet Feldlinien', huf: 'Dauermagnet Permanentmagnet Feldlinien', scheib: 'Dauermagnet Permanentmagnet', spaene: 'Eisenfeilspäne Eisenpulver Feldlinien Magnetfeld', nadeln: 'Kompassnadel Feldlinien Magnetfeld', spring: 'Feder Schwingung',
+};
+/* Funktionen des e-Labors: Titel, Erklärung, Schlagwörter, Reiter */
+const SU_FKT = [
+  ['Messung aufzeichnen', 'Reiter „Messen“: Sensorwerte über der Zeit oder Punkt für Punkt', 'Messkurve Aufnehmen Sensor Messwerterfassung', 'mess'],
+  ['Trigger einstellen', 'Reiter „Messen“: Aufnahme bei einem Messwert automatisch starten und stoppen', 'Starttrigger Stopptrigger Vorlauf', 'mess'],
+  ['Messwerte als Excel-Tabelle speichern', 'Reiter „Messen“, Messwerttabelle', 'Export xlsx CSV Tabelle', 'mess'],
+  ['Diagramm als Bild speichern', 'Reiter „Messen“, unter dem Diagramm', 'Graph PNG Export', 'mess'],
+  ['Ausgleichsgerade und Ausgleichskurve', 'Reiter „Messen“, Werkzeuge am Diagramm', 'Regression lineare Ausgleichsfunktion Fit Steigung exponentiell', 'mess'],
+  ['Messungen wiederholen und vergleichen', 'Reiter „Messen“: bis zu zehn Messungen in einem Diagramm', 'Wiederholungsmessung Vergleich', 'mess'],
+  ['Eigene Messreihe eintragen', 'Reiter „Messreihe“: Werte vom Multimeter als Tabelle und Diagramm', 'Messwerttabelle Point-by-Point Diagramm Wertetabelle', 'own'],
+  ['Schaltskizze zeichnen lassen', 'Reiter „Schaltskizze“: entsteht aus deinem Aufbau', 'Schaltplan Schaltbild Schaltzeichen', 'schem'],
+  ['Abiturkonform ohne Stromstärkesensor', 'Schalter im Reiter „Experimente“: Stromstärken mit dem ESCOLA 10 messen', 'Abitur Multimeter', 'exp'],
+  ['Arbeitsblatt drucken oder als PDF und Word speichern', 'In einer geöffneten Aufgabe unten', 'Drucken docx Abgabe Abgeben Ausdruck Export', 'aufg'],
+  ['Aufgabe per Link oder QR-Code verteilen', 'Modus „Aufgaben erstellen (Lehrkraft)“', 'Teams Teilen Lehrer Klasse', 'lehr'],
+  ['Eigene Aufgabe schreiben', 'Modus „Aufgaben erstellen (Lehrkraft)“', 'Editor Vorlage bearbeiten Lehrer Formeleditor LaTeX', 'lehr'],
+];
+/* gleichbedeutende Wörter: Wer eines eingibt, findet auch die anderen */
+const SU_SYN = ['lampe gluhlampe gluhbirne birne lampchen', 'widerstand resistor', 'spannungsquelle netzgerat netzteil stromversorgung', 'spannungsmesser voltmeter', 'strommesser amperemeter', 'multimeter escola vielfachmessgerat', 'led leuchtdiode', 'trafo transformator', 'poti potenziometer potentiometer stellwiderstand', 'thermistor ntc heissleiter', 'kaltleiter ptc', 'ldr fotowiderstand photowiderstand', 'fotodiode photodiode', 'generator dynamo', 'flussdichte magnetfeldstarke', 'eisenspane eisenfeilspane', 'ω ohm', 'kω kohm kiloohm', 'kompassnadel magnetnadel', 'oszillator schwingkreis', 'elko elektrolytkondensator', 'goldcap superkondensator supercap', 'taschenlampe schuttellampe', 'photo foto', 'induktionsspannung induktion', 'kabel experimentierkabel leitung'].map(z => z.split(' '));
+/* Register A bis Z: Stichwort oder [Stichwort, Suchwörter] */
+const SU_REG = ['Abitur', 'Amperemeter', 'Ausgleichsgerade', ['Blitzgerät', 'Blitz'], 'Dämpfung', 'Diode', 'Dynamo', ['Effektivwert', 'Effektivwert'], 'Eigenfrequenz', 'Eisenkern', 'Eisenspäne', 'Elektromagnet', ['Energie im Kondensator', 'Kondensator Energie'], 'Entladung', 'Erdmagnetfeld', 'Ersatzwiderstand', 'Excel-Tabelle', 'Fallbeschleunigung', 'Federpendel', 'Feldlinien', 'Filter', 'Flussdichte', 'Fotowiderstand', 'Funktionsgenerator', 'Generator', 'Gleichrichter', 'Glühlampe', 'Goldcap', 'Halbleiter', 'Halbwertszeit', ['Hallsonde', 'Hallsonde'], 'Helmholtzspule', 'Hochpass', 'Hochspannung', 'Hufeisenmagnet', 'Implantat', 'Induktion', 'Induktivität', 'Kapazität', 'Kennlinie', 'Kompass', 'Kondensator', 'Kupferrohr', 'Leistung', 'Leiterschaukel', 'Lenzsche Regel', 'Leuchtdiode', 'Lorentzkraft', 'Magnetfeld', 'Magnetnadel', 'Messbereich', 'Messunsicherheit', 'Messverstärker', 'Metalldetektor', 'Mikrofon', 'Motor', 'Multimeter', 'Netzgerät', ['Nordpol und Südpol', 'Nordpol'], ['Ohmsches Gesetz', 'ohmsches Gesetz'], 'Parallelschaltung', 'Periodendauer', 'Potenziometer', 'QR-Code', 'Rauchmelder', 'Reihenschaltung', 'Resonanz', 'Rückkopplung', 'Schaltskizze', 'Schwingkreis', 'Schwingung', 'Selbstinduktion', 'Sensor', 'Sicherung', 'Spannungsteiler', ['Spule', 'Spule'], 'Stabmagnet', 'Stoppuhr', 'Stromkreis', 'Temperatur', 'Tiefpass', 'Transformator', 'Transistor', 'Trigger', 'UND und ODER', 'Verstärker', 'Wechselspannung', 'Wechselstromwiderstand', 'Weidezaun', 'Widerstand', 'Wirbelstrom', 'Zahnbürste', 'Zeitkonstante'];
+const SU_STOPP = new Set('der die das den dem des ein eine einer eines einem einen und oder mit von vom zu zum zur im in am an auf fur bei wie was ist sind'.split(' '));
+
+/* Umlaute, Groß- und Kleinschreibung und Bindestriche spielen keine Rolle */
+const suNorm = s => String(s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([aou])e/g, '$1').replace(/[^a-z0-9µω]+/g, ' ').trim();
+const suStamm = w => w.length > 6 ? w.replace(/(en|er|es|e|n|s)$/, '') : w.length > 5 ? w.replace(/(en|e|n)$/, '') : w;
+const suRoh = s => String(s || '').replace(/\$[^$]*\$/g, ' ').replace(/\*\*|\[\[\d+\]\]/g, ' ');
+const suW = s => suNorm(suRoh(s)).split(' ').filter(Boolean);
+/* höchstens ein Tippfehler: ein Zeichen zu viel, zu wenig, falsch oder zwei vertauscht */
+function suNah(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; if (!i) return false; const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2);
+}
+const suSatz = (art, id, t, sub, tag, text) => ({ art, id, t, sub, w: [[suW(t), 10], [suW(tag), 6], [suW(sub), 5], [[...new Set(suW(text))], 2]] });
+function suAufgabe(a) { const e = EXPS.find(q => q.id === a.versuch); return suSatz('auf', a.id, a.titel, [a.thema, a.stufe, klT(a) && 'Klasse ' + klT(a)].filter(Boolean).join(' · '), (SU_TAG[a.versuch] || '') + ' ' + (e?.q || ''), [a.kurz, e?.t, ...(a.bloecke || []).map(b => b.text)].join(' ')); }
+function suIndex() {
+  const o = [];
+  for (const e of EXPS) { const f = fassung(e); o.push(suSatz('exp', e.id, e.t, [e.grp, e.q].join(' · '), SU_TAG[e.id], [e.ziel, ...f.mat, ...f.steps].join(' '))); }
+  for (const a of alleAufg()) o.push(suAufgabe(a));
+  for (const k in DEVS) if (!(k === 'si' && ohneSi())) o.push(suSatz('ger', 'd:' + k, DEVS[k].n, [DEVS[k].cat, DEVS[k].s].filter(Boolean).join(' · '), SU_GER[k], DEVS[k].nr));
+  for (const k in PARTS) o.push(suSatz('ger', 'p:' + k, PARTS[k].n, PARTS[k].cat, '', PARTS[k].nr));
+  SU_FKT.forEach(([t, s, w], i) => o.push(suSatz('fkt', i, t, s, w, ''))); return o;
+}
+/* Trefferwert eines Suchworts in einem Eintrag, 0 = kein Treffer */
+function suWert(q, r) {
+  let m = 0; const s = suStamm(q);
+  for (const [W, g] of r.w) if (g > m) for (const w of W) { const v = w === q ? g * 1.2 : w.startsWith(s) ? g : s.length > 3 && w.includes(s) ? g * 0.7 : g > 5 && q.length > 4 && suNah(q, w) ? g * 0.4 : 0; if (v > m) m = v; }
+  return m;
+}
+function suFrage(text) { const q = suNorm(text).split(' ').filter(Boolean), r = q.filter(w => !SU_STOPP.has(w)); return (r.length ? r : q).map(w => [w, ...SU_SYN.filter(g => g.some(x => x === w || suStamm(x) === suStamm(w))).flat().filter(x => x !== w)]); }
+function suPunkte(Q, r, alle) { let p = 0; for (const [w, ...syn] of Q) { const v = Math.max(suWert(w, r), ...syn.map(x => 0.8 * suWert(x, r))); if (!v && alle) return 0; p += v; if (r.w[0][0][0]?.startsWith(suStamm(w))) p += 2; } return p; }
+/* ohne gemeinsamen Treffer für alle Wörter zählt auch ein einzelnes Wort */
+function suche(text, I = suIndex()) {
+  const Q = suFrage(text); if (!Q.length) return { L: [], teil: false }; const f = alle => I.map(r => ({ r, p: suPunkte(Q, r, alle) })).filter(x => x.p > 0).sort((a, b) => b.p - a.p || a.r.t.localeCompare(b.r.t, 'de')).map(x => x.r);
+  const L = f(true); return L.length || Q.length < 2 ? { L, teil: false } : { L: f(false), teil: true };
+}
+const suPasst = (a, text) => suPunkte(suFrage(text), suAufgabe(a), true) > 0;
+
+const SU_ART = [['exp', 'Experimente'], ['auf', 'Aufgaben'], ['ger', 'Geräte und Bauteile'], ['fkt', 'Funktionen']], SU = { q: '', art: '', I: null };
+function suZeigen(q = SU.q) {
+  SU.I = suIndex(); SU.q = q; $('#modal').innerHTML = `<div class="box su" role="dialog" aria-label="Suchregister"><div class="sk"><input type="search" id="suq" placeholder="Schlagwort eingeben" value="${esc(q)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Schlagwort"><button class="b" data-c="mclose">Schließen</button></div><div id="sue"></div></div>`;
+  $('#modal').classList.add('on'); suListe(); $('#suq').focus();
+}
+function suListe() {
+  const e = $('#sue'); if (!e) return; const q = SU.q.trim();
+  if (!q) {
+    const G = {}; SU_REG.forEach(w => { const t = Array.isArray(w) ? w[0] : w; (G[suNorm(t)[0].toUpperCase()] ||= []).push(w); });
+    e.innerHTML = `<h2>Register von A bis Z</h2><div class="reg">${Object.keys(G).sort().map(b => `<section><b>${b}</b><div>${G[b].map(w => { const [t, s] = Array.isArray(w) ? w : [w, w]; return `<button data-suw="${esc(s)}">${t}</button>`; }).join('')}</div></section>`).join('')}</div>`; e.scrollTop = 0; return;
+  }
+  const { L, teil } = suche(q, SU.I), n = a => L.filter(r => r.art === a).length; if (SU.art && !n(SU.art)) SU.art = '';
+  const zeile = r => `<button data-suz="${r.art}|${esc(r.id)}">${rich(r.t)}<small>${esc(r.sub)}</small></button>`;
+  e.innerHTML = !L.length ? `<p>Zu „${esc(q)}“ gibt es keinen Treffer.</p><p class="mut">Versuche ein kürzeres oder allgemeineres Wort.</p><button class="b" data-suw="">Zum Register von A bis Z</button>`
+    : `<div class="seg">${[['', 'Alles', L.length], ...SU_ART.map(([a, t]) => [a, t, n(a)])].filter(x => x[2]).map(([a, t, z]) => `<button data-sua="${a}" class="${SU.art === a ? 'on' : ''}">${t} (${z})</button>`).join('')}</div>${teil ? '<p class="mut">Kein Eintrag enthält alle Wörter. Diese passen zu einem davon:</p>' : ''}${SU_ART.filter(([a]) => n(a) && (!SU.art || SU.art === a)).map(([a, t]) => { const M = L.filter(r => r.art === a), k = SU.art ? M.length : 5; return `<h3>${t}</h3><div class="ex">${M.slice(0, k).map(zeile).join('')}</div>${M.length > k ? `<button class="b sm mehr" data-sua="${a}">Alle ${M.length} anzeigen</button>` : ''}`; }).join('')}`;
+}
+function suOeffnen(art, id) {
+  $('#modal').classList.remove('on');
+  if (art === 'exp') { if (AB.m !== 'frei') modus('frei'); curExp = EXPS.find(e => e.id === id); setTab('exp', true); $('#panel').scrollTop = 0; return; }
+  if (art === 'auf') { if (AB.m === 'frei') modus('aufg'); setTab('exp', true); const b = document.createElement('button'); b.dataset.ab = 'wahl:' + id; b.hidden = true; document.body.append(b); b.click(); b.remove(); return; }
+  if (art === 'ger') {
+    const [k, t] = id.split(':'), c = document.body.classList; if (c.contains('notray')) klapp('notray'); const b = $(`#tray [data-${k === 'd' ? 'add' : 'part-add'}="${t}"]`); if (!b) return; b.closest('details').open = true;
+    setTimeout(() => { b.scrollIntoView({ block: 'center' }); b.classList.add('fund'); setTimeout(() => b.classList.remove('fund'), 4000); }, 80); return toast(k === 'd' ? 'Gelb markiert: Klicke darauf, um das Gerät auf den Tisch zu legen.' : 'Gelb markiert: Klicke darauf und dann auf die Buchsen der Steckplatte.');
+  }
+  const z = SU_FKT[id][3]; if (z === 'lehr' || z === 'aufg') { if (AB.m !== z) modus(z); return setTab('exp', true); } if (z === 'exp') { if (AB.m !== 'frei') modus('frei'); curExp = null; } setTab(z, true);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-su],[data-suw],[data-sua],[data-suz]'); if (!t) return; const d = t.dataset;
+  if (d.su !== undefined) { SU.art = ''; return suZeigen(''); } if (d.suz) return suOeffnen(...d.suz.split('|'));
+  if (d.suw !== undefined) { SU.q = $('#suq').value = d.suw; SU.art = ''; } if (d.sua !== undefined) SU.art = d.sua; suListe(); $('#modal .box').scrollTop = 0;
+});
+document.addEventListener('input', e => { if (e.target.id === 'suq') { SU.q = e.target.value; SU.art = ''; suListe(); } });
+document.addEventListener('keydown', e => {
+  const m = $('#modal').classList.contains('on'); if (e.key === '/' && !m && !e.target.isContentEditable && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); return suZeigen(''); }
+  if (!m || !$('#suq')) return; const B = $$('#sue [data-suz]'), i = B.indexOf(document.activeElement); if (e.key === 'Enter' && e.target.id === 'suq') { e.preventDefault(); B[0]?.click(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); (e.key === 'ArrowDown' ? B[Math.min(i + 1, B.length - 1)] : i > 0 ? B[i - 1] : $('#suq'))?.focus(); }
+});
 
 /* ===== Oberfläche ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
