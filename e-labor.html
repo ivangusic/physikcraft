@@ -89,9 +89,9 @@ math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math;font-si
 .uek{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-weight:600;color:#16305c;margin-bottom:10px}.ubal{grid-column:1/-1;display:flex;gap:4px}.ubal i{flex:1;height:7px;border-radius:4px;background:#d3dbe4}.ubal i.f{background:#2e9e5b}.ubal i.j{box-shadow:0 0 0 2px #16305c}
 .uef{border-top:1px solid #dde3ea;padding-top:14px;margin-top:18px}.ukq{border-top:1px solid #dde3ea;padding:6px 0}.ukq p{margin:4px 0}.ukq .seg{margin:6px 0}.uas{border-left:5px solid #2e9e5b;background:#fff;border-radius:8px;padding:9px 12px;margin:8px 0}.uas.s1{border-color:#e6a100}.uas.s0{border-color:#c62828}.inh{border:1px solid #b8cbe4;border-radius:8px;padding:9px 12px;margin:12px 0;background:#fff}.inh .bt{margin:6px 0 4px}.inh small{color:#5b6875}.ue .kst p{margin:4px 0}.ue ul+h2{margin-top:18px}
 /* Buch */
-#buch{position:fixed;inset:0;z-index:40;background:#0007;display:grid;place-items:center;padding:18px;user-select:text;-webkit-user-select:text}#buch[hidden]{display:none}
-#buwin{width:min(1180px,100%);height:100%;background:#fff;border-radius:12px;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/270px minmax(0,1fr);box-shadow:0 12px 40px #0005}
-#buwin>header{grid-column:1/-1;display:flex;gap:8px;align-items:center;background:#16305c;color:#fff;padding:9px 14px;overflow:visible}#buwin>header b{font-size:18px;margin-right:8px}#buwin>header span{flex:1}
+#buch{position:fixed;z-index:25;user-select:text;-webkit-user-select:text}#buch[hidden]{display:none}
+#buch.voll{inset:0;z-index:40}#buwin{width:100%;height:100%;background:#fff;border-radius:12px;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/270px minmax(0,1fr);box-shadow:0 0 0 1px #16305c,0 12px 40px #0006}#buch.voll #buwin{border-radius:0}
+#buwin>header{grid-column:1/-1;display:flex;gap:8px;align-items:center;background:#16305c;color:#fff;padding:9px 14px;overflow:hidden;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}#buch.voll #buwin>header{cursor:default}#buwin>header b{font-size:18px;margin-right:8px}#buwin>header span{flex:1}#buwin>header button{flex:none}#buwin>header .buzu{background:#fff;color:#16305c;font-weight:600}#buwin>header .buzu:hover{background:#dbe8fb}
 #buwin>header button{border:1px solid #ffffff3d;border-radius:8px;background:#ffffff1a;color:#fff;font:inherit;font-size:14px;padding:6px 11px;cursor:pointer;white-space:nowrap}#buwin>header button:hover{background:#ffffff33}#buwin>header button:disabled{opacity:.4;cursor:default}
 #buch button:focus-visible,#buch input:focus-visible,#buch summary:focus-visible{outline:2px solid #1e66c8;outline-offset:1px}#butxt:focus{outline:0}
 #bunav{background:#f7f8fa;border-right:1px solid #cfd5dc;padding:12px;overflow-y:auto}.busu{width:100%;font:inherit;padding:8px 10px;border:1px solid #b8c2cd;border-radius:8px;margin-bottom:8px;background:#fff}
@@ -112,14 +112,15 @@ math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math;font-si
 .buchk details{border:1px solid #cfd5dc;border-radius:8px;margin:7px 0;padding:0 13px}.buchk summary{padding:9px 0;cursor:pointer}.buchk details p{border-top:1px solid #dde3ea;margin:0!important;padding:9px 0}
 .bubl{display:flex;justify-content:space-between;gap:12px;margin:30px 0 6px;border-top:1px solid #cfd5dc;padding-top:16px}.bubl button{border:1px solid #b8c2cd;border-radius:9px;background:#fff;font:inherit;font-size:15px;padding:8px 14px;cursor:pointer;text-align:left;color:#1c2530;max-width:48%}.bubl button:hover{background:#eef3f9}.bubl small{display:block;color:#5b6875}.bubl .r{text-align:right;margin-left:auto}
 .bukap{columns:2;column-gap:28px}.bukap section{break-inside:avoid;margin-bottom:16px}.bukap h3{margin:8px 0 4px 10px!important}#butxt .busu{display:none}
-/* schmal neben dem Labortisch */
-#buch.neben{inset:52px 0 0 auto;width:420px;padding:0;background:none;display:block;border-left:1px solid #cfd5dc}#buch.neben #buwin{border-radius:0;width:100%;box-shadow:-4px 0 14px #0002}
-@media(max-width:1250px){#buch.neben{width:360px}}
-#buch.neben #buwin{grid-template-columns:minmax(0,1fr)}#buch.neben #bunav{display:none}#buch.neben #butxt .busu{display:block}#buch.neben #butxt{padding:16px}#buch.neben #butxt article{font-size:15px}#buch.neben #butxt h2{font-size:22px}#buch.neben .bukap{columns:1}#buch.neben #buzum{padding:8px 14px;flex-wrap:nowrap;overflow-x:auto}#buch.neben #buzum>*{white-space:nowrap;flex:none}
-#buch.neben header{padding:8px 10px;gap:6px}#buch.neben header b{display:none}#buch.neben header button{padding:6px 8px;font-size:13px}
-@media(max-width:999px){#buch:not(.neben){padding:0}#buch:not(.neben) #buwin{border-radius:0;grid-template-columns:minmax(0,1fr)}#buch:not(.neben) #bunav{display:none}#buch:not(.neben) #butxt .busu{display:block!important}}
-body.phone #buch{inset:0;width:auto;padding:0;border:0;display:grid}body.phone #buch[hidden]{display:none}body.phone #buwin{border-radius:0;grid-template-columns:minmax(0,1fr)}body.phone #bunav,body.phone #buch [data-bu=neben]{display:none}body.phone #butxt{padding:16px}body.phone #butxt article{font-size:16px}body.phone #butxt h2{font-size:23px}body.phone .bukap{columns:1}body.phone #butxt .busu{display:block!important}body.phone #buzum{padding:8px 14px;flex-wrap:nowrap;overflow-x:auto}body.phone #buzum>*{white-space:nowrap;flex:none}body.phone .busk{flex-direction:column}body.phone .busk>div{flex:none!important;width:100%}
-#buch.neben #buzum span,body.phone #buzum span{display:none}#butxt msup>*+*,#butxt msubsup>*+*+*{font-size:.82em}
+/* Ränder und Ecken zum Ändern der Größe */
+#buch [data-bug]{position:absolute;touch-action:none}#buch.voll [data-bug]{display:none}.g-n,.g-s{left:14px;right:14px;height:10px;cursor:ns-resize}.g-n{top:-5px}.g-s{bottom:-5px}.g-e,.g-w{top:14px;bottom:14px;width:10px;cursor:ew-resize}.g-e{right:-5px}.g-w{left:-5px}
+.g-ne,.g-nw,.g-se,.g-sw{width:20px;height:20px}.g-ne{top:-6px;right:-6px;cursor:nesw-resize}.g-sw{bottom:-6px;left:-6px;cursor:nesw-resize}.g-nw{top:-6px;left:-6px;cursor:nwse-resize}#buch .g-se{bottom:0;right:0;width:24px;height:24px;cursor:nwse-resize;border-radius:0 0 12px;background:linear-gradient(135deg,#0000 50%,#8fa1b3 50% 56%,#0000 56% 66%,#8fa1b3 66% 72%,#0000 72% 82%,#8fa1b3 82% 88%,#0000 88%)}
+#buch.zieht,#buch.zieht *{user-select:none;-webkit-user-select:none}
+/* schmales Fenster */
+#buch.schmal #buwin{grid-template-columns:minmax(0,1fr)}#buch.schmal #bunav{display:none}#buch.schmal #butxt .busu{display:block}#buch.schmal #butxt{padding:16px}#buch.schmal #butxt article{font-size:15px}#buch.schmal #butxt h2{font-size:22px}#buch.schmal .bukap{columns:1}#buch.schmal #buzum{padding:8px 14px;flex-wrap:nowrap;overflow-x:auto}#buch.schmal #buzum>*{white-space:nowrap;flex:none}
+#buch.schmal header{padding:8px 10px;gap:6px}#buch.schmal header b{font-size:0;margin:0}#buch.schmal header b::before{content:"⠿";font-size:20px;line-height:1;opacity:.75;padding:0 4px}body.phone #buch header b{display:none}#buch.schmal header button{padding:6px 8px;font-size:13px}
+body.phone #buwin{border-radius:0;grid-template-columns:minmax(0,1fr)}body.phone #bunav,body.phone #buch [data-bu=voll]{display:none}body.phone #butxt{padding:16px}body.phone #butxt article{font-size:16px}body.phone #butxt h2{font-size:23px}body.phone .bukap{columns:1}body.phone #butxt .busu{display:block!important}body.phone #buzum{padding:8px 14px;flex-wrap:nowrap;overflow-x:auto}body.phone #buzum>*{white-space:nowrap;flex:none}body.phone .busk{flex-direction:column}body.phone .busk>div{flex:none!important;width:100%}
+#buch.schmal #buzum span,body.phone #buzum span{display:none}#butxt msup>*+*,#butxt msubsup>*+*+*{font-size:.82em}
 .bukst{overflow-x:auto}
 </style></head><body>
 <header><h1><em>e</em>-Labor</h1><button data-ab="wahlmodus" id="modus" title="Modus wechseln">Frei erforschen</button><button data-su title="Suchregister öffnen (Taste /)">Suche</button><button data-buch="" title="Buch mit allen Inhalten öffnen">Inhalte</button><button data-c="tray">Bauteile</button><button data-c="undo">Rückgängig</button><button data-c="clear">Tisch abräumen</button><button data-c="savef">Speichern</button><button data-c="loadf">Laden</button><span class="sp"></span><button data-c="zout" title="Verkleinern">−</button><button data-c="fit">Alles zeigen</button><button data-c="zin" title="Vergrößern">+</button><button data-c="hints" class="on">Hinweise</button><button data-c="help">Hilfe</button><button data-c="side">Seitenfeld</button></header>
@@ -3689,9 +3690,9 @@ const BU_TEXT = [
 ];
 
 /* ===== Buch: Ansicht der Buchinhalte =====
-   Texte kommen aus 82_buchtext.js. Das Buch liegt als eigenes Element #buch über dem Labor, das Labor läuft dahinter weiter.
+   Texte kommen aus 82_buchtext.js. Das Buch ist ein Fenster #buch im Labor: verschiebbar, in der Größe änderbar, auf Wunsch Vollbild. Das Labor bleibt daneben bedienbar.
    Nach außen: buOeffnen(id), buZu(), buFuer(versuchId), BU_LISTE. Im HTML genügt data-buch="Abschnitt" oder data-buexp="Versuch". */
-const BU = { an: false, id: '', weg: [], q: '', neben: false, fokus: null, sk: {} };
+const BU = { an: false, id: '', weg: [], q: '', voll: false, r: null, drin: false, fokus: null, sk: {} };
 const BU_VON = {}; BU_TEXT.forEach((a, i) => { a.i = i; BU_VON[a.id] = a; });
 const BU_LISTE = BU_TEXT.map(a => ({ id: a.id, t: a.t, kap: BU_KAP[a.kap], tag: a.tag, z: a.z }));
 /* In welchem Abschnitt eine Formel erklärt wird: der erste, der sie als Formelkasten zeigt */
@@ -3781,42 +3782,78 @@ function buSeite(a) {
     <nav class="bubl">${vor ? `<button data-buch="${vor.id}"><small>Zurückblättern</small>${rich(vor.t)}</button>` : '<span></span>'}${nach ? `<button data-buch="${nach.id}" class="r"><small>Weiterblättern</small>${rich(nach.t)}</button>` : ''}</nav>`;
 }
 function buZeigen() {
-  const B = $('#buch'), a = BU_VON[BU.id], e = buAktuell(), F = e ? buFuer(e.id) : []; B.classList.toggle('neben', BU.neben);
-  $('#buch [data-bu=weg]').disabled = !BU.weg.length; $('#buch [data-bu=neben]').textContent = BU.neben ? 'Groß anzeigen' : 'Neben dem Versuch';
+  const B = $('#buch'), a = BU_VON[BU.id], e = buAktuell(), F = e ? buFuer(e.id) : []; buLage();
+  $('#buch [data-bu=weg]').disabled = !BU.weg.length;
   $('#bunav').innerHTML = buFeld() + `<div id="buli">${buNavi()}</div>`;
   $('#buzum').innerHTML = a && F.length ? `<span>Zum Versuch „${rich(e.t)}“:</span>${F.map(f => buTaste(f.id, f.id === a.id)).join('')}` : '';
   $('#butxt').innerHTML = `<article>${a ? buSeite(a) : buStart()}</article>`; $('#butxt').scrollTop = 0;
   $('#bunav .on')?.scrollIntoView({ block: 'nearest' });
 }
-function buBauen() {
-  try { BU.neben = localStorage.getItem('elabor_buch') === 'neben'; } catch { }
-  const B = document.createElement('div'); B.id = 'buch'; B.hidden = true; B.setAttribute('role', 'dialog'); B.setAttribute('aria-label', 'Buch zum e-Labor');
-  B.innerHTML = `<div id="buwin"><header><b>Buch</b><button data-buch="">Inhalt</button><button data-bu="weg" title="Zur vorher gelesenen Stelle">Zurück</button><span></span><button data-bu="neben"></button><button data-bu="zu">Schließen</button></header><nav id="bunav" aria-label="Kapitel"></nav><div id="bumain"><div id="buzum"></div><div id="butxt" tabindex="-1"></div></div></div>`;
-  document.body.append(B);
+/* ---------- Fenster ---------- */
+const BU_MIN = [390, 260], BU_RAND = ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw'], buPhone = () => document.body.classList.contains('phone');
+/* beim ersten Mal links, damit Aufträge und Aufgaben rechts sichtbar bleiben */
+const buStandard = () => ({ x: 12, y: 64, w: 560, h: innerHeight - 124 });
+/* Fenster vollständig im sichtbaren Bereich halten */
+function buPassend(r) { const w = clamp(r.w, Math.min(BU_MIN[0], innerWidth), innerWidth), h = clamp(r.h, Math.min(BU_MIN[1], innerHeight), innerHeight); return { x: clamp(r.x, 0, innerWidth - w), y: clamp(r.y, 0, innerHeight - h), w, h }; }
+function buLage() {
+  const B = $('#buch'); if (!B) return; const v = BU.voll || buPhone(), r = buPassend(BU.r ||= buStandard());
+  B.style.cssText = v ? '' : `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`; B.classList.toggle('voll', v); B.classList.toggle('schmal', (v ? innerWidth : r.w) < 760);
+  const k = $('#buch [data-bu=voll]'); k.textContent = v ? 'Fenster' : 'Vollbild'; k.title = v ? 'Wieder als Fenster anzeigen' : 'Auf den ganzen Bildschirm vergrößern';
 }
+const buMerken = () => { try { localStorage.setItem('elabor_buch', JSON.stringify({ ...BU.r, voll: BU.voll })); } catch { } };
+function buVoll() { BU.voll = !BU.voll; buLage(); buMerken(); }
+/* Ziehen an der Kopfzeile verschiebt, Ziehen an Rand oder Ecke ändert die Größe */
+function buZiehen(e) {
+  if (e.button || !e.isPrimary || BU.voll || buPhone()) return; const g = e.target.closest('[data-bug]')?.dataset.bug, kopf = e.target.closest('#buwin>header'); if (!g && (!kopf || e.target.closest('button'))) return;
+  e.preventDefault(); const el = g ? e.target : kopf, a = BU.r = buPassend(BU.r), X = e.clientX, Y = e.clientY, B = $('#buch'); el.setPointerCapture(e.pointerId); B.classList.add('zieht');
+  const zug = m => {
+    const dx = clamp(m.clientX, 0, innerWidth) - X, dy = clamp(m.clientY, 0, innerHeight) - Y, r = { ...a };
+    if (!g) { r.x += dx; r.y += dy; } else {
+      if (g.includes('e')) r.w = clamp(a.w + dx, BU_MIN[0], innerWidth - a.x); if (g.includes('s')) r.h = clamp(a.h + dy, BU_MIN[1], innerHeight - a.y);
+      if (g.includes('w')) { r.w = clamp(a.w - dx, BU_MIN[0], a.x + a.w); r.x = a.x + a.w - r.w; } if (g.includes('n')) { r.h = clamp(a.h - dy, BU_MIN[1], a.y + a.h); r.y = a.y + a.h - r.h; }
+    } BU.r = buPassend(r); buLage();
+  };
+  const ende = () => { el.removeEventListener('pointermove', zug); el.removeEventListener('pointerup', ende); el.removeEventListener('pointercancel', ende); B.classList.remove('zieht'); buMerken(); };
+  el.addEventListener('pointermove', zug); el.addEventListener('pointerup', ende); el.addEventListener('pointercancel', ende);
+}
+function buBauen() {
+  try { const m = JSON.parse(localStorage.getItem('elabor_buch')); if (m && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(m[k]))) { BU.r = { x: m.x, y: m.y, w: m.w, h: m.h }; BU.voll = !!m.voll; } } catch { }
+  const B = document.createElement('div'); B.id = 'buch'; B.hidden = true; B.setAttribute('role', 'dialog'); B.setAttribute('aria-label', 'Inhalte zum e-Labor');
+  B.innerHTML = `<div id="buwin"><header title="Zum Verschieben ziehen"><b>Inhalte</b><button data-buch="" title="Zum Inhaltsverzeichnis">Übersicht</button><button data-bu="weg" title="Zur vorher gelesenen Stelle">Zurück</button><span></span><button data-bu="voll"></button><button data-bu="zu" class="buzu" title="Inhalte schließen (Esc)">✕ Schließen</button></header><nav id="bunav" aria-label="Kapitel"></nav><div id="bumain"><div id="buzum"></div><div id="butxt" tabindex="-1"></div></div></div>${BU_RAND.map(g => `<i data-bug="${g}" class="g-${g}"></i>`).join('')}`;
+  document.body.append(B); B.addEventListener('pointerdown', buZiehen); B.addEventListener('dblclick', e => { if (e.target.closest('#buwin>header') && !e.target.closest('button') && !buPhone()) buVoll(); });
+}
+addEventListener('resize', () => { if (BU.an) buLage(); });
+/* Safari setzt beim Klick auf Knöpfe keinen Fokus, deshalb zählt auch, wo zuletzt geklickt wurde */
+document.addEventListener('pointerdown', e => { BU.drin = !!e.target.closest('#buch'); }, true);
 function buOeffnen(id = '') {
   if (id && !BU_VON[id]) id = BU_ZU[id]?.[0][0] || '';          // auch die id eines Versuchs ist erlaubt
   if (!$('#buch')) buBauen();
   if (BU.an) { if (BU.id !== id) BU.weg.push([BU.id, $('#butxt').scrollTop]); } else { BU.weg = []; BU.fokus = document.activeElement; }
-  BU.an = true; BU.id = id; BU.q = ''; $('#buch').hidden = false; buZeigen(); $('#butxt').focus({ preventScroll: true });
+  BU.an = BU.drin = true; BU.id = id; BU.q = ''; $('#buch').hidden = false; buZeigen(); $('#butxt').focus({ preventScroll: true });
 }
 function buZu() { if (!BU.an) return; BU.an = false; $('#buch').hidden = true; if (BU.fokus?.isConnected) BU.fokus.focus({ preventScroll: true }); BU.fokus = null; }
 function buZurueck() { const z = BU.weg.pop(); if (!z) return; BU.id = z[0]; BU.q = ''; buZeigen(); $('#butxt').scrollTop = z[1]; }
 
+/* Versuch aus dem Buch öffnen: aus einer Aufgabe oder Übung heraus nur nach Rückfrage, damit niemand sie aus Versehen verlässt */
+function buVersuch(id) {
+  const ganz = BU.voll || buPhone(), hin = () => suOeffnen('exp', id), arbeit = AB.m === 'aufg' && AB.a ? 'Aufgabe' : AB.m === 'ueb' && UE?.s !== 'frage' ? 'Übung' : ''; if (ganz) buZu();
+  if (arbeit && buAktuell()?.id === id) return toast('Dieser Versuch ist gerade geöffnet.');
+  if (arbeit) return frage(`Zu diesem Versuch wechseln? Deine ${arbeit} bleibt gespeichert. Du findest sie über den Knopf links oben wieder.`, 'Wechseln', () => { $('#modal').classList.remove('on'); hin(); }, true); hin();
+}
+
 /* ---------- Bedienung ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-buch],[data-buexp],[data-bu]'); if (!t) { if (e.target.id === 'buch') buZu(); return; } const d = t.dataset;
+  const t = e.target.closest('[data-buch],[data-buexp],[data-bu]'); if (!t) return; const d = t.dataset;
   if (d.buch !== undefined) return buOeffnen(d.buch);
-  if (d.buexp) { if (!BU.neben || document.body.classList.contains('phone')) buZu(); return suOeffnen('exp', d.buexp); }
-  if (d.bu === 'zu') buZu(); else if (d.bu === 'weg') buZurueck();
-  else if (d.bu === 'neben') { BU.neben = !BU.neben; try { localStorage.setItem('elabor_buch', BU.neben ? 'neben' : 'gross'); } catch { } const y = $('#butxt').scrollTop; buZeigen(); $('#butxt').scrollTop = y; }
+  if (d.buexp) return buVersuch(d.buexp);
+  if (d.bu === 'zu') buZu(); else if (d.bu === 'weg') buZurueck(); else if (d.bu === 'voll') buVoll();
 });
 document.addEventListener('input', e => { if (!e.target.classList?.contains('busu')) return; BU.q = e.target.value; if (e.target.closest('#bunav')) $('#buli').innerHTML = buNavi(); else $('#buinh').innerHTML = buInhalt(); });
 /* Tasten gehören dem Buch, solange es groß offen ist oder den Fokus hat; das Labor bekommt sie dann nicht */
 addEventListener('keydown', e => {
-  if (!BU.an) return; const drin = $('#buch').contains(document.activeElement); if (BU.neben && !document.body.classList.contains('phone') && !drin) return;
+  if (!BU.an) return; const voll = BU.voll || buPhone(); if (!voll && (!BU.drin || $('#modal').classList.contains('on'))) return;
   e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); return buZu(); }
-  if (e.key === 'Tab' && !BU.neben) { const K = $$('#buch button, #buch input, #buch summary').filter(k => k.offsetParent && !k.disabled), i = K.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 && document.activeElement.id !== 'butxt' : i === K.length - 1) { e.preventDefault(); K.at(e.shiftKey ? -1 : 0).focus(); } return; }
+  if (e.key === 'Tab' && voll) { const K = $$('#buch button, #buch input, #buch summary').filter(k => k.offsetParent && !k.disabled), i = K.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 && document.activeElement.id !== 'butxt' : i === K.length - 1) { e.preventDefault(); K.at(e.shiftKey ? -1 : 0).focus(); } return; }
   if (e.target.tagName === 'INPUT' || e.altKey || e.ctrlKey || e.metaKey) return;
   const n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, a = BU_VON[BU.id], z = n && (a ? BU_TEXT[a.i + n] : n > 0 && BU_TEXT[0]); if (z) { e.preventDefault(); buOeffnen(z.id); }
 }, true);
