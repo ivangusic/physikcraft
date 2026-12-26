@@ -281,9 +281,9 @@ const ESC_R = [
   ['V600', 'V', 600, 38, '600'], ['V300', 'V', 300, 51, '300'], ['V100', 'V', 100, 66, '100'], ['V30', 'V', 30, 81, '30'],
   ['V10', 'V', 10, 97, '10'], ['V3', 'V', 3, 112, '3'], ['V1', 'V', 1, 127, '1'], ['V0.3', 'V', 0.3, 141, '0,3'],
 ].map(a => ({ id: a[0], u: a[1], fs: a[2], ang: a[3], lab: a[4] }));
-const escR = id => ESC_R.find(r => r.id === id) || ESC_R[11];
+const escR = id => String(id).includes(':') ? admR(id) : ESC_R.find(r => r.id === id) || ESC_R[11];
 const escSock = r => r.u === 'V' ? 'V' : r.u === 'A10' ? '10A' : 'A';
-const escLabel = r => r.lab + ' ' + (r.u === 'A10' ? 'A' : r.u);
+const escLabel = r => r.lab + ' ' + (r.e || (r.u === 'A10' ? 'A' : r.u));
 
 /* ---------- Anschlüsse der Geräte (lokale Koordinaten) ---------- */
 /* Vierteldrehungen: Spulen in p.rot (0…3), Sensoren und Steckplatte in p.r (0…3), jeweils um die Gerätemitte */
@@ -354,6 +354,7 @@ class Sim {
     let n = 0;
     const N = ref => { const r = find(ref); return idx[r] ??= n++; };
     const inner = () => n++;
+    this.N = N; this.gmin = st.devs.some(d => ['pk', 'esr', 'esk'].includes(d.type)) ? 1e-16 : 1e-10;   // Ladungen auf isolierten Leitern sollen nicht abfließen
     this.find = find; this.node = ref => idx[find(ref)];
     this.st = st;
     const L = [];                     // Teilwicklungen
@@ -516,7 +517,7 @@ class Sim {
     }
     if (!this.lu) {
       const G = this.G; G.fill(0);
-      for (let i = 0; i < n; i++) G[i * n + i] += 1e-10;
+      for (let i = 0; i < n; i++) G[i * n + i] += this.gmin;
       for (const i of this.ref) G[i * n + i] += 1;            // ein Bezugspunkt je getrenntem Stromkreis
       for (const e of this.E) {
         if (e.k === 'R') this.stampG(G, e.a, e.b, e.g);
@@ -1275,6 +1276,274 @@ function flSchalten() {
   FL.an = !FL.an; FL.key = ''; FL.h = ''; FL.t = 0; const g = $('#fl'); if (g) g.innerHTML = ''; flTakt(performance.now()); if (FL.an) toast(FL.h ? 'Feldlinien sind ein Modell: Ihre Richtung zeigt die Richtung des Felds, ihre Dichte die Stärke. In Wirklichkeit gibt es keine Linien.' : 'Noch gibt es kein Feld. Lass einen Strom durch die Spule fließen.');
 }
 
+/* ===== Elektrostatik: Hochspannungsnetzgerät, Plattenkondensator, Elektrofeldmeter, Ladungsmessgerät, Elektroskope, Reibstäbe =====
+   Alle Ladungen sind Ladungen von Kondensatoren in der Schaltungssimulation. Wird ein isolierter Kondensator verstellt,
+   bleibt seine Ladung erhalten und die Spannung ändert sich. Der Knoten „erde“ steht für den Erdboden. */
+const EPS0 = 8.854e-12, PKG = { b: 0.25, dMin: 2, dMax: 60, durch: 2.8e6, off: 1e-4 };                     // Platten 25 cm x 25 cm; Durchschlag der Luft bei 2,8 MV/m
+Object.assign(DEVS, {
+  hv: { n: 'Hochspannungsnetzgerät', s: '0–25 kV Gleichspannung, höchstens 0,5 mA', cat: 'Spannungsversorgung', w: 270, h: 256, sym: 'U', max: 1, def: { on: false, u: 0 } },
+  efm: { n: 'Elektrofeldmeter', s: 'Feldstärke bis 2000 kV/m', cat: 'Messgeräte', w: 170, h: 262, max: 1, def: { on: true, rng: 2000, z: 0 } },
+  cou: { n: 'Ladungsmessgerät', s: 'Ladung bis 2000 nC', cat: 'Messgeräte', w: 200, h: 214, max: 1, def: { rng: 2000 } },
+  pk: { n: 'Plattenkondensator', s: 'Platten 25 cm × 25 cm, Abstand und Überdeckung einstellbar', cat: 'Elektrostatik', w: 580, h: 430, sym: 'C', max: 1, def: { d: 10, s: 0, fl: false } },
+  um: { n: 'Hochspannungsumschalter', s: 'Stellung A, offen, Stellung B', cat: 'Elektrostatik', w: 210, h: 150, sym: 'S', max: 1, def: { pos: 2 } },
+  esr: { n: 'Zeigerelektroskop im Ring', s: 'mit Aufsatzteller', cat: 'Elektrostatik', w: 230, h: 420, max: 1, def: { zei: false, fin: false } },
+  esk: { n: 'Rahmenelektroskop', s: 'mit Kugel und Gradskala', cat: 'Elektrostatik', w: 250, h: 420, max: 1, def: { zei: false, fin: false } },
+  rstab: { n: 'Reibstab', s: 'Kunststoff oder Glas', cat: 'Elektrostatik', w: 330, h: 40, max: 2, def: { k: 'kunst', q: 0 } },
+});
+for (const k of ['hv', 'efm', 'cou', 'pk', 'um', 'esr', 'esk', 'rstab']) DEVS[k].kind = k;
+Object.assign(TERMN, {
+  hv: { '+': 'Pluspol', '-': 'Minuspol', pe: 'Erde' }, cou: { in: 'Messeingang', gnd: 'Masse ⊥' }, pk: { a: 'feste Platte', b: 'verschiebbare Platte' },
+  um: { a: 'Kontakt A', b: 'Kontakt B', c: 'Schaltarm' }, esr: { k: 'Teller', g: 'Gehäuse' }, esk: { k: 'Kugel', g: 'Gehäuse' },
+});
+/* Regler am Gerät: [kleinster Wert, größter Wert, Schritt] */
+const KN_STAT = { hv: { u: [0, 25, 0.1] }, pk: { d: [PKG.dMin, PKG.dMax, 1], s: [0, 25, 1] } };
+
+/* ---------- Messgrößen ---------- */
+const pkA = d => PKG.b * Math.max(0, PKG.b - d.p.s / 100), pkD = d => d.p.d / 1000 + fest(d.id + 'd', 3e-5);   // der Nullpunkt der Skala stimmt auf Hundertstel Millimeter
+const pkC = d => Math.max(EPS0 * pkA(d) / pkD(d), 3e-13);
+const statDev = t => S.devs.find(d => d.type === t);
+const statU = d => sim.byId[d.id] ? sim.ui(d.id).u : 0;                                                      // Spannung zwischen den Anschlüssen in V
+const feldRand = s => 1 / (1 + Math.exp((s - 12.5) / 0.6));                                                 // der Messkopf sitzt in der Plattenmitte
+const efmE = () => { const c = statDev('pk'); return c ? statU(c) / pkD(c) / 1000 * feldRand(c.p.s) : 0; };  // in kV/m
+const efmWert = d => { const v = efmE() * (1 + fest(d.id + 'g', 0.008) + wander(d.id, 0.0015)) + fest(d.id + 'o', 0.0025) * d.p.rng - (d.p.z || 0); return v; };
+const couWert = d => (sim.M(d.id).q || 0) * 1e9 * (1 + fest(d.id + 'g', 0.006));                              // in nC
+const ESK_F = 0.42, eskC = d => (d.type === 'esk' ? 12e-12 : 9e-12) * ESK_F, eskSoll = (d, u) => 80 * (1 - Math.exp(-((Math.abs(u) / (d.type === 'esk' ? 5200 : 4300)) ** 1.35)));
+const eskWinkel = d => sim.M(d.id).a || 0;
+
+/* ---------- Zeichenhilfen ---------- */
+const lcdS = (id, x, y, w, h, z, on = true) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${on ? '#cfdccb' : '#8c9789'}" stroke="#12161a" stroke-width="3"/><text id="${id}" x="${x + w - 10}" y="${y + h / 2 + z * 0.35}" font-size="${z}" font-weight="700" text-anchor="end" fill="#10170f" font-family="Consolas,Menlo,monospace"></text>`;
+const setzT = (id, s) => { const e = document.getElementById(id); if (e && e.textContent !== s) e.textContent = s; };
+const tasteS = (x, y, w, k, t, on) => `<g data-act="x:${k}" class="tog"><rect x="${x}" y="${y}" width="${w}" height="30" rx="7" fill="${on ? '#1e66c8' : '#f4f5f6'}" stroke="#4a5560"/>${T_(x + w / 2, y + 20, t, 12.5, `text-anchor="middle" font-weight="600" fill="${on ? '#fff' : '#222'}"`)}</g>`;
+const griffS = (x, y, k, a, t) => `<g data-knob="${k}" class="knob"><title>${t}</title><circle cx="${x}" cy="${y}" r="17" fill="#1e66c8" stroke="#fff" stroke-width="2.500"/><path transform="translate(${x},${y}) rotate(${a})" d="M-11 0H11M-11 0l5-4.500M-11 0l5 4.500M11 0l-5-4.500M11 0l-5 4.500" stroke="#fff" stroke-width="2.600" fill="none" stroke-linecap="round"/></g>`;
+const vz = (x, y, q, r = 7) => q ? `<path d="M${x - r} ${y}H${x + r}${q > 0 ? `M${x} ${y - r}V${y + r}` : ''}" stroke="${q > 0 ? '#c81a10' : '#1557b0'}" stroke-width="3" stroke-linecap="round"/>` : '';
+const ebene = (P, ...a) => P.map(([u, v], i) => (i ? 'L' : 'M') + (a[0] + u).toFixed(1) + ' ' + (a[1] + v).toFixed(1)).join('') + 'Z';
+
+/* ---------- Plattenkondensator: Schrägbild, Tiefe der Platten zeigt nach rechts oben ---------- */
+const PG = { x: 170, y: 322, h: 200, t: [90, -52], mm: 3.5 };
+const pkPl = (x, y, a = 0, b = 1) => ebene([[PG.t[0] * a, PG.t[1] * a], [PG.t[0] * b, PG.t[1] * b], [PG.t[0] * b, PG.t[1] * b - PG.h], [PG.t[0] * a, PG.t[1] * a - PG.h]], x, y);
+const pkOrt = d => [PG.x + PG.mm * d.p.d + PG.t[0] * d.p.s / 25, PG.y + PG.t[1] * d.p.s / 25];
+function pkLinien(d) {
+  const u = statU(d), E = Math.abs(u) / pkD(d), f = 1 - d.p.s / 25; if (!d.p.fl || E < 8e3 || f < 0.03) return ''; const n = clamp(Math.round(2 + 6 * Math.sqrt(E / 1e6)), 2, 11), m = Math.max(1, Math.round(n * f * 0.6)), L = PG.mm * d.p.d; let h = '';
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const t = d.p.s / 25 + (j + 0.5) / m * f, x = PG.x + PG.t[0] * t, y = PG.y + PG.t[1] * t - (i + 0.5) / n * PG.h, c = x + L / 2, r = u > 0 ? 1 : -1; h += `M${x.toFixed(1)} ${y.toFixed(1)}h${L.toFixed(1)}` + (L > 16 ? `M${c - 4 * r} ${y - 4}l${8 * r} 4l${-8 * r} 4` : ''); }
+  return `<path d="${h}" fill="none" stroke="#7b1fa2" stroke-width="1.700"/>`;
+}
+const pkFunke = d => { const x = PG.x + PG.t[0] * 0.75, y = PG.y + PG.t[1] * 0.75 - 40 - Math.random() * 120, L = PG.mm * d.p.d, n = 6; let q = `M${x} ${y}`; for (let i = 1; i <= n; i++) q += `L${(x + L * i / n).toFixed(1)} ${(y + (i < n ? (Math.random() - 0.5) * 22 : 0)).toFixed(1)}`; return `<path d="${q}" fill="none" stroke="#c9b6ff" stroke-width="7" stroke-opacity=".6"/><path d="${q}" fill="none" stroke="#fff" stroke-width="2.500"/>`; };
+
+/* ---------- Elektroskope ---------- */
+const ES = { esr: { top: [115, 44], r: 0, dreh: [115, 214] }, esk: { top: [102, 64], r: 30, dreh: [102, 250] } };
+/* Abstand der Stabspitze von Kugel oder Teller in Zeichen-Einheiten */
+const eskAbst = (d, r) => { const [x, y] = ES[d.type].top, X = r.x + 4 - d.x - x, Y = r.y + 20 - d.y - y; return d.type === 'esk' ? Math.max(0, Math.hypot(X, Y) - 30) : Math.hypot(Math.max(0, Math.abs(X) - 52), Y); };
+const eskNah = r => 0.5 / (1 + (r / 60) ** 2);
+/* Zeichen an Kugel oder Teller (oben) und an Stange und Zeiger (unten); oben überwiegt bei Influenz die Gegenladung */
+function eskLadung(d) { const m = sim.M(d.id), cu = eskC(d) * statU(d), inf = m.qi || 0, n = q => { const b = Math.abs(q) / ESK_F; return b < 4e-9 ? 0 : Math.sign(q) * (b < 14e-9 ? 1 : b < 26e-9 ? 2 : 3); }; return [n(cu * 0.8 - inf), n(cu)]; }
+function eskZeichen(d) {
+  if (!d.p.zei) return ''; const [o, u] = eskLadung(d), k = d.type === 'esk', a = eskWinkel(d) * Math.PI / 180, [x, y] = ES[d.type].dreh; let h = ''; const O = k ? [[102, 20], [60, 40], [144, 40]] : [[115, 22], [82, 22], [148, 22]]; for (let i = 0; i < Math.abs(o); i++) h += vz(...O[i], o);
+  for (let i = 0; i < Math.abs(u); i++) { const r = [70, 42, 96][i], s = k ? 1 : i % 2 ? -1 : 1; h += vz(x + (k ? 1 : -1) * Math.sin(a) * r * s + (k ? 15 : -15 * s), y + (k ? Math.cos(a) : -Math.cos(a) * s) * r - 6, u, 6) + vz(x - 17, y - (k ? -30 : 30) + (k ? 34 : -34) * i, u, 6); } return h;
+}
+const eskZeiger = d => { const a = eskWinkel(d), [x, y] = ES[d.type].dreh; return d.type === 'esk' ? `<path d="M${x} ${y}V${y + 128}" stroke="#4a4f54" stroke-width="3" transform="rotate(${-a} ${x} ${y})"/>` : `<path d="M${x} ${y - 98}V${y + 98}" stroke="#7d8388" stroke-width="6" stroke-linecap="round" transform="rotate(${-a} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="6" fill="#555b60"/>`; };
+const finger = (x, y) => `<g transform="translate(${x},${y})" pointer-events="none"><path d="M0 0C-8-6-20-10-34-12L-70-20V20L-40 16C-24 14-8 10 0 0Z" fill="#e8b592" stroke="#a87350" stroke-width="1.500"/><path d="M-3-1C-8-5-14-6-17-6C-15-1-10 2-4 1Z" fill="#f7dccb" stroke="#c99a7c"/></g>`;
+const eskopGer = {
+  names: {}, dir: t => t === 'k' ? [-1, -0.4] : [1, 0.3],
+  net(sim, d, T, m, E, res) {
+    const k = T('k'), g = T('g'), e = sim.N('erde:0'); m.v ??= 0; E.push({ k: 'C', id: d.id, a: k, b: g, C: eskC(d), m }); res(g, e, 1e9); if (d.p.fin) res(k, e, 1e8);
+    E.push({ k: 'V', id: d.id + 'i', a: k, b: e, rs: 1e15, u: () => { const q = (m.qi || 0) + (m.qk || 0) - (m.qa || 0); m.qa = (m.qi || 0) + (m.qk || 0); return q / sim._dt * 1e15; } });   // Influenz und Aufladung durch Berühren
+  },
+  adv(dt, ph, d, devs) {
+    const s = ph.sim, m = s.M(d.id), u = s.byId?.[d.id] ? s.ui(d.id).u : 0, z = eskSoll(d, u); m.w = (m.w || 0) + dt * (260 * (z - (m.a || 0)) - 13 * (m.w || 0)); m.a = clamp((m.a || 0) + m.w * dt, 0, 84);
+    let qi = 0; for (const r of devs) if (r.type === 'rstab' && r.p.q) {
+      const a = eskAbst(d, r), an = m['an' + r.id]; qi += eskNah(a) * r.p.q * 1e-9 * ESK_F; if (a > 22) m['an' + r.id] = 0;
+      else if (a < 9 && !an) { m['an' + r.id] = 1; const ziel = r.p.q * 0.62e-9 * ESK_F, ist = s.byId?.[d.id] ? eskC(d) * u - (m.qi || 0) : 0, dq = (ziel - ist) * Math.sign(r.p.q) > 0 ? (ziel - ist) * 0.7 : 0; m.qk = (m.qk || 0) + dq; if (dq) r.p.q = +(r.p.q * 0.85).toFixed(1); }
+    }
+    m.qi = qi;
+  },
+  cmd(d, c) { if (c === 'fin') param(d, 'fin', !d.p.fin); if (c === 'zei') param(d, 'zei', !d.p.zei); },
+  schem: (d, T, add) => add(d.id, 'elsk', [T('k'), T('g')], 'Elektroskop', ''),
+  dyn(d) { const g = document.getElementById('ez-' + d.id), a = eskWinkel(d).toFixed(1) + (d.p.zei ? eskLadung(d) : ''); if (g && g._a !== a) { g._a = a; g.innerHTML = eskZeiger(d) + eskZeichen(d); } },
+  panel: d => `<div class="bt"><button class="b pri" data-x="${d.id}:fin">${d.p.fin ? 'Finger wegnehmen' : 'Mit dem Finger berühren (erden)'}</button><button class="b" data-x="${d.id}:zei">${d.p.zei ? 'Ladungen ausblenden' : 'Ladungen einblenden'}</button></div><p class="mut">Der Zeiger schlägt aus, sobald Stange und Zeiger geladen sind, denn gleichnamige Ladungen stoßen sich ab. Am Ausschlag erkennst du nicht, ob die Ladung positiv oder negativ ist.</p><p class="mut">Ziehe einen geriebenen Stab mit der Spitze zum ${d.type === 'esk' ? 'Kugelkopf' : 'Teller'}. Du kannst das Elektroskop auch mit Kabeln anschließen.</p>`,
+  live: d => [['Ausschlag', fix(eskWinkel(d), 0) + '°']],
+};
+
+Object.assign(GER, {
+  hv: {
+    terms: { '-': [62, 200], pe: [135, 200], '+': [208, 200] }, names: {}, dir: [0, 1],
+    net(sim, d, T, m, E, res) {
+      const e = sim.N('erde:0'); res(T('pe'), e, 10); res(T('-'), e, 1e5); if (!d.p.on) { res(T('+'), T('-'), 1e8, { id: d.id }); return; }
+      const U = d.p.u * 1e3 * (1 + fest(d.id + 'g', 0.004)); E.push({ k: 'V', id: d.id, a: T('+'), b: T('-'), rs: 5e7, u: () => U });
+    },
+    schem: (d, T, add) => add(d.id, 'dc', [T('+'), T('-')], d.nm, 'bis 25 kV', { src: 1 }),
+    svg(d) {
+      const on = d.p.on; return `<path d="M100 8V-6Q100-14 108-14H162Q170-14 170-6V8" fill="none" stroke="#2b2e31" stroke-width="11"/><rect width="270" height="256" rx="9" fill="#cfcdc4"/><rect width="267" height="252" rx="9" fill="#e6e4db" stroke="#a9a79d"/><rect x="13" y="15" width="241" height="222" rx="5" fill="#7f8d95" stroke="#5c676e"/>` +
+        `<g data-act="power" class="tog"><rect x="26" y="30" width="30" height="42" rx="3" fill="#1a1c1e"/><rect x="30" y="34" width="22" height="34" rx="2" fill="${on ? '#ff5a1f' : '#7a2a12'}"/>${T_(41, 47, 'I', 11, 'text-anchor="middle" fill="#fff"')}${T_(41, 64, '0', 11, 'text-anchor="middle" fill="#fff"')}</g><rect x="84" y="28" width="96" height="46" rx="4" fill="#160505" stroke="#2c3338" stroke-width="2"/><g id="hd-${d.id}"></g>` + T_(132, 92, 'kV', 14, 'text-anchor="middle" fill="#fff" font-weight="600"') + dk(217, 60, -135 + 270 * d.p.u / 25, 'u') + T_(217, 100, '0 … 25 kV', 10, 'text-anchor="middle" fill="#fff"') +
+        `<path d="M139 104L122 134H134L128 160L149 127H137L145 104Z" fill="#ffd21f" stroke="#1a1c1e" stroke-width="2" stroke-linejoin="round"/>` + T_(62, 172, '−', 20, 'text-anchor="middle" fill="#fff" font-weight="700"') + T_(208, 173, '+', 20, 'text-anchor="middle" fill="#fff" font-weight="700"') + T_(135, 176, '⏚', 15, 'text-anchor="middle" fill="#fff"') + [[62, '#1f62c0'], [135, '#2a9d4a'], [208, '#d61f1f']].map(([x, c]) => `<circle cx="${x}" cy="200" r="20" fill="#eceade" stroke="#9b998f"/>` + jack(x, 200, c)).join('') + '<circle cx="135" cy="200" r="15" fill="none" stroke="#f0c30b" stroke-width="4" stroke-dasharray="8 8"/>' + T_(135, 248, 'Hochspannung, max. 0,5 mA', 9.5, 'text-anchor="middle" fill="#333"');
+    },
+    dyn(d) { const g = document.getElementById('hd-' + d.id); if (!g) return; const s = d.p.on ? Math.max(0, statU(d) / 1000 * (1 + fest(d.id + 'a', 0.002))).toFixed(1).padStart(4, ' ') : ''; if (g._s !== s) { g._s = s; g.innerHTML = s && `<text x="170" y="63" font-size="34" font-weight="700" text-anchor="end" fill="#ff3b2a" font-family="Consolas,Menlo,monospace">${s.trim().replace('.', ',')}</text>`; } },
+    panel: d => seg(d.id, 'on', d.p.on, [[true, 'Ein'], [false, 'Aus']]) + sl(d.id, 'u', 'Spannung', d.p.u, 0, 25, 0.1, 'kV') + '<p class="mut">Die Anzeige zeigt die Spannung zwischen Pluspol und Minuspol. Die Stromstärke ist auf höchstens 0,5 mA begrenzt. Schon ein Multimeter lässt die Spannung deshalb zusammenbrechen.</p><p class="warn">Im echten Labor: Hochspannung nur nach Anweisung der Lehrkraft benutzen. Vor jedem Umbau ausschalten und die Platten entladen.</p>',
+    live: d => [['Spannung', d.p.on ? fix(statU(d) / 1000, 1) + ' kV' : 'aus']],
+    hint: (d, o) => { if (d.p.on && d.p.u > 1 && statU(d) < 700 * d.p.u) { const c = statDev('pk'); if (!(c && sim.M(c.id).fz > sim.t - 2)) o.push(['warn', 'Das Hochspannungsnetzgerät wird zu stark belastet, die Spannung bricht zusammen. Prüfe, ob die Pole leitend verbunden sind oder ein Multimeter angeschlossen ist.']); } },
+  },
+
+  pk: {
+    terms: { a: [60, 396], b: [520, 396] }, names: {}, dir: [0, 1],
+    net(sim, d, T, m, E, res) {
+      const C = pkC(d); m.v ??= 0; if (m.C && m.C !== C) m.v *= m.C / C; m.C = C;                 // Q = C·U bleibt beim Verschieben erhalten
+      E.push({ k: 'C', id: d.id, a: T('a'), b: T('b'), C, m }); res(T('a'), T('b'), 1e15); m.eS = E.at(-1); m.eS.g = m.zu ? 1e-5 : 1e-15;
+    },
+    adv(dt, ph, d) {                                                                              // Funkenüberschlag und Entladen
+      const s = ph.sim, m = s.M(d.id); if (!m.eS || !s.byId?.[d.id]) return; if (m.fk > 0) m.fk -= dt; if (m.zu > 0) { m.zu -= dt; if (m.zu <= 0) m.zu = 0; } if (!m.zu && !(m.fk > 0) && Math.abs(s.ui(d.id).u) / pkD(d) > PKG.durch) { m.zu = 0.03; m.fk = 0.45; m.fz = s.t; }
+      const g = m.zu ? 1e-5 : 1e-15; if (m.eS.g !== g) { m.eS.g = g; s.lu = false; s.ev = 3; }
+    },
+    cmd(d, c) { if (c === 'fl') param(d, 'fl', !d.p.fl); if (c === 'ent') { sim.M(d.id).zu = 0.1; toast('Die Platten sind entladen.'); } },
+    schem: (d, T, add) => add(d.id, 'cap', [T('a'), T('b')], d.nm, ''),
+    svg(d) {
+      const [mx, my] = pkOrt(d), rx = PG.x + 45 + PG.mm * d.p.d, f = 1 - d.p.s / 25, efm = !d.id.startsWith('ic') && statDev('efm'), rei = x => `<path d="M${x - 17} 322H${x + 17}V352H${x - 17}Z" fill="#23272b" stroke="#0c0e10"/>`;
+      return `<path d="M18 340L40 318H566L548 340Z" fill="#d7dbde" stroke="#8d9296"/><path d="M18 340H548V370H18Z" fill="#b9bec3" stroke="#80868b"/><path d="M548 340L566 318V348L548 370Z" fill="#959ba0"/>` +
+        `<rect x="200" y="346" width="236" height="22" fill="#f6f4e6" stroke="#8d8a78"/>` + Array.from({ length: 61 }, (_, i) => `<path d="M${PG.x + 45 + i * PG.mm} 346v${i % 10 ? i % 5 ? 4 : 7 : 9}" stroke="#222" stroke-width="${i % 5 ? 0.6 : 1}"/>`).join('') + [0, 10, 20, 30, 40, 50, 60].map(i => T_(PG.x + 45 + i * PG.mm, 365.5, i, 9.5, 'text-anchor="middle" fill="#222"')).join('') + T_(442, 364, 'mm', 11, 'fill="#222"') +
+        (efm ? `<rect x="104" y="172" width="112" height="40" rx="7" fill="#dfe5e8" stroke="#6b757c" stroke-width="1.500"/><rect x="122" y="172" width="9" height="40" fill="#2a8c82"/><path d="M104 192H84" stroke="#23272b" stroke-width="8"/>` : '') +
+        `<path d="M215 294V326" stroke="#4b5257" stroke-width="9"/>${rei(215)}<path d="${pkPl(PG.x - 5, PG.y)}" fill="#7d858b"/><path d="${pkPl(PG.x, PG.y)}" fill="#c6ccd1" stroke="#6b7379" stroke-width="1.500"/>` + (efm ? '<ellipse cx="215" cy="194" rx="8" ry="15" fill="#14181b" stroke="#6b7379" stroke-width="2"/><ellipse cx="215" cy="194" rx="4" ry="9" fill="#b98a3c"/>' : '') +
+        `<g id="pl-${d.id}"></g><path d="M${rx} 294V326" stroke="#4b5257" stroke-width="9"/>${d.p.s ? `<path d="M${rx} 306L${rx + PG.t[0] * d.p.s / 25} ${306 + PG.t[1] * d.p.s / 25}" stroke="#4b5257" stroke-width="6"/>` : ''}${rei(rx)}<path d="M${rx} 340V350" stroke="#ff3b2a" stroke-width="2"/>` +
+        `<path d="${pkPl(mx, my)}" fill="#dfe5ea" fill-opacity=".62" stroke="#5d656b" stroke-width="2"/>${f > 0 ? `<path d="${pkPl(mx, my, 0, f)}" fill="#f5b400" fill-opacity=".25"/>` : ''}<path d="${ebene([[0, 0], [6, 0], [6, -PG.h], [0, -PG.h]], mx, my)}" fill="#8f979d" stroke="#5d656b"/>` +
+        /* Blick auf die Platten: überdeckte Fläche */
+        `<rect x="6" y="6" width="142" height="96" rx="6" fill="#fff" fill-opacity=".85" stroke="#a9b2b9"/><rect x="18" y="32" width="50" height="50" fill="#c6ccd1" stroke="#5d656b"/><rect x="${18 + 2 * d.p.s}" y="32" width="50" height="50" fill="#dfe5ea" fill-opacity=".6" stroke="#5d656b"/>${f > 0 ? `<rect x="${18 + 2 * d.p.s}" y="32" width="${50 * f}" height="50" fill="#f5b400" fill-opacity=".55"/>` : ''}` + T_(12, 21, 'Blick auf die Platten', 11, 'fill="#222"') + T_(18, 96, `<tspan font-style="italic">s</tspan> = ${fix(d.p.s, 1)} cm`, 11.5, 'fill="#222" font-weight="600"') +
+        `<path d="M60 396C60 372 120 376 ${PG.x} 316" fill="none" stroke="#c21f2b" stroke-width="3.500"/><path d="M520 396C520 372 ${rx + 90} 390 ${mx + 3} ${my - 4}" fill="none" stroke="#1f86d6" stroke-width="3.500"/>` + jack(60, 396, '#d61f1f') + jack(520, 396, '#1f62c0') + T_(82, 401, 'feste Platte', 12, 'fill="#222"') + T_(498, 401, 'verschiebbare Platte', 12, 'text-anchor="end" fill="#222"') + griffS(mx + PG.t[0], my + PG.t[1] - PG.h + 22, 's', -30, 'Platte seitlich verschieben') + griffS(rx, 337, 'd', 0, 'Plattenabstand ändern') + `<g id="pf-${d.id}" pointer-events="none"></g>`;
+    },
+    dyn(d) {
+      const g = document.getElementById('pl-' + d.id), f = document.getElementById('pf-' + d.id), h = pkLinien(d); if (g && g._h !== h) { g._h = h; g.innerHTML = h; }
+      if (f) { const m = sim.M(d.id), z = m.fk > 0.3 ? 1 : 0; if (z || f._z) { f._z = z; f.innerHTML = z ? pkFunke(d) : ''; } }
+    },
+    panel: d => sl(d.id, 'd', 'Plattenabstand d', d.p.d, PKG.dMin, PKG.dMax, 0.5, 'mm') + sl(d.id, 's', 'Seitliche Verschiebung s', d.p.s, 0, 25, 0.5, 'cm') + `<p class="mut">Jede Platte ist 25 cm breit und 25 cm hoch. Verschiebst du eine Platte um s zur Seite, überdecken sich die Platten nur noch auf einer Breite von 25 cm − s. Nur diese gelbe Fläche ist wirksam.</p><p class="mut">Am Gerät ziehst du dazu an den blauen Griffen.</p><div class="bt"><button class="b" data-x="${d.id}:fl">${d.p.fl ? 'Feldlinien ausblenden' : 'Feldlinien einblenden'}</button><button class="b" data-x="${d.id}:ent">Platten entladen</button></div>`,
+    hint: (d, o) => { if (sim.M(d.id).fz > sim.t - 2) o.push(['bad', 'Funkenüberschlag zwischen den Platten: Die Feldstärke ist zu groß für die Luft. Verringere die Spannung oder vergrößere den Abstand.']); },
+  },
+
+  um: {
+    terms: { a: [40, 36], b: [170, 36], c: [105, 116] }, names: {}, dir: t => t === 'c' ? [0, 1] : [0, -1],
+    net(sim, d, T, m, E, res) { if (d.p.pos !== 2) res(T('c'), T(d.p.pos ? 'b' : 'a'), 1, { id: d.id }); },
+    cmd(d, c) { param(d, 'pos', c === 'a' ? 0 : c === 'b' ? 1 : 2); },
+    schem: (d, T, add) => add(d.id, 'sw3', [T('a'), T('b'), T('c')], d.nm, '', { pos: d.p.pos }),
+    svg(d) {
+      const [x, y] = [[52, 52], [158, 52], [105, 44]][d.p.pos]; return `<rect width="210" height="150" rx="10" fill="#e9eef0" fill-opacity=".92" stroke="#8fa0aa" stroke-width="2"/>` + [['a', 0, 62], ['', 70, 70], ['b', 148, 62]].map(([k, u, w]) => `<g data-act="x:${k || 'o'}" class="tog"><rect x="${u}" y="54" width="${w}" height="56" fill="transparent"/></g>`).join('') +
+        `<path d="M105 116L${x} ${y}" stroke="#7b5a14" stroke-width="11" stroke-linecap="round"/><path d="M105 116L${x} ${y}" stroke="#e0b24a" stroke-width="7" stroke-linecap="round"/>` + jack(40, 36, '#d61f1f') + jack(170, 36, '#2a9d4a') + jack(105, 116, '#17181a') + T_(40, 78, 'A', 17, 'text-anchor="middle" fill="#222" font-weight="700" pointer-events="none"') + T_(170, 78, 'B', 17, 'text-anchor="middle" fill="#222" font-weight="700" pointer-events="none"') + tasteS(8, 112, 38, 'a', 'A', d.p.pos === 0) + tasteS(130, 112, 38, 'o', 'offen', d.p.pos === 2) + tasteS(170, 112, 34, 'b', 'B', d.p.pos === 1);
+    },
+    panel: d => seg(d.id, 'pos', d.p.pos, [[0, 'Stellung A'], [2, 'offen'], [1, 'Stellung B']]) + '<p class="mut">Der Schaltarm ist gut isoliert. In der mittleren Stellung ist er mit keinem Kontakt verbunden, eine Ladung am Schaltarm bleibt dann erhalten.</p>',
+  },
+
+  efm: {
+    terms: {}, names: {}, dir: [0, 1],
+    cmd(d, c) { if (c === 'null') { param(d, 'z', +((d.p.z || 0) + efmWert(d)).toFixed(4)); toast('Anzeige auf null gesetzt.'); } else { const L = [2000, 200, 20], r = L[(L.indexOf(d.p.rng) + 1) % 3]; param(d, 'rng', r); } },
+    svg: d => `<rect y="4" width="170" height="258" rx="26" fill="#14524d"/><rect width="168" height="256" rx="26" fill="#2a8c82" stroke="#14524d" stroke-width="2"/><rect x="10" y="12" width="148" height="232" rx="18" fill="#eef3f3"/>` + T_(84, 34, 'Elektrofeldmeter', 14, 'text-anchor="middle" fill="#14524d" font-weight="700"') + lcdS('ew-' + d.id, 20, 44, 128, 56, 29) + `<text id="er-${d.id}" x="84" y="122" font-size="13" text-anchor="middle" fill="#333">Bereich ${d.p.rng} kV/m</text>` + tasteS(22, 134, 124, 'rng', 'Messbereich') + tasteS(22, 172, 124, 'null', 'Null') + T_(84, 226, 'Anzeige in kV/m', 12, 'text-anchor="middle" fill="#333"'),
+    front: d => `<path id="ek-${d.id}" fill="none" stroke="#23272b" stroke-width="6" stroke-linecap="round" pointer-events="none"/>`,
+    dyn(d) {
+      const v = efmWert(d), c = statDev('pk'), n = d.p.rng === 2000 ? 0 : d.p.rng === 200 ? 1 : 2, t = performance.now(); if (t - (d._t || 0) > 300) { d._t = t; setzT('ew-' + d.id, !c ? '– – –' : Math.abs(v) > d.p.rng * 1.02 ? 'Überlast' : fix(v, n)); document.getElementById('ew-' + d.id)?.setAttribute('font-size', c && Math.abs(v) > d.p.rng * 1.02 ? 20 : 29); }
+      const k = document.getElementById('ek-' + d.id); if (k) { const q = c ? `M${c.x + 84} ${c.y + 192}C${c.x + 10} ${c.y + 200} ${c.x + 20} ${c.y + 470} ${(c.x + d.x) / 2 + 60} ${Math.max(c.y + 455, d.y + 285)}S${d.x + 84} ${d.y + 330} ${d.x + 84} ${d.y + 256}` : ''; if (k._q !== q) { k._q = q; k.setAttribute('d', q); } }
+    },
+    panel: d => '<p class="mut">Messbereich</p>' + seg(d.id, 'rng', d.p.rng, [[20, '20 kV/m'], [200, '200 kV/m'], [2000, '2000 kV/m']]) + `<div class="bt"><button class="b" data-x="${d.id}:null">Anzeige auf null setzen</button></div><p class="mut">${statDev('pk') ? 'Der Messkopf sitzt in einem Loch in der Mitte der festen Platte und misst die elektrische Feldstärke an der Plattenoberfläche.' : 'Lege den Plattenkondensator auf den Tisch. Der Messkopf wird dann in die feste Platte eingesetzt.'}</p><p class="mut">Setze die Anzeige bei ausgeschalteter Hochspannung und entladenen Platten auf null.</p>`,
+    hint: (d, o) => { if (statDev('pk') && Math.abs(efmWert(d)) > d.p.rng * 1.02) o.push(['warn', 'Elektrofeldmeter: Der Messbereich ist zu klein. Wähle einen größeren.']); if ((statDev('pk')?.p.s || 0) > 11) o.push(['info', 'Die verschobene Platte bedeckt den Messkopf in der Plattenmitte kaum noch. Für Messungen der Feldstärke schiebst du sie zurück.']); },
+  },
+
+  cou: {
+    terms: { in: [50, 176], gnd: [150, 176] }, names: {}, dir: [0, 1],
+    net(sim, d, T, m, E, res) { res(T('in'), T('gnd'), 1e4, { id: d.id }); res(T('gnd'), sim.N('erde:0'), 1e6); },
+    adv(dt, ph, d) { const s = ph.sim, m = s.M(d.id); if (!s.byId?.[d.id]) return; m.i = s.ui(d.id).i; if (m.zt !== s.t) { m.zt = s.t; m.q = clamp((m.q || 0) + m.i * dt, -9e-6, 9e-6); } },
+    cmd(d, c) { if (c === 'null') { sim.M(d.id).q = 0; GER.cou.dyn(d); } else param(d, 'rng', d.p.rng === 2000 ? 200 : 2000); },
+    schem: (d, T, add) => add(d.id, 'qm', [T('in'), T('gnd')], '', '', { m: 1 }),
+    svg: d => `<rect y="4" width="200" height="210" rx="12" fill="#30363c"/><rect width="198" height="209" rx="12" fill="#f0f1ec" stroke="#30363c" stroke-width="2"/><rect width="198" height="30" rx="12" fill="#8a4b10"/><rect y="16" width="198" height="14" fill="#8a4b10"/>` + T_(99, 21, 'Ladungsmessgerät', 14, 'text-anchor="middle" fill="#fff" font-weight="700"') + lcdS('cw-' + d.id, 16, 40, 128, 50, 29) + T_(152, 72, 'nC', 18, 'fill="#222" font-weight="600"') + tasteS(16, 102, 74, 'rng', d.p.rng + ' nC') + tasteS(106, 102, 76, 'null', 'Null') + jack(50, 176, '#d61f1f') + jack(150, 176, '#17181a') + T_(50, 154, 'Q', 13, 'text-anchor="middle" fill="#222" font-style="italic" font-weight="600"') + T_(150, 154, '⊥', 13, 'text-anchor="middle" fill="#222"'),
+    dyn(d) { const v = couWert(d), u = Math.abs(v) > d.p.rng * 1.02; setzT('cw-' + d.id, u ? 'Überlast' : fix(v, d.p.rng === 2000 ? 0 : 1)); document.getElementById('cw-' + d.id)?.setAttribute('font-size', u ? 20 : 29); },
+    panel: d => '<p class="mut">Messbereich</p>' + seg(d.id, 'rng', d.p.rng, [[200, '200 nC'], [2000, '2000 nC']]) + `<div class="bt"><button class="b pri" data-x="${d.id}:null">Anzeige auf null setzen</button></div><p class="mut">Das Gerät zählt die Ladung, die in die rote Buchse fließt. Setze die Anzeige vor jeder Messung auf null und verbinde dann den geladenen Kondensator mit dem Gerät. Er entlädt sich vollständig darüber.</p>`,
+    hint: (d, o) => { if (Math.abs(sim.M(d.id).i || 0) > 2e-6) o.push(['warn', 'Das Ladungsmessgerät ist direkt mit der Hochspannung verbunden, deshalb zählt es immer weiter. Lade zuerst den Kondensator und trenne ihn dann von der Quelle.']); },
+  },
+
+  esr: { ...eskopGer,
+    terms: { k: [66, 52], g: [170, 392] },
+    svg: d => `<circle cx="115" cy="214" r="134" fill="#f4f8fa" fill-opacity=".25" stroke="#4a5055" stroke-width="9"/><circle cx="115" cy="214" r="134" fill="none" stroke="#878e94" stroke-width="3"/><path d="M85 350H145L160 414H70Z" fill="#6f767c" stroke="#43494e"/><rect x="103" y="340" width="24" height="16" fill="#2b2f33"/><rect x="102" y="58" width="26" height="42" rx="3" fill="#d9b77a" stroke="#8f7038"/><path d="M115 58V46M128 92V196Q128 208 115 214Q102 220 102 232V312" fill="none" stroke="#8a9096" stroke-width="8"/><ellipse cx="115" cy="44" rx="52" ry="7" fill="#c9ced2" stroke="#6b7379"/><g id="ez-${d.id}">${d.id.startsWith('ic') ? '<path d="M50 140L180 288" stroke="#7d8388" stroke-width="6"/>' : eskZeiger(d) + eskZeichen(d)}</g>` + (d.p.fin ? finger(64, 40) : '') + `<circle cx="66" cy="52" r="8" fill="#c21f2b"/>` + jack(170, 392, '#17181a'),
+  },
+  esk: { ...eskopGer,
+    terms: { k: [72, 76], g: [220, 372] },
+    svg: d => `<rect x="14" y="384" width="222" height="26" rx="3" fill="#8d9398" stroke="#565c61"/><path d="M50 172H200V384M50 172V384" fill="none" stroke="#7c8388" stroke-width="13"/><path d="M50 172H200V384M50 172V384" fill="none" stroke="#b5bbc0" stroke-width="5"/><path d="M92 110H112L117 172H87Z" fill="#e8e2d2" stroke="#8d8a78"/><path d="M102 96V372" stroke="#7d8388" stroke-width="7"/><ellipse cx="102" cy="99" rx="38" ry="5" fill="#c9ced2" stroke="#6b7379"/><circle cx="102" cy="64" r="30" fill="url(#gBulb)"/><circle cx="102" cy="64" r="30" fill="#8f9499" fill-opacity=".62" stroke="#5d656b"/><ellipse cx="93" cy="52" rx="11" ry="8" fill="#fff" fill-opacity=".7"/>` +
+      Array.from({ length: 9 }, (_, i) => { const a = i * 10 * Math.PI / 180, x = 102 + 134 * Math.sin(a), y = 250 + 134 * Math.cos(a); return x > 192 ? '' : `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${(102 + 124 * Math.sin(a)).toFixed(1)} ${(250 + 124 * Math.cos(a)).toFixed(1)}" stroke="#222" stroke-width="1.500"/>`; }).join('') + `<circle cx="102" cy="250" r="6" fill="#43494e"/><g id="ez-${d.id}">${d.id.startsWith('ic') ? '<path d="M102 250L176 356" stroke="#4a4f54" stroke-width="4"/>' : eskZeiger(d) + eskZeichen(d)}</g>` + (d.p.fin ? finger(72, 60) : '') + `<circle cx="72" cy="76" r="8" fill="#c21f2b"/>` + jack(220, 372, '#17181a'),
+  },
+
+  rstab: {
+    terms: {}, names: {}, z: 6,
+    cmd(d, c) { if (c === 'reib') { param(d, 'q', (d.p.k === 'glas' ? 1 : -1) * +(60 * (1 + streu(0.05))).toFixed(1)); toast(d.p.k === 'glas' ? 'Der Glasstab wurde mit einem Seidentuch gerieben.' : 'Der Kunststoffstab wurde mit einem Wolltuch gerieben.'); } if (c === 'aus') param(d, 'q', 0); },
+    svg: d => { const g = d.p.k === 'glas'; return `<path d="M12 12H200V28H12Q2 20 12 12Z" fill="${g ? '#d3eef2' : '#8d959b'}" fill-opacity="${g ? 0.85 : 1}" stroke="${g ? '#6aa3ad' : '#4e565c'}" stroke-width="1.500"/><path d="M14 16H196" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><rect x="196" y="9" width="128" height="22" rx="8" fill="#1b1e21"/>` + T_(260, 24, g ? 'Glas' : 'Kunststoff', 12, 'text-anchor="middle" fill="#fff"') + `<g id="rq-${d.id}">${rstabQ(d)}</g><g data-act="x:reib" class="tog"><rect x="206" y="36" width="108" height="26" rx="7" fill="#1e66c8"/>${T_(260, 54, 'Reiben', 13, 'text-anchor="middle" fill="#fff" font-weight="600"')}</g>`; },
+    dyn(d) { const e = document.getElementById('rq-' + d.id), k = d.p.k + Math.round(d.p.q); if (e && e._k !== k) { e._k = k; e.innerHTML = rstabQ(d); } },
+    panel: d => '<p class="mut">Material</p>' + `<div class="seg">${[['kunst', 'Kunststoff'], ['glas', 'Glas']].map(([k, t]) => `<button data-x="${d.id}:${k}" class="${d.p.k === k ? 'on' : ''}">${t}</button>`).join('')}</div>` + `<div class="bt"><button class="b pri" data-x="${d.id}:reib">Mit dem Tuch reiben</button><button class="b" data-x="${d.id}:aus">Entladen</button></div><p class="mut">Ziehe die linke Spitze des Stabs zu einem Elektroskop: Schon in der Nähe verschieben sich dort Ladungen (Influenz). Berührst du Kugel oder Teller, geht ein Teil der Ladung über.</p>`,
+  },
+});
+function rstabQ(d) { const n = Math.min(5, Math.ceil(Math.abs(d.p.q) / 13)); return Array.from({ length: n }, (_, i) => vz(24 + i * 34, 2, Math.sign(d.p.q), 6)).join(''); }
+{ const c = GER.rstab.cmd; GER.rstab.cmd = (d, k) => { if (k === 'kunst' || k === 'glas') { if (d.p.k !== k) { d.p.q = 0; param(d, 'k', k); } } else c(d, k); }; }
+
+/* ===== Demo-Multimeter ADM 3 (PHYWE 13840-00): Messbereiche und Innenwiderstände nach der Bedienungsanleitung ===== */
+/* Funktion: [Anzeige, Faktor in SI, Bereiche in der angezeigten Einheit, Innenwiderstand, Buchse, Größe] */
+const ADM_F = {
+  mV: ['mV', 1e-3, [1, 3, 10, 30, 100, 300], 1e7, 'V', 'V'], V: ['V', 1, [1, 3, 10, 12, 30, 100, 300], 1e7, 'V', 'V'], kV: ['kV', 1e3, [1, 3, 10], 1e9, 'kV', 'V'],
+  uA: ['µA', 1e-6, [1, 3, 10, 30, 100, 300], 330, 'A', 'A'], mA: ['mA', 1e-3, [1, 3, 10, 30, 100, 300], 0.35, 'A', 'A'], A: ['A', 1, [1, 3, 10], 0.045, 'A', 'A'],
+  O: ['Ω', 1, [100, 1e3, 1e4, 1e5, 1e6, 1e7], 0, 'V', 'O'], T: ['°C', 1, [1200], 0, '', 'T'],
+};
+const ADM_W = { V: 240, mV: 270, uA: 305, mA: 0, A: 40, O: 90, T: 125, kV: 180 };                             // Lage am Drehschalter in Grad, 0 ist oben
+const ADM_U = 0.3;                                                                                         // Prüfspannung der Widerstandsmessung in V (Annahme)
+DEVS.adm = { n: 'Demo-Multimeter ADM 3', s: 'PHYWE, Zeiger oder Ziffern', nr: '13840-00', cat: 'Messgeräte', w: 340, h: 434, max: 2, kind: 'adm', def: { rng: 'V:10', mode: 'dc', dar: 'ana' } };
+TERMN.adm = { V: 'V, Ω', com: 'COM', A: 'A', kV: 'kV' };
+/* Messbereich im selben Aufbau wie beim ESCOLA 10: u = V oder A, fs = Vollausschlag in SI, k = Faktor der angezeigten Einheit e */
+const admR = id => { const [f, z] = id.split(':'), F = ADM_F[f], n = +z, g = f === 'O' ? n >= 1e6 ? [1e6, 'MΩ'] : n >= 1e3 ? [1e3, 'kΩ'] : [1, 'Ω'] : [F[1], F[0]]; return { id, f, q: F[5], u: F[5], e: g[1], k: g[0], fs: n * F[1], z: f === 'O' ? n / g[0] : n, lab: fix(f === 'O' ? n / g[0] : n, 0) }; };
+const admFuehler = () => S.parts.find(p => ['ntc', 'ptc'].includes(p.type));                                // der Temperaturfühler liegt am Heiß- oder Kaltleiter, sonst misst er die Raumtemperatur
+function admReading(d) {
+  const r = admR(d.p.rng), a = sim.avg?.[d.id], g = 1 + fest(d.id + r.f, d.p.mode === 'ac' ? 0.011 : 0.007) + wander(d.id, 0.001); let v = 0;
+  if (d.p.mode === 'off') return { r, v: 0, f: 0 }; if (r.f === 'T') { v = (admFuehler()?.p.T ?? 21) + 0.35 * fest(d.id + 'T', 1) + 0.1 * wander(d.id, 1); return { r, v, f: 0 }; }
+  if (a && sim.byId[d.id]) v = r.q === 'O' ? Math.abs(a.i) < ADM_U / r.fs / 50 ? Infinity : Math.max(0, Math.abs(a.u / a.i)) : r.q === 'V' ? d.p.mode === 'ac' ? a.ur : a.u : d.p.mode === 'ac' ? a.ir : a.i;
+  else if (r.q === 'O') v = Infinity; v *= g; return { r, v, f: v / r.fs, ol: Math.abs(v / r.fs) > 1.1, aus: Math.abs(v / r.fs) > 4 };
+}
+const admZiffern = d => { const { r, v, ol } = admReading(d); if (r.f === 'T') return fix(v, 1); if (ol) return 'OL'; const n = clamp(3 - Math.floor(Math.log10(r.z) + 1e-9), 1, 3); return fix(Math.abs(v / r.k) < 0.5 * 10 ** -n ? 0 : v / r.k, n); };
+const ADM_G = 33, ADM_P = [169, 296], admPt = (r, a) => [ADM_P[0] + r * Math.sin(a * Math.PI / 180), ADM_P[1] - r * Math.cos(a * Math.PI / 180)];
+function admSkala(d) {
+  const r = admR(d.p.rng), m = d.p.dar === 'mitte', n = { 1: 5, 3: 3, 12: 4 }[r.z === 12 ? 12 : r.z / 10 ** Math.floor(Math.log10(r.z) + 1e-9)], h = m ? n === 5 ? 2 : n === 4 ? 2 : 3 : n, N = m ? 2 * h : n, u = n === 3 ? m ? 10 : 20 : n === 4 ? m ? 12 : 12 : 10; let s = '';
+  for (let i = 0; i <= N; i++) { const a = -ADM_G + 2 * ADM_G * i / N, w = m ? (i / h - 1) * r.z : i / n * r.z, [x, y] = admPt(202, a), [p, q] = admPt(190, a), [b, c] = admPt(198, a); s += `<path d="M${p} ${q}L${b} ${c}" stroke="#1d2a66" stroke-width="3"/>` + T_(x, y, fix(w, r.z / h % 1 ? 1 : 0), m && r.z >= 100 ? 16 : 20, `text-anchor="middle" font-weight="700" fill="#1d2a66" transform="rotate(${a} ${x} ${y})"`); if (i < N) for (let j = 1; j < u; j++) { const t = a + 2 * ADM_G / N * j / u, [e, f] = admPt(180, t), [g, k] = admPt(j % (u / 2) ? 186 : 191, t); s += `<path d="M${e} ${f}L${g} ${k}" stroke="#1d2a66" stroke-width="${j % (u / 2) ? 0.8 : 2}"/>`; } }
+  return s + T_(169, 160, r.e, 23, 'text-anchor="middle" font-weight="600" fill="#1d2a66"') + (d.p.mode === 'ac' && r.q !== 'O' ? T_(169, 180, '∼', 18, 'text-anchor="middle" fill="#1d2a66"') : '');
+}
+const admKnopf = (x, y, a) => `<circle cx="${x}" cy="${y}" r="41" fill="#1b2150" stroke="#10143a" stroke-width="2"/><circle cx="${x}" cy="${y}" r="25" fill="#23295c" stroke="#0e1233" stroke-width="2"/><g transform="rotate(${a} ${x} ${y})"><rect x="${x - 5}" y="${y - 25}" width="10" height="50" rx="4" fill="#0f1335"/><path d="M${x} ${y - 23}v12" stroke="#fff" stroke-width="2.500"/></g>`;
+GER.adm = {
+  terms: { V: [165, 405], com: [201, 405], A: [237, 405], kV: [300, 405] }, names: {}, dir: [0, 1],
+  net(sim, d, T, m, E, res) {
+    const r = admR(d.p.rng), F = ADM_F[r.f]; if (!F[4]) return; if (r.f === 'O') { if (d.p.mode !== 'off') E.push({ k: 'V', id: d.id, a: T('V'), b: T('com'), rs: r.fs, u: () => ADM_U }); return; }
+    res(T(F[4]), T('com'), F[3], { id: d.id, meter: 1 });
+  },
+  cmd(d, c) {
+    reveal[d.id + 'c'] = null; const r = admR(d.p.rng), L = ADM_F[r.f][2];
+    if (c[0] === 'f') { const f = c.slice(1); if (f === 'O' && d.p.dar === 'mitte') d.p.dar = 'ana'; if (f !== r.f) param(d, 'rng', f + ':' + (ADM_F[f][5] === 'V' || ADM_F[f][5] === 'A' ? Math.max(...ADM_F[f][2]) : ADM_F[f][2][0])); }
+    else if (c === 'rng') { if (r.f === 'T') return toast('Bei der Temperatur gibt es nur einen Messbereich.'); const z = +d.p.rng.split(':')[1]; param(d, 'rng', r.f + ':' + L[(L.indexOf(z) + L.length - 1) % L.length]); }
+    else if (c[0] === 'r') param(d, 'rng', r.f + ':' + c.slice(1)); else if (c[0] === 'm') param(d, 'mode', c.slice(1)); else if (c[0] === 'd') param(d, 'dar', c.slice(1));
+  },
+  schem(d, T, add) { const r = admR(d.p.rng), s = ADM_F[r.f][4]; if (s) add(d.id, r.q === 'O' ? 'om' : r.q, [T(s), T('com')], r.q === 'O' ? '' : r.q, '', { m: 1 }); },
+  svg(d) {
+    const r = admR(d.p.rng), on = d.p.mode !== 'off', dig = d.p.dar === 'dig' || r.f === 'T', K = [92, 337], M = [246, 337], id = d.id;
+    const lab = (c, a, t, k, sel) => { const [x, y] = [c[0] + 33 * Math.sin(a * Math.PI / 180), c[1] - 33 * Math.cos(a * Math.PI / 180)]; return `<g data-act="x:${k}" class="tog"><circle cx="${x}" cy="${y}" r="11" fill="${sel ? '#4a59c4' : 'transparent'}"/>${T_(x, y + 4, t, 10.5, `text-anchor="middle" font-weight="600" fill="#fff"`)}</g>`; };
+    return `<rect x="-4" y="74" width="12" height="120" rx="5" fill="#141a45"/><rect x="332" y="74" width="12" height="120" rx="5" fill="#141a45"/><rect y="4" width="340" height="430" rx="10" fill="#141a45"/><rect width="340" height="429" rx="10" fill="#262d6b" stroke="#141a45" stroke-width="2"/><rect x="10" y="9" width="320" height="277" rx="4" fill="#ece8de" stroke="#b9b4a6"/><rect x="20" y="21" width="300" height="218" fill="#77797b" stroke="#4d4f51"/><rect x="43" y="62" width="253" height="146" fill="${on ? '#e8f6fc' : '#93a0a6'}" stroke="#2b3245" stroke-width="2"/>` +
+      `<clipPath id="ac-${id}"><rect x="21" y="22" width="298" height="216"/></clipPath>` + (on ? dig ? `<text id="az-${id}" x="236" y="152" font-size="52" font-weight="700" text-anchor="end" fill="#1d2a66"></text>${T_(242, 152, r.e, 24, 'font-weight="700" fill="#1d2a66"')}` + (d.p.mode === 'ac' && r.q !== 'T' ? T_(242, 118, '∼', 24, 'fill="#1d2a66"') : '') : admSkala(d) : '') +
+      `<g clip-path="url(#ac-${id})"><path id="an-${id}" d="M${ADM_P[0]} ${ADM_P[1]}V${ADM_P[1] - 176}" stroke="#14183c" stroke-width="4.500" transform="rotate(${-ADM_G} ${ADM_P[0]} ${ADM_P[1]})"/></g>` + T_(318, 268, 'PHYWE', 17, 'text-anchor="end" font-weight="800" fill="#1c1e20"') + T_(22, 268, 'ADM 3', 13, 'fill="#444" font-weight="600"') +
+      admKnopf(...K, ADM_W[r.f]) + Object.keys(ADM_W).map(f => lab(K, ADM_W[f], f === 'T' ? 'ϑ' : ADM_F[f][0], 'f' + f, f === r.f)).join('') + admKnopf(...M, { ac: -45, dc: 0, off: 45 }[d.p.mode]) + lab(M, -45, '∼', 'mac', d.p.mode === 'ac') + lab(M, 0, '=', 'mdc', d.p.mode === 'dc') + lab(M, 45, 'OFF', 'moff', d.p.mode === 'off') +
+      `<rect x="6" y="382" width="328" height="42" rx="3" fill="#ece8de"/><g data-act="x:rng" class="tog"><rect x="6" y="382" width="50" height="42" fill="transparent"/>${T_(28, 392, 'Range', 9, 'text-anchor="middle" fill="#222"')}<circle cx="28" cy="408" r="10" fill="#3b3f44" stroke="#17191b" stroke-width="2"/></g>` + `<rect x="80" y="396" width="28" height="15" fill="#f2cf1d" stroke="#8d7808"/>${T_(94, 392, '°C, °F, K', 8.5, 'text-anchor="middle" fill="#222"')}` + (r.f === 'T' ? '<path d="M94 404V430Q94 452 70 452H20" fill="none" stroke="#2f7d3b" stroke-width="4"/><path d="M20 452H-22" stroke="#aab1b6" stroke-width="5" stroke-linecap="round"/>' : '') +
+      jack(165, 405, '#d61f1f') + jack(201, 405, '#1f62c0') + jack(237, 405, '#d61f1f') + jack(300, 405, '#d61f1f') + [[165, 'V, Ω'], [201, 'COM'], [237, 'A'], [300, 'kV']].map(([x, t]) => T_(x, 380, t, 10, 'text-anchor="middle" fill="#fff" font-weight="600"')).join('') + `<path d="M268 396l9 16h-18Z" fill="#ffd21f" stroke="#222" stroke-width="1.500"/><path d="M268 401v5m0 2v1.500" stroke="#222" stroke-width="1.800"/>`;
+  },
+  dyn(d, dt = 0.016) {
+    const q = admReading(d), n = needle[d.id] ||= { x: 0, v: 0 }, T = q.r.f === 'T', z = d.p.mode === 'off' || q.aus || T || d.p.dar === 'dig' ? d.p.dar === 'mitte' && !T && d.p.mode !== 'off' ? 0.5 : 0 : clamp(d.p.dar === 'mitte' ? 0.5 + q.f / 2 : q.f, -0.04, 1.05); n.x += (z - n.x) * 0.14;
+    document.getElementById('an-' + d.id)?.setAttribute('transform', `rotate(${(-ADM_G + 2 * ADM_G * n.x).toFixed(2)} ${ADM_P[0]} ${ADM_P[1]})`);
+    const e = document.getElementById('az-' + d.id), t = performance.now(); if (e && (!e.textContent || t - (d._t || 0) > 350)) { d._t = t; setzT('az-' + d.id, admZiffern(d)); }
+  },
+  panel(d) {
+    const r = admR(d.p.rng), F = ADM_F[r.f], ck = reveal[d.id + 'c'], ana = d.p.dar !== 'dig' && r.f !== 'T', knopf = (L, a, p) => `<div class="seg">${L.map(([k, t]) => `<button data-x="${d.id}:${p + k}" class="${k == a ? 'on' : ''}">${t}</button>`).join('')}</div>`, nm = q => { const x = admR(r.f + ':' + q); return x.lab + ' ' + x.e; };
+    return `<p class="mut">Betriebsart</p>${knopf([['dc', 'Gleich (=)'], ['ac', 'Wechsel (∼)'], ['off', 'Aus']], d.p.mode, 'm')}<p class="mut">Messgröße</p>${knopf(Object.keys(ADM_F).map(f => [f, f === 'T' ? 'Temperatur' : ADM_F[f][0]]), r.f, 'f')}` + (r.f === 'T' ? '' : `<p class="mut">Messbereich</p>${knopf(F[2].map(q => [q, nm(q)]), +d.p.rng.split(':')[1], 'r')}<p class="mut">Darstellung</p>${knopf([['ana', 'Zeiger'], ['mitte', 'Nullpunkt in der Mitte'], ['dig', 'Ziffern']].filter(q => q[0] !== 'mitte' || r.q !== 'O'), d.p.dar, 'd')}`) +
+      (r.f === 'T' ? `<p class="mut">Der Temperaturfühler steckt in der gelben Buchse. ${admFuehler() ? 'Er liegt am Heiß- oder Kaltleiter auf der Steckplatte an und misst dessen Temperatur.' : 'Er misst gerade die Raumtemperatur. Steckst du einen NTC- oder PTC-Widerstand auf die Steckplatte, misst er dessen Temperatur.'}</p>` : `<p class="mut">Kabel gehören in <b>COM</b> und <b>${F[4] === 'V' ? 'V, Ω' : F[4]}</b>. ${r.q === 'O' ? 'Das Gerät misst mit einer eigenen kleinen Spannung. Baue das Bauteil dazu aus der Schaltung aus oder schalte die Quelle ab und trenne sie.' : `Innenwiderstand: ${{ mV: '10 MΩ', V: '10 MΩ', kV: '1 GΩ', uA: '330 Ω', mA: '0,35 Ω', A: '0,045 Ω' }[r.f]}.`}</p>`) +
+      (ana && r.q !== 'O' ? `<div class="chk"><b>Ablesung prüfen</b><div class="ln"><input id="rd" type="text" inputmode="decimal" placeholder="Dein Messwert" value="${esc(ck?.t || '')}"><i>${r.e}</i><button class="b" data-c="check">Prüfen</button></div>${ck ? `<p class="${ck.ok ? 'okk' : 'warn'}">${ck.m}</p>` : ''}${messHTML(d, ck)}</div>` : '');
+  },
+  hint(d, o) {
+    const n = 'Demo-Multimeter', r = admR(d.p.rng), F = ADM_F[r.f], k = Object.keys(GER.adm.terms).filter(t => cabUse(d.id + ':' + t).length); if (!k.length) return; if (d.p.mode === 'off') return void o.push(['info', `${n}: Das Gerät ist ausgeschaltet.`]); if (r.f === 'T') return;
+    if (!k.includes('com')) return void o.push(['warn', `${n}: Ein Kabel muss in die COM-Buchse.`]); if (!k.includes(F[4])) return void o.push(['warn', `${n}: Für ${r.e} gehört das zweite Kabel in die Buchse ${F[4] === 'V' ? 'V, Ω' : F[4]}.`]);
+    const q = admReading(d), a = sim.avg?.[d.id]; if (r.q === 'O') { if (S.devs.some(x => ['ln', 'blue', 'fg', 'hv'].includes(x.type) && x.p.on)) o.push(['warn', `${n}: Miss Widerstände nur ohne Spannungsquelle. Schalte die Quelle ab und trenne sie von der Schaltung.`]); return; }
+    if (q.ol) o.push([q.aus ? 'bad' : 'warn', q.aus ? `${n}: Starke Überlastung! Das Gerät hat sich zum Schutz abgeschaltet, der Zeiger steht auf null. ${r.q === 'A' ? 'Prüfe, ob das Amperemeter in Reihe geschaltet ist, und wähle' : 'Wähle'} einen größeren Messbereich.` : `${n}: Der Messbereich ist zu klein. Wähle den nächstgrößeren.`]);
+    else if (d.p.dar === 'ana' && q.f < -0.03) o.push(['info', `${n}: Der Wert ist negativ. Vertausche die Kabel oder wähle den Nullpunkt in der Mitte.`]);
+    if (a && d.p.mode === 'dc') { const [m, w] = r.q === 'V' ? [a.u, a.ur] : [a.i, a.ir]; if (w > 0.02 * r.fs && Math.abs(m) < 0.15 * w) o.push(['warn', `${n}: Es liegt Wechselspannung oder Wechselstrom vor. Stelle den rechten Drehschalter auf ∼.`]); }
+  },
+};
+
 /* ===== Experimente: Auftrag, Material und fertiger Aufbau ===== */
 class Builder {
   constructor() { this.s = newState(); }
@@ -1801,7 +2070,7 @@ const pwFelder = (n, g, x = {}) => { const f = (k, l) => `<label><i>${l}</i> = <
 const pwHTML = (n, g, x = {}) => `<div class="pw" data-pw="${n}|${g}">${pwFelder(n, g, x)}<button class="b sm pri" data-pwok>Prüfen</button><p class="pwm ${x.m ? x.ok ? 'ja' : 'no' : ''}" role="status">${x.m || ''}</p></div>`;
 const pwZeile = (g, x) => ({ U: x?.U, I: x?.I, eI: PW_EIN.I[x?.eI ? 1 : 0][0], X: x?.x, eX: PW_EIN[g][x?.eX ? 1 : 0][0], ok: x?.m ? x.ok ? 'geprüft: richtig' : 'geprüft: noch nicht richtig' : 'nicht geprüft' });
 const pwText = (g, x) => { const z = pwZeile(g, x), t = v => String(v ?? '').replace(/[$*]/g, '').trim() || '–'; return `$U$ = ${t(z.U)} V,  $I$ = ${t(z.I)} ${z.eI},  $${g}$ = **${t(z.X)}** ${z.eX}  (${z.ok})`; }, pwLeer = g => `$U$ = __________ V      $I$ = __________ A      $${g}$ = __________ ${g === 'R' ? 'Ω' : 'W'}`;
-const pwListe = e => e.pruef.g === 'C' ? cbListe(e) : `<h3>Messen, rechnen, prüfen</h3><p class="mut">Trage U, I und dein Ergebnis ein. Nach dem Wechseln eines Bauteils ist das Netzgerät aus.</p>${e.pruef.t.map(k => `<div class="pwz ${S.dut === k ? 'an' : ''}"><div class="pwk"><b>${PW_TEIL[k]}</b><button class="b sm" data-pwin="${k}">${S.dut === k ? 'eingesetzt' : 'Einsetzen'}</button></div>${pwHTML(`x:${e.id}:${k}`, e.pruef.g, PWERT[`${e.id}:${k}`])}</div>`).join('')}`;
+const pwListe = e => e.pruef.st ? stListe(e) : e.pruef.g === 'C' ? cbListe(e) : `<h3>Messen, rechnen, prüfen</h3><p class="mut">Trage U, I und dein Ergebnis ein. Nach dem Wechseln eines Bauteils ist das Netzgerät aus.</p>${e.pruef.t.map(k => `<div class="pwz ${S.dut === k ? 'an' : ''}"><div class="pwk"><b>${PW_TEIL[k]}</b><button class="b sm" data-pwin="${k}">${S.dut === k ? 'eingesetzt' : 'Einsetzen'}</button></div>${pwHTML(`x:${e.id}:${k}`, e.pruef.g, PWERT[`${e.id}:${k}`])}</div>`).join('')}`;
 /* Bauteil im fertigen Aufbau austauschen */
 function pwEinsetzen(k) {
   if (k === 'rd' || CB[k]) return cbEinsetzen(k); if (!curExp?.pruef) return; if (!S.parts.some(p => p.dut)) loadExp(curExp); const bd = S.devs.find(d => d.type === 'board'), T = pwTeile(k), frei = pinUse(), r = q => `${bd?.id}:${q[0]},${q[1]}`; for (const n in frei) if (frei[n].dut) delete frei[n];
@@ -1870,6 +2139,71 @@ document.addEventListener('input', e => { const n = e.target.dataset?.cf; if (!n
 document.addEventListener('click', e => { const b = e.target.closest('[data-cbok]'); if (!b) return; const w = b.closest('.pw'), k = w.dataset.cb, x = PWERT['cbest:' + k] ||= {}, r = cbPruefen(k, x), m = w.querySelector('.pwm'); Object.assign(x, r); m.innerHTML = gr(r.m); m.className = 'pwm ' + (r.ok ? 'ja' : 'no'); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.cf) e.target.closest('.pw').querySelector('[data-cbok]').click(); });
 
+/* ===== Experimente zur Elektrostatik: Ladung, Influenz, Feldstärke und Kapazität Schritt für Schritt ===== */
+/* Aufbau für Ladungsmessungen: Schalterstellung A lädt den Plattenkondensator, Stellung B entlädt ihn über das Ladungsmessgerät */
+Builder.prototype.ladung = function (u, d, s = 0) {
+  const q = this.dev('hv', 24, 180, { on: false, u }), w = this.dev('um', 340, 20, { pos: 2 }), c = this.dev('pk', 560, 240, { d, s }), m = this.dev('cou', 1000, -30, { rng: 2000 });
+  this.cab(q, '+', w.id + ':a', 'red').cab(w, 'c', c.id + ':a', 'red').cab(w, 'b', m.id + ':in', 'red').cab(q, '-', c.id + ':b', 'blue').cab(m, 'gnd', c.id + ':b', 'black').cab(q, 'pe', q.id + ':-', 'green'); return this;
+};
+const ST_MESS = ['Schalte das Hochspannungsnetzgerät ein. Lade den Kondensator in Stellung A.', 'Setze das Ladungsmessgerät mit „Null“ zurück. Lege den Umschalter auf B und lies die Ladung Q ab.'], ST_MAT = ['Hochspannungsnetzgerät 0–25 kV', 'Plattenkondensator (25 cm × 25 cm)', 'Hochspannungsumschalter', 'Ladungsmessgerät'];
+/* Ergebnisse prüfen: Sollwert aus dem Aufbau auf dem Tisch */
+const ST_P = {
+  pkqu: [{ k: 'C', l: 'C', e: 'pF', t: 'Kapazität bei diesem Plattenabstand', soll: () => { const c = statDev('pk'); return c && pkC(c) * 1e12; }, fehl: [[1e3, 'Prüfe die Einheit: 1 nC durch 1 kV ergibt 1 pF.'], [1e-3, 'Prüfe die Einheit: 1 nC durch 1 kV ergibt 1 pF.']], tipp: 'Teile die Ladung durch die Spannung: C = Q/U. Rechnest du mit nC und kV, erhältst du pF.', ja: 'Richtig! Der Quotient aus Q und U ist für diesen Kondensator bei jeder Spannung gleich.' }],
+  pka: [{ k: 'n', l: 'C', e: 'pF', t: 'Vorhersage für s = 10 cm', soll: () => { const c = statDev('pk'); return c && pkC({ ...c, p: { ...c.p, s: 10 } }) * 1e12; }, fehl: [[1 / 0.6, 'Das ist der Wert für die ganze Fläche. Bei s = 10 cm überdecken sich die Platten nur noch auf 15 cm Breite.'], [1 / 1.5, 'Du hast mit 10 cm Breite gerechnet. Überdeckt sind aber 25 cm − 10 cm = 15 cm.']], tipp: 'Berechne die wirksame Fläche für s = 10 cm. Kapazität und Fläche ändern sich im gleichen Verhältnis.', ja: 'Richtig! Miss jetzt nach und überprüfe deine Vorhersage.' }],
+  pkd: [{ k: 'e', l: 'ε_0', e: '· 10⁻¹² ' + 'F/m', t: 'Elektrische Feldkonstante aus deinen Messwerten', soll: () => 8.854, tol: 0.08, fehl: [[10, 'Die Ziffern stimmen, die Zehnerpotenz nicht. Rechne A in m², d in m und C in F um.'], [0.1, 'Die Ziffern stimmen, die Zehnerpotenz nicht. Rechne A in m², d in m und C in F um.'], [100, 'Prüfe die Umrechnung der Fläche: 1 m² = 10 000 cm².'], [1000, 'Prüfe die Umrechnung des Abstands: 1 mm = 0,001 m.'], [0.001, 'Prüfe die Umrechnung des Abstands: 1 mm = 0,001 m.']], tipp: 'Die Steigung der Geraden im Diagramm C über 1/d ist das Produkt aus der Feldkonstante und der Fläche A = 0,0625 m². Teile die Steigung durch A.', ja: 'Richtig! Der Literaturwert ist 8,854 · 10⁻¹² F/m.' }],
+};
+const ST_W = {};
+function stPruefen(id, i) {
+  const q = ST_P[id][i], w = ST_W[id + i] ||= {}, x = parseDe(w.v ?? ''), s = q.soll(), nah = (a, b, t) => Math.abs(a / b - 1) <= t; if (!isFinite(x)) return { m: 'Trage zuerst dein Ergebnis als Zahl ein.' }; if (!s) return { m: 'Lade zuerst den fertigen Aufbau.' };
+  if (nah(x, s, q.tol || 0.06)) return { ok: 1, m: q.ja }; const f = q.fehl.find(([k]) => nah(x, s * k, 0.06)); return { m: f ? f[1] : 'Das passt noch nicht. ' + q.tipp };
+}
+const stListe = e => `<h3>Ergebnis prüfen</h3>${ST_P[e.id].map((q, i) => { const w = ST_W[e.id + i] || {}; return `<div class="pwz"><div class="pwk"><b>${q.t}</b></div><div class="pw" data-st="${e.id}|${i}"><span><label><i>${gr(q.l)}</i> = <input type="text" inputmode="decimal" data-sf="${e.id}|${i}" value="${esc(w.v ?? '')}" autocomplete="off"></label> ${fmt(q.e)}</span><button class="b sm pri" data-stok>Prüfen</button><p class="pwm ${w.m ? w.ok ? 'ja' : 'no' : ''}" role="status">${w.m ? fmt(w.m) : ''}</p></div></div>`; }).join('')}`;
+document.addEventListener('input', e => { const n = e.target.dataset?.sf; if (!n) return; const w = ST_W[n.replace('|', '')] ||= {}; w.v = e.target.value; delete w.m; delete w.ok; const m = e.target.closest('.pw').querySelector('.pwm'); m.textContent = ''; m.className = 'pwm'; });
+document.addEventListener('click', e => { const b = e.target.closest('[data-stok]'); if (!b) return; const p = b.closest('.pw'), [id, i] = p.dataset.st.split('|'), r = stPruefen(id, +i), m = p.querySelector('.pwm'); Object.assign(ST_W[id + i] ||= {}, { ok: 0 }, r); m.innerHTML = fmt(r.m); m.className = 'pwm ' + (r.ok ? 'ja' : 'no'); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.sf) e.target.closest('.pw').querySelector('[data-stok]').click(); });
+
+EXPS.splice(EXPS.findIndex(e => e.grp === 'Elektrisches Feld'), 0,
+  { id: 'eskop', grp: 'Elektrisches Feld', t: 'Ladungen nachweisen mit dem Elektroskop', q: 'Zwei Elektroskope und Reibstäbe',
+    ziel: 'Finde heraus, wie du elektrische Ladungen erzeugst, nachweist und wieder ableitest.',
+    mat: ['Zeigerelektroskop im Ring', 'Rahmenelektroskop mit Kugel', 'Kunststoffstab und Wolltuch', 'Glasstab und Seidentuch'],
+    steps: ['Reibe den Kunststoffstab (Knopf „Reiben“) und ziehe seine Spitze an den Teller oder die Kugel eines Elektroskops. Nimm den Stab wieder weg. Was zeigt der Zeiger?', 'Berühre noch einmal mit dem frisch geriebenen Stab. Wird der Ausschlag größer?', 'Berühre das Elektroskop mit dem Finger (Elektroskop anklicken). Erkläre, was mit der Ladung passiert.', 'Lade das Elektroskop mit dem Kunststoffstab und berühre es danach mit dem geriebenen Glasstab. Was folgt daraus für die Ladungen der beiden Stäbe?', 'Lade ein Elektroskop und verbinde beide Köpfe mit einem Kabel. Beschreibe, wie sich die Ladung verteilt.', 'Blende zur Kontrolle die Ladungen ein.'],
+    ausw: 'Beim Reiben werden Ladungen getrennt: Der Kunststoffstab wird negativ, der Glasstab positiv. Berührt der Stab das Elektroskop, geht Ladung über. Stange und Zeiger sind dann gleichnamig geladen und stoßen sich ab. Ladungen mit verschiedenen Vorzeichen gleichen sich aus. Über den Finger fließt die Ladung zur Erde ab.',
+    build(b) { b.dev('esr', 60, 60); b.dev('esk', 820, 60); b.dev('rstab', 370, 180, { k: 'kunst' }); b.dev('rstab', 370, 320, { k: 'glas' }); } },
+  { id: 'influ', grp: 'Elektrisches Feld', t: 'Influenz: Ladungen verschieben ohne Berührung', q: 'Elektroskop und Reibstab',
+    ziel: 'Untersuche, warum ein Elektroskop schon ausschlägt, bevor der geladene Stab es berührt.',
+    mat: ['Rahmenelektroskop mit Kugel', 'Kunststoffstab und Wolltuch'],
+    steps: ['Reibe den Stab und nähere seine Spitze langsam der Kugel, ohne sie zu berühren. Entferne den Stab wieder. Beobachte den Zeiger.', 'Erkläre: Ist das Elektroskop nach dem Entfernen geladen?', 'Halte den Stab dicht neben die Kugel. Berühre das Elektroskop nun mit dem Finger (Elektroskop anklicken). Der Stab bleibt dabei liegen.', 'Nimm zuerst den Finger weg und danach den Stab. Was zeigt der Zeiger jetzt?', 'Überlege, welches Vorzeichen die Ladung auf dem Elektroskop hat. Blende die Ladungen ein und prüfe deine Vermutung.', 'Wiederhole den Versuch in falscher Reihenfolge: zuerst den Stab entfernen, dann den Finger.'],
+    ausw: 'Der negative Stab stößt Elektronen von der Kugel in die Stange und den Zeiger. Diese Verschiebung heißt Influenz. Entfernst du den Stab, verteilen sich die Elektronen wieder, das Elektroskop war insgesamt immer ungeladen. Berührst du es, während der Stab in der Nähe ist, fließen Elektronen zur Erde ab. Zurück bleibt eine positive Ladung, also das andere Vorzeichen als beim Stab.',
+    build(b) { b.dev('esk', 60, 60); b.dev('rstab', 420, 104, { k: 'kunst' }); } },
+  { id: 'efeld', grp: 'Elektrisches Feld', t: 'Feldstärke im Plattenkondensator', q: 'Elektrofeldmeter: Abhängigkeit von Spannung und Abstand',
+    ziel: 'Finde heraus, wie die elektrische Feldstärke von der Spannung und vom Plattenabstand abhängt.',
+    mat: ['Hochspannungsnetzgerät 0–25 kV', 'Plattenkondensator', 'Elektrofeldmeter mit Messkopf in der festen Platte'],
+    steps: ['Die Hochspannung ist aus. Setze die Anzeige des Elektrofeldmeters mit „Null“ auf null.', 'Teil 1: Der Abstand bleibt bei d = 20 mm. Schalte ein und erhöhe die Spannung in Schritten von 2 kV bis 10 kV. Notiere jeweils E.', 'Zeichne E über U. Welchen Zusammenhang erkennst du?', 'Teil 2: Die Spannung bleibt bei 5 kV. Stelle d = 10, 15, 20, 30, 40 und 50 mm ein und notiere E.', 'Berechne zu jedem Abstand das Produkt E·d. Was fällt dir auf?', 'Fasse beide Ergebnisse in einer Formel für E zusammen und prüfe sie mit einem selbst gewählten Wertepaar.', 'Blende die Feldlinien ein (Kondensator anklicken) und vergleiche ihre Dichte mit deinen Messwerten.'],
+    ausw: 'Bei festem Abstand ist E proportional zu U. Bei fester Spannung ist E·d konstant, E ist also proportional zu 1/d. Zusammen gilt E = U/d. Beispiel: 5 kV und 20 mm ergeben 250 kV/m.',
+    build(b) { const q = b.dev('hv', 24, 100, { on: false, u: 0 }), c = b.dev('pk', 350, 40, { d: 20 }); b.dev('efm', 990, 90, {}); b.cab(q, '+', c.id + ':a', 'red').cab(q, '-', c.id + ':b', 'blue').cab(q, 'pe', q.id + ':-', 'green'); } },
+  { id: 'pkqu', grp: 'Elektrisches Feld', t: 'Kapazität I: Ladung und Spannung', q: 'Plattenkondensator und Ladungsmessgerät', pruef: { st: 1, g: 'st', t: [] },
+    ziel: 'Untersuche, wie viel Ladung ein Plattenkondensator bei verschiedenen Spannungen speichert.', mat: ST_MAT,
+    steps: ['Der Plattenabstand bleibt bei 5 mm. Stelle 2 kV ein.', ...ST_MESS, 'Wiederhole die Messung für 4, 6, 8 und 10 kV und trage die Werte in die Tabelle ein.', 'Zeichne Q über U. Welchen Zusammenhang erkennst du?', 'Bestimme aus der Steigung die Kapazität C des Kondensators und prüfe dein Ergebnis.'],
+    ausw: 'Q ist proportional zu U. Der Quotient C = Q/U ist deshalb konstant. Er heißt Kapazität und gibt an, wie viel Ladung der Kondensator je Volt speichert.',
+    build(b) { b.ladung(2, 5); } },
+  { id: 'pka', grp: 'Elektrisches Feld', t: 'Kapazität II: Einfluss der Fläche', q: 'Platten seitlich verschieben', pruef: { st: 1, g: 'st', t: [] },
+    ziel: 'Finde heraus, wie die Kapazität von der wirksamen Plattenfläche abhängt.', mat: ST_MAT,
+    steps: ['Spannung (10 kV) und Plattenabstand (5 mm) bleiben während der ganzen Messreihe gleich.', ...ST_MESS, 'Verschiebe eine Platte seitlich um s = 5, 10, 15 und 20 cm (blauer Griff oben an der Platte). Miss jedes Mal Q.', 'Wirksam ist nur die Fläche, auf der sich die Platten überdecken: A = 25 cm·(25 cm − s). Berechne A und C = Q/U.', 'Zeichne C über A. Welchen Zusammenhang erkennst du?', 'Sage vorher, wie groß C bei s = 10 cm ist, und prüfe es.'],
+    ausw: 'C ist proportional zur wirksamen Fläche A. Halbe Fläche bedeutet halbe Kapazität, denn bei gleicher Spannung ist nur noch auf der Hälfte der Platte Ladung gespeichert.',
+    build(b) { b.ladung(10, 5); } },
+  { id: 'pkd', grp: 'Elektrisches Feld', t: 'Kapazität III: Einfluss des Plattenabstands', q: 'Von der Messreihe zur elektrischen Feldkonstante', pruef: { st: 1, g: 'st', t: [] },
+    ziel: 'Finde heraus, wie die Kapazität vom Plattenabstand abhängt, und bestimme daraus die elektrische Feldkonstante.', mat: ST_MAT,
+    steps: ['Die Spannung (5 kV) und die ganze Fläche (s = 0) bleiben gleich. Beginne mit d = 3 mm.', ...ST_MESS, 'Wiederhole die Messung für d = 4, 5, 6, 8, 10 und 20 mm.', 'Berechne jeweils C = Q/U und das Produkt C·d. Was fällt dir auf?', 'Trage C über 1/d auf. Welchen Verlauf erhältst du?', 'Aus Versuch II weißt du: C ist proportional zu A. Fasse alles zu einer Formel zusammen. Bestimme aus der Steigung den fehlenden Faktor ε_0 und prüfe ihn.'.replace('ε_0', 'ε₀')],
+    ausw: 'C·d ist konstant, C ist also proportional zu 1/d. Zusammen mit C proportional zu A folgt C = ε_0·A/d. Die Steigung im Diagramm C über 1/d ist ε_0·A. Mit A = 0,0625 m² erhältst du ε_0 ≈ 8,9·10⁻¹² F/m.',
+    build(b) { b.ladung(5, 3); } },
+  { id: 'pkiso', grp: 'Elektrisches Feld', t: 'Geladene Platten auseinanderziehen', q: 'Plattenkondensator, Elektroskop und Elektrofeldmeter',
+    ziel: 'Untersuche, was sich ändert, wenn du die Platten eines geladenen Kondensators ohne Spannungsquelle auseinanderziehst.',
+    mat: ['Hochspannungsnetzgerät 0–25 kV', 'Plattenkondensator', 'Hochspannungsumschalter', 'Rahmenelektroskop', 'Elektrofeldmeter'],
+    steps: ['Lade den Kondensator bei d = 5 mm mit 2 kV (Umschalter auf A). Lege den Umschalter danach auf „offen“.', 'Sage vorher: Was passiert mit Ladung, Spannung und Feldstärke, wenn du den Abstand vergrößerst?', 'Ziehe die Platten langsam auseinander: d = 10, 15, 20 und 25 mm. Notiere den Ausschlag des Elektroskops und die Feldstärke.', 'Schiebe die Platten wieder zusammen. Ist der Vorgang umkehrbar?', 'Wiederhole den Versuch mit angeschlossener Quelle (Stellung A) und vergleiche.', 'Beim Auseinanderziehen steigt die Energie des Felds. Woher kommt sie?'],
+    ausw: 'Ohne Quelle kann die Ladung nicht abfließen: Q bleibt fast gleich. Die Kapazität sinkt, deshalb steigt die Spannung U = Q/C. Die Feldstärke E = U/d bleibt fast gleich. Sie nimmt etwas ab, weil ein Teil der Ladung auf das Elektroskop wandert. Die Energie stammt aus der Arbeit, die du gegen die Anziehung der Platten verrichtest. Mit Quelle bleibt dagegen U gleich, und Q und E werden kleiner.',
+    build(b) { const q = b.dev('hv', 24, 130, { on: true, u: 2 }), w = b.dev('um', 360, 40, { pos: 0 }), c = b.dev('pk', 620, 40, { d: 5 }), e = b.dev('esk', 1260, 40), m = b.dev('efm', 306, 300, { rng: 2000 }); b.cab(q, '+', w.id + ':a', 'red').cab(w, 'c', c.id + ':a', 'red').cab(q, '-', c.id + ':b', 'blue').cab(e, 'k', c.id + ':a', 'red').cab(e, 'g', c.id + ':b', 'blue').cab(q, 'pe', q.id + ':-', 'green'); } },
+);
+
 /* ===== Schaltskizze: automatisch aus dem Aufbau gezeichnet ===== */
 function nameAll(st) {
   const used = {}; for (const o of [...st.parts, ...st.devs]) if (o.nm) used[o.nm] = 1;
@@ -1904,7 +2238,8 @@ const SY = {                                                   // senkrecht, Ans
   ear: () => '<path d="M0-32V-8H8M0 32V8H8"/><rect x="8" y="-14" width="8" height="28" class="w"/><path d="M16-14V14" stroke-width="3"/>',
 };
 Object.assign(SY, { gen: () => SY.V(), mv: () => SY.lead(18) + '<rect x="-16" y="-18" width="32" height="36" class="w"/>', leit: () => SY.lead(20) + '<rect x="-5" y="-20" width="10" height="40" class="k"/>' });
-const LETTER = { V: 'V', A: 'A', motor: 'M', gen: 'G', mv: 'MV' };
+Object.assign(SY, { qm: () => SY.V(), om: () => SY.V(), elsk: () => SY.V() });
+const LETTER = { qm: 'Q', om: 'Ω', elsk: 'E', V: 'V', A: 'A', motor: 'M', gen: 'G', mv: 'MV' };
 
 function schemComps(st) {
   nameAll(st);
@@ -1942,7 +2277,7 @@ function schemComps(st) {
   return out;
 }
 function schematic(st) {
-  let cs = schemComps(st); const notes = [], nm = c => c.m ? (c.k === 'V' ? 'ein Spannungsmesser' : 'ein Strommesser') : c.l1.replace(/(\D+)(\d+)/, '$1$2');
+  let cs = schemComps(st); const notes = [], nm = c => c.m ? (c.k === 'V' ? 'ein Spannungsmesser' : c.k === 'qm' ? 'das Ladungsmessgerät' : c.k === 'om' ? 'das Widerstandsmessgerät' : 'ein Strommesser') : c.l1.replace(/(\D+)(\d+)/, '$1$2');
   const dg = () => { const g = {}; for (const c of cs) for (const n of c.n) if (n) g[n] = (g[n] || 0) + 1; return g; };
   const drop = (f, why) => { const o = cs.filter(f); for (const c of o) notes.push(nm(c) + ' ' + why); cs = cs.filter(c => !f(c)); return o.length; };
   drop(c => c.n.length === 2 && c.n[0] === c.n[1], 'ist kurzgeschlossen (beide Anschlüsse liegen auf demselben Leiter).');
@@ -1951,7 +2286,7 @@ function schematic(st) {
     for (const c of cs) if (c.n.length === 3 && (c.k === 'pot' || c.k === 'sw3')) {
       const i = c.n.findIndex(n => g[n] === 1); if (i < 0) continue;
       if (c.k === 'pot') { if (i === 2) { c.k = 'res'; c.n = [c.n[0], c.n[1]]; } else { c.k = 'rheo'; c.n = i === 0 ? [c.n[2], c.n[1]] : [c.n[0], c.n[2]]; } }
-      else if (i === 2) continue; else { c.k = 'sw'; c.on = c.pos !== i; c.n = [c.n[1 - i], c.n[2]]; }
+      else if (i === 2) continue; else { c.k = 'sw'; c.on = c.pos === 1 - i; c.n = [c.n[1 - i], c.n[2]]; }
       again = true; break;
     }
     if (again) continue;
@@ -2092,7 +2427,7 @@ function drawRails(cs) {
     } else {
       cy = (Y(s.row[i]) + Y(s.row[i] + 1)) / 2; const d = s.up[i] ? -1 : 1;
       if (k.sw) {
-        const A = s.fl[i] ? 12 : -12, B = -A, t = c.pos ? B : A;
+        const A = s.fl[i] ? 12 : -12, B = -A, t = c.pos === 2 ? 0 : c.pos ? B : A;
         S += `<g transform="translate(${px},${cy}) scale(1,${d})"><path d="M${-12}-32V-12M12-32V-12M0 32V14M0 14L${t}-11"/><circle cx="-12" cy="-12" r="2.6" class="w"/><circle cx="12" cy="-12" r="2.6" class="w"/><circle cx="0" cy="14" r="2.6" class="k"/></g>`;
         S += TSUB('A', px + A + (A < 0 ? -6 : 6), cy - 14 * d + 5, A < 0 ? 'end' : 'start', 'font-size="12"') + TSUB('B', px + B + (B < 0 ? -6 : 6), cy - 14 * d + 5, B < 0 ? 'end' : 'start', 'font-size="12"');
         tapTo(k.n[0], px + A, cy - 32 * d, -d); tapTo(k.n[1], px + B, cy - 32 * d, -d); tapTo(k.n[2], px, cy + 32 * d, d);
@@ -2326,7 +2661,7 @@ function springInner(y, m) {                                     // y: Auslenkun
 /* --- Kabel mit 4-mm-Steckern --- */
 const CABC = { red: ['#c21f2b', '#8d121b'], blue: ['#1f86d6', '#125a96'], black: ['#1d1f22', '#000'], yellow: ['#f0b90b', '#a97f00'], green: ['#2a9d4a', '#17672d'] };
 function termDir(d, t) {
-  const T = v => turnD(v, d); if (GER[DEVS[d.type].kind]) return GER[DEVS[d.type].kind].dir;
+  const T = v => turnD(v, d); const q = GER[DEVS[d.type].kind]?.dir; if (GER[DEVS[d.type].kind]) return typeof q === 'function' ? q(t) : q;
   switch (DEVS[d.type].kind) { case 'esc': return [0, -1]; case 'ln': case 'blue': return [0, 1]; case 'fg': return [0, -1]; case 'sv': return T([-1, 0]); case 'si': return [...T([t === '+' ? 1 : -1, 0]), T([0, -1])]; case 'coil': return T([0, -1]); } return null;
 }
 function cableSVG(c, A, B, dA, dB, k) {
@@ -3740,6 +4075,13 @@ rcz: [["a-z","a-xc"],["a-wechsel","s-schalt","s-ohm"]],
 tief: [["a-filter","a-xc"],["s-teiler","a-wechsel","g-diagramm"]],
 hoch: [["a-filter","a-xc"],["s-teiler","a-wechsel","g-diagramm"]],
 weiche: [["a-filter","w-thomson","a-xl"],["a-wechsel","w-resonanz"]],
+eskop: [["e-feld"],["g-messen"]],
+influ: [["e-feld"],["g-modell"]],
+efeld: [["e-platte","e-feld"],["g-diagramm","g-messen","g-umstellen"]],
+pkqu: [["e-kap","e-platte"],["g-diagramm","g-groessen"]],
+pka: [["e-kap","e-platte"],["g-diagramm","g-groessen"]],
+pkd: [["e-kap","e-platte"],["g-diagramm","g-umstellen","g-groessen"]],
+pkiso: [["e-platte","e-kap","e-energie"],["g-umstellen"]],
 };
 const BU_TEXT = [
 {"id":"g-groessen","t":"Größen, Einheiten und Vorsätze","kap":0,"tag":"SI-Einheit Zehnerpotenz Milli Mikro Kilo Umrechnen Basiseinheit","x":"Eine **physikalische Größe** ist eine messbare Eigenschaft. Sie besteht immer aus **Zahlenwert und Einheit**, zum Beispiel $U = 6\\,\\mathrm{V}$. In Formeln steht für jede Größe ein Formelzeichen, für die Spannung das $U$.\n\nRechne in Formeln immer mit den Grundeinheiten **ohne Vorsatz** (V, A, Ω, F, T, m, s, kg). Dann hat auch das Ergebnis automatisch die passende Einheit.\n\n::tab\nVorsatz | Faktor | Beispiel\nMega (M) | $10^{6}$ | $1\\,\\mathrm{M\\Omega} = 10^6\\,\\mathrm{\\Omega}$\nKilo (k) | $10^{3}$ | $2\\,\\mathrm{k\\Omega} = 2000\\,\\mathrm{\\Omega}$\nZenti (c) | $10^{-2}$ | $5\\,\\mathrm{cm} = 0,05\\,\\mathrm{m}$\nMilli (m) | $10^{-3}$ | $150\\,\\mathrm{mA} = 0,15\\,\\mathrm{A}$\nMikro (µ) | $10^{-6}$ | $220\\,\\mathrm{\\mu F} = 2,2\\cdot10^{-4}\\,\\mathrm{F}$\nNano (n) | $10^{-9}$ | $100\\,\\mathrm{nF} = 10^{-7}\\,\\mathrm{F}$\n::\n\n### Größen im e-Labor\n::tab\nGröße | Zeichen | Einheit\nStromstärke | $I$ | Ampere, $1\\,\\mathrm{A}$\nSpannung | $U$ | Volt, $1\\,\\mathrm{V}$\nWiderstand | $R$ | Ohm, $1\\,\\mathrm{\\Omega} = 1\\,\\frac{\\mathrm{V}}{\\mathrm{A}}$\nLeistung | $P$ | Watt, $1\\,\\mathrm{W} = 1\\,\\mathrm{V}\\cdot 1\\,\\mathrm{A}$\nLadung | $Q$ | Coulomb, $1\\,\\mathrm{C} = 1\\,\\mathrm{A}\\cdot 1\\,\\mathrm{s}$\nEnergie | $E$ | Joule, $1\\,\\mathrm{J} = 1\\,\\mathrm{W}\\cdot 1\\,\\mathrm{s}$\nKapazität | $C$ | Farad, $1\\,\\mathrm{F} = 1\\,\\frac{\\mathrm{C}}{\\mathrm{V}}$\nmagnetische Flussdichte | $B$ | Tesla, $1\\,\\mathrm{T} = 1\\,\\frac{\\mathrm{N}}{\\mathrm{A\\cdot m}}$\nInduktivität | $L$ | Henry, $1\\,\\mathrm{H} = 1\\,\\frac{\\mathrm{V\\cdot s}}{\\mathrm{A}}$\nFrequenz | $f$ | Hertz, $1\\,\\mathrm{Hz} = 1\\,\\frac{1}{\\mathrm{s}}$\n::\n\n::achtung Flächen\nBei Flächen wird der Vorsatz mitquadriert: $1\\,\\mathrm{cm^2} = (10^{-2}\\,\\mathrm{m})^2 = 10^{-4}\\,\\mathrm{m^2}$. Dieser Fehler passiert besonders oft bei Spulen.\n::\n\n::check\nWie viel Ampere sind $35\\,\\mathrm{mA}$? || $35\\,\\mathrm{mA} = 0,035\\,\\mathrm{A}$\nWie viel Farad sind $10\\,\\mathrm{\\mu F}$? || $10\\,\\mathrm{\\mu F} = 10\\cdot10^{-6}\\,\\mathrm{F} = 10^{-5}\\,\\mathrm{F}$\nWie viel Quadratmeter sind $20\\,\\mathrm{cm^2}$? || $20\\cdot10^{-4}\\,\\mathrm{m^2} = 0,002\\,\\mathrm{m^2}$\n::","z":"Größen mit Zahlenwert und Einheit angeben und Vorsätze umrechnen"},
@@ -4004,7 +4346,7 @@ function ownTab() { return `<table class="dt ed own"><tr>${own.c.map((c, j) => `
 const ownZeile = (r, i) => `<tr>${own.c.map((c, j) => `<td><input ${ownText(c) ? '' : 'inputmode="decimal"'} data-r="${i}:${j}" value="${esc(r[j] ?? '')}"></td>`).join('')}</tr>`;
 function ownPanel(el) {
   ownAkt(); const dia = ownMitDia(), N = own.c.map((c, j) => [c, j]).filter(q => !ownText(q[0])), w = (k, t) => `<label>${t} <select data-oa="${k}">${N.map(([c, j]) => `<option value="${j}" ${own[k] === j ? 'selected' : ''}>${esc(ownKopf(c).replace(/_/g, ''))}</option>`).join('')}</select></label>`;
-  el.innerHTML = `<h2>Messwerttabelle</h2>${S.devs.some(d => d.type === 'esc') ? '<p class="mut">Klicke auf ein Multimeter und lies den Zeiger ab. Ist deine Ablesung richtig, kommt der Wert von selbst in diese Tabelle. Alle Felder kannst du auch selbst ausfüllen.</p>' : '<p class="mut">Trage hier deine Messwerte ein.</p>'}${ownTab()}<div class="bt"><button class="b sm" data-c="oadd">Zeile hinzufügen</button><button class="b sm" data-c="ospalte">Spalte hinzufügen</button><button class="b sm" data-c="oclr">Leeren</button><button class="b sm" data-c="oxlsx">Excel-Tabelle</button><button class="b sm" data-c="ocsv">CSV</button></div>
+  el.innerHTML = `<h2>Messwerttabelle</h2>${S.devs.some(d => ['esc', 'adm'].includes(d.type)) ? '<p class="mut">Klicke auf ein Multimeter und lies den Zeiger ab. Ist deine Ablesung richtig, kommt der Wert von selbst in diese Tabelle. Alle Felder kannst du auch selbst ausfüllen.</p>' : '<p class="mut">Trage hier deine Messwerte ein.</p>'}${ownTab()}<div class="bt"><button class="b sm" data-c="oadd">Zeile hinzufügen</button><button class="b sm" data-c="ospalte">Spalte hinzufügen</button><button class="b sm" data-c="oclr">Leeren</button><button class="b sm" data-c="oxlsx">Excel-Tabelle</button><button class="b sm" data-c="ocsv">CSV</button></div>
 ${dia ? `<h3>Diagramm</h3>${N.length > 2 ? `<div class="opts">${w('x', 'waagerecht')}${w('y', 'senkrecht')}</div>` : ''}<p>Trage deine Werte auf Karopapier ein, zeichne den Verlauf und lass dein Diagramm prüfen.</p><div class="bt"><button class="b pri" data-c="ozeich">${own.d ? 'Diagramm weiter bearbeiten' : 'Diagramm selbst zeichnen'}</button>${own.d ? '<button class="b" data-c="opruef">Diagramm prüfen</button><button class="b sm" data-c="obild">Als Bild speichern</button>' : ''}</div><div id="opr" role="status">${own.pr || ''}</div>${own.d ? `<button class="odia" data-c="ozeich" title="Diagramm bearbeiten">${gSVG(own.d)}</button>` : ''}
 <details class="aw" id="oauto" ${ownAuto ? 'open' : ''}><summary>Zum Vergleich: Diagramm vom Computer</summary><div class="cv"><canvas id="ocv"></canvas></div><div class="bt"><button class="b sm" data-c="ofit0">Gerade durch (0|0)</button><button class="b sm" data-c="ofit1">Ausgleichsgerade</button><button class="b sm" data-c="oimg">Als Bild speichern</button></div><div id="oout">${own.out}</div></details>` : ''}`;
   const c = $('#ocv'), f = ownChart?.fit; if (c) { ownChart = new Chart(c); ownChart.fit = f; ownDraw(); $('#oauto').addEventListener('toggle', e => { ownAuto = e.target.open; ownDraw(); }); }
@@ -4033,7 +4375,7 @@ document.addEventListener('change', e => { const k = e.target.dataset?.oa; if (k
 function spalteAus(h) { const s = String(h).replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\\hat\{?(\w)\}?/g, '$1').replace(/\\(?:var)?theta/g, 'ϑ').replace(/\\alpha/g, 'α').replace(/\\Delta/g, 'Δ').replace(/\\mathrm\s*/g, '').replace(/\\[a-z]+/g, '').replace(/[${}]/g, ''), m = /^(.*?) in (\S+?)(,.*)?$/.exec(s); return m ? { n: m[1].trim(), u: m[2], z: (m[3] || '').replace(/^,\s*/, '') } : { n: s.trim(), u: '', z: '' }; }
 const abTabellen = () => AB.m === 'aufg' && AB.a && AB.d?.fest ? sichtbar(AB.a, AB.v).filter(b => b.typ === 'tabelle') : [];
 function messZiele(d) {
-  const u = escR(d.p.rng).u[0] === 'V' ? 'V' : 'A', Z = []; for (const b of abTabellen()) b.spalten.forEach((h, j) => { const s = spalteAus(h); if (s.u && einh(s.u)[0] === u && !(b.vorgaben || []).some(r => r?.[j])) Z.push({ k: `t:${b.id}:${j}`, b, j, n: s.n + (s.z ? ', ' + s.z : ''), u: s.u, wo: `Aufgabe ${nummern(AB.a.bloecke)[AB.a.bloecke.indexOf(b)]}` }); });
+  const u = (escR(d.p.rng).q || escR(d.p.rng).u)[0] === 'V' ? 'V' : 'A', Z = []; for (const b of abTabellen()) b.spalten.forEach((h, j) => { const s = spalteAus(h); if (s.u && einh(s.u)[0] === u && !(b.vorgaben || []).some(r => r?.[j])) Z.push({ k: `t:${b.id}:${j}`, b, j, n: s.n + (s.z ? ', ' + s.z : ''), u: s.u, wo: `Aufgabe ${nummern(AB.a.bloecke)[AB.a.bloecke.indexOf(b)]}` }); });
   if (!Z.length) ownAkt().c.forEach((c, j) => { if (!ownText(c) && c[1] && einh(c[1])[0] === u) Z.push({ k: `o:${ownKey}:${j}`, j, n: c[0], u: c[1], wo: 'Messwerttabelle' }); }); return Z;
 }
 const zielFeld = z => z.b ? tabVon(z.b, AB.d.ans[z.b.id]) : own.r;
@@ -4042,7 +4384,7 @@ function zielSetzen(z, i, v) { if (z.b) { const x = tabVon(z.b, AB.d.ans[z.b.id]
 function umEinheit(t, von, nach) { const k = Math.round(Math.log10(einh(von)[1] / einh(nach)[1])), n = (String(t).trim().split(/[.,]/)[1] || '').length; return k ? fix(parseDe(t) * 10 ** k, clamp(n - k, 0, 8)) : String(t).trim().replace('.', ','); }
 function messEintragen(d, ck, key) {
   const Z = messZiele(d), z = Z.find(q => q.k === key); if (!z) return; if (ck.wo) { const a = Z.find(q => q.k === ck.wo.k); if (a) zielSetzen(a, ck.wo.i, ''); } const R = zielFeld(z); let i = R.findIndex((r, q) => !String(r[z.j] ?? '').trim() && !(z.b && z.b.vorgaben?.[q]?.[z.j])); if (i < 0) { if (z.b) { ck.wo = null; return toast('In dieser Spalte ist keine Zeile mehr frei.'); } i = R.length; }
-  zielSetzen(z, i, umEinheit(ck.t, escR(d.p.rng).u[0] === 'A' ? 'A' : escR(d.p.rng).u, z.u)); ck.wo = { k: key, i }; reveal[d.id + 'z'] = key; if (z.b) abFrisch();
+  zielSetzen(z, i, umEinheit(ck.t, escR(d.p.rng).e || (escR(d.p.rng).u[0] === 'A' ? 'A' : escR(d.p.rng).u), z.u)); ck.wo = { k: key, i }; reveal[d.id + 'z'] = key; if (z.b) abFrisch();
 }
 function messGeprueft(d, alt) {
   const ck = reveal[d.id + 'c'], r = escReading(d); ck.v = r.v; ck.rng = d.p.rng; if (!ck.ok) return; if (alt?.ok && alt.wo && alt.t === ck.t && alt.rng === ck.rng && Math.abs(alt.v - ck.v) < 0.012 * r.r.fs) { ck.wo = alt.wo; ck.schon = 1; return; }
@@ -4058,7 +4400,7 @@ document.addEventListener('click', e => { const k = e.target.closest('[data-mz]'
 
 /* ---------- Reiter nur dort, wo sie zum Versuch passen ---------- */
 const MESS_S = {}, sensorExp = e => { const k = e.id + ohneSi(); if (k in MESS_S) return MESS_S[k]; const f = fassung(e), b = new Builder(); f.build(b); return MESS_S[k] = b.s.devs.some(d => ['sv', 'si', 'sb'].includes(d.type)) || f.mat.some(m => /(Spannungs|Stromstärke|Magnetfeld)sensor/.test(m)); };
-const messAn = () => { const e = ownExp(); return !e || sensors().length > 0 || sensorExp(e) || allRuns().some(hasData); }, ownAn = () => { const e = ownExp(); return !e || !!OWN_T[e.id] || S.devs.some(d => ['esc', 'sv', 'si', 'sb', 'uhr'].includes(d.type)); };
+const messAn = () => { const e = ownExp(); return !e || sensors().length > 0 || sensorExp(e) || allRuns().some(hasData); }, ownAn = () => { const e = ownExp(); return !e || !!OWN_T[e.id] || S.devs.some(d => ['esc', 'adm', 'sv', 'si', 'sb', 'uhr'].includes(d.type)); };
 function reiter() { const m = messAn(), o = ownAn(); $('#tabs [data-tab=mess]').hidden = !m; $('#tabs [data-tab=own]').hidden = !o; if (tab === 'mess' && !m || tab === 'own' && !o) { tab = tab === 'mess' && o ? 'own' : 'exp'; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab)); lasche(); } }
 
 /* ---------- Diagramm prüfen ----------
@@ -4369,6 +4711,55 @@ const UE_X = {
   weiche: fM('Der Zweig zum Lautsprecher enthält Spule und Kondensator in Reihe. Welche Töne kommen durch?', ['Töne in der Nähe der Resonanzfrequenz.', 'Nur sehr hohe Töne.', 'Nur sehr tiefe Töne.', 'Alle Töne gleich laut.'], 'Bei Resonanz heben sich die Widerstände von Spule und Kondensator auf. Das ist eine Siebkette.')
 };
 
+/* ===== Elektrostatik: Einträge für Suche, Messwerttabelle, Üben und Fragen ===== */
+Object.assign(SU_TAG, {
+  eskop: 'Elektroskop Ladung Reibungselektrizität Elektrostatik Elektronen positiv negativ erden Kunststoffstab Glasstab', influ: 'Influenz Elektroskop Ladung Ladungstrennung Elektrostatik erden Elektronen', efeld: 'elektrische Feldstärke Elektrofeldmeter homogenes Feld Plattenkondensator Hochspannung Spannung Plattenabstand Feldlinien proportional',
+  pkqu: 'Kapazität Plattenkondensator Ladung Spannung Hochspannung proportional Elektrostatik', pka: 'Kapazität Plattenkondensator Fläche wirksame Fläche proportional Drehkondensator', pkd: 'Kapazität Plattenkondensator Plattenabstand elektrische Feldkonstante epsilon antiproportional', pkiso: 'Plattenkondensator Elektroskop Ladung konstant Spannung Energie Feldstärke Plattenabstand',
+});
+Object.assign(SU_GER, { adm: 'Amperemeter Voltmeter Ohmmeter Thermometer Strommesser Spannungsmesser Widerstandsmesser Vielfachmessgerät Großanzeige Demonstration Temperatur', hv: 'Hochspannungsquelle Stromversorgung Spannungsquelle Kilovolt Elektrostatik', efm: 'Feldstärke elektrisches Feld Messgerät Elektrostatik', cou: 'Coulombmeter Ladung messen Elektrometer Messgerät', pk: 'Kondensator Platten Kapazität elektrisches Feld', um: 'Wechselschalter Schalter Hochspannung', esr: 'Elektrometer Ladung Elektrostatik Braun', esk: 'Elektrometer Ladung Elektrostatik Kolbe', rstab: 'Reibungselektrizität Ladung Influenz Glasstab Kunststoffstab' });
+Object.assign(OWN_T, {
+  eskop: ['Vorgang', '-', 'α', '°'], influ: ['Schritt', '-', 'α', '°'], efeld: ['U', 'kV', 'd', 'mm', 'E', 'kV/m'], pkqu: ['U', 'kV', 'Q', 'nC'],
+  pka: ['s', 'cm', 'A', 'cm²', 'Q', 'nC', 'C', 'pF'], pkd: ['d', 'mm', '1/d', '1/mm', 'Q', 'nC', 'C', 'pF'], pkiso: ['d', 'mm', 'α', '°', 'E', 'kV/m'],
+});
+Object.assign(OWN_D, { efeld: [0, 2, ''], pkqu: [0, 1, 'ger0'], pka: [1, 3, 'ger0'], pkd: [1, 3, 'ger0'], pkiso: [0, 1, ''] });
+Object.assign(UE_K, {
+  E9: ['E', 'Ladung und Influenz', 'Ladungen nachweisen und die Influenz mit verschiebbaren Ladungen erklären.', 'e-feld'],
+  E10: ['E', 'Feldstärke im Plattenkondensator', 'die Feldstärke aus Spannung und Plattenabstand berechnen und den Zusammenhang aus Messwerten begründen.', 'e-platte'],
+  E11: ['E', 'Bauform und Kapazität', 'aus Messreihen herleiten, wie die Kapazität von Fläche und Plattenabstand abhängt.', 'e-kap'],
+});
+Object.assign(UE_E, {
+  eskop: [1, 'E9', 'Beim Anfassen der Türklinke bekommst du einen kleinen Schlag. Finde heraus, wie solche Ladungen entstehen und wie man sie nachweist.'],
+  influ: [2, 'E9', 'Ein Sensor soll geladene Folien erkennen, ohne sie zu berühren. Untersuche, warum das möglich ist.'],
+  efeld: [2, 'E10', 'Ein Luftfilter braucht ein starkes elektrisches Feld. Finde heraus, wie du es mit Spannung und Plattenabstand einstellst.'],
+  pkqu: [1, 'E1 E11', 'Du sollst angeben, wie viel Ladung ein Kondensator speichert. Prüfe, ob dafür eine einzige Kennzahl genügt.'],
+  pka: [2, 'E11 E1', 'In alten Radios stellt man den Sender mit einem Drehkondensator ein, dessen Platten sich verschieden weit überdecken. Untersuche, was sich dabei ändert.'],
+  pkd: [3, 'E11 E1', 'Eine Tastatur erkennt einen Tastendruck daran, dass zwei Metallflächen näher zusammenrücken. Finde das Gesetz dahinter und eine Naturkonstante dazu.'],
+  pkiso: [3, 'E10 E11 E7', 'Ein geladener Kondensator wird auseinandergezogen, und die Spannung steigt, obwohl keine Quelle angeschlossen ist. Kläre, wie das sein kann.'],
+});
+Object.assign(UE_A, {
+  E9: [
+    fM('Du näherst einen negativ geladenen Stab der Kugel eines ungeladenen Elektroskops, ohne sie zu berühren. Warum schlägt der Zeiger aus?', ['Elektronen werden von der Kugel in Stange und Zeiger verschoben, beide sind dort negativ und stoßen sich ab.', 'Elektronen springen vom Stab auf die Kugel.', 'Der Stab zieht den Zeiger magnetisch an.', 'Das Elektroskop wird insgesamt positiv geladen.'], 'Bei der Influenz werden Ladungen nur verschoben. Das Elektroskop bleibt insgesamt ungeladen.'),
+    fM('Ein negativer Stab liegt neben der Kugel. Du berührst das Elektroskop kurz und entfernst dann den Stab. Wie ist das Elektroskop geladen?', ['Positiv', 'Negativ', 'Gar nicht', 'Das hängt vom Material der Kugel ab.'], 'Über den Finger fließen die abgestoßenen Elektronen ab. Danach fehlen Elektronen, das Elektroskop ist positiv.'),
+    fZ(w => { const n = w([2, 5, 8]), k = w([10, 11]); const q = n * 10 ** k * 1.602e-19 * 1e9; return [`Auf einem Elektroskop befinden sich $${n} \\cdot 10^{${k}}$ überschüssige Elektronen. Wie groß ist der Betrag der Ladung in Nanocoulomb?`, q, 'nC', `$Q = N \\cdot e = ${n} \\cdot 10^{${k}} \\cdot 1,602 \\cdot 10^{-19}\\,\\mathrm{C} \\approx ${fQ(q, 'nC')}$.`]; })],
+  E10: [
+    fZ(w => { const U = w([2, 4, 6, 9]), d = w([10, 15, 20, 30]); return [`An einem Plattenkondensator mit ${d} mm Plattenabstand liegen ${U} kV. Wie groß ist die Feldstärke in kV/m?`, U / d * 1e3, 'kV/m', `$E = ${fB('U', 'd')} = ${fB(fQ(U, 'kV'), fQ(d / 1e3, 'm'))} \\approx ${fN(U / d * 1e3)}\\,\\frac{\\mathrm{kV}}{\\mathrm{m}}$. Der Abstand gehört in Meter in die Formel.`]; }),
+    fZ(w => { const E = w([100, 200, 250, 400]), d = w([12, 20, 25, 40]); return [`Zwischen zwei Platten im Abstand ${d} mm soll die Feldstärke ${E} kV/m betragen. Welche Spannung in Kilovolt stellst du ein?`, E * d / 1e3, 'kV', `$U = E \\cdot d = ${E}\\,\\frac{\\mathrm{kV}}{\\mathrm{m}} \\cdot ${fQ(d / 1e3, 'm')} = ${fQ(E * d / 1e3, 'kV')}$.`]; }),
+    fM('Du verdoppelst die Spannung und gleichzeitig den Plattenabstand. Was geschieht mit der Feldstärke?', ['Sie bleibt gleich.', 'Sie verdoppelt sich.', 'Sie vervierfacht sich.', 'Sie halbiert sich.'], '$E = \\frac{U}{d}$: Zähler und Nenner verdoppeln sich, der Quotient bleibt gleich.')],
+  E11: [
+    fZ(w => { const A = w([200, 300, 400, 500]), d = w([1, 2, 4]), C = 8.854e-12 * A * 1e-4 / d * 1e3 * 1e12; return [`Zwei Platten überdecken sich auf ${A} cm², ihr Abstand in Luft beträgt ${d} mm. Berechne die Kapazität in Pikofarad.`, C, 'pF', `$C = \\varepsilon_0 \\cdot ${fB('A', 'd')} = 8,854 \\cdot 10^{-12}\\,\\frac{\\mathrm{F}}{\\mathrm{m}} \\cdot ${fB(fN(A * 1e-4) + '\\,\\mathrm{m^2}', fQ(d / 1e3, 'm'))} \\approx ${fQ(C, 'pF')}$.`]; }),
+    fM('Du halbierst die wirksame Fläche und halbierst den Plattenabstand. Was geschieht mit der Kapazität?', ['Sie bleibt gleich.', 'Sie wird viermal so groß.', 'Sie halbiert sich.', 'Sie wird ein Viertel so groß.'], 'Die halbe Fläche halbiert C, der halbe Abstand verdoppelt C. Beides gleicht sich aus.'),
+    fM('Deine Messpunkte liegen im Diagramm C über d auf einer fallenden Kurve. Wie prüfst du am besten, ob C proportional zu 1/d ist?', ['Ich trage C über 1/d auf und prüfe, ob eine Ursprungsgerade entsteht.', 'Ich verbinde die Punkte mit dem Lineal.', 'Ich trage C über d² auf.', 'Ich berechne den Mittelwert von C.'], 'Liegt C über 1/d auf einer Ursprungsgeraden, sind beide Größen proportional. Auch das konstante Produkt C · d zeigt das.')],
+});
+Object.assign(UE_X, {
+  eskop: fM('Du hast das Elektroskop mit dem Kunststoffstab geladen und dann mit dem Glasstab berührt. Warum ging der Ausschlag zurück?', ['Die Stäbe tragen verschiedene Vorzeichen, die Ladungen gleichen sich teilweise aus.', 'Der Glasstab leitet die Ladung zur Erde ab.', 'Der Glasstab ist immer ungeladen.', 'Der Zeiger ist nach dem ersten Ausschlag müde.'], 'Negative und positive Ladung heben sich in ihrer Wirkung auf.'),
+  influ: fM('Du entfernst zuerst den Stab und erst danach den Finger. Was zeigt das Elektroskop?', ['Keinen Ausschlag, denn die Ladung gleicht sich über den Finger wieder aus.', 'Den gleichen Ausschlag wie bei richtiger Reihenfolge.', 'Den doppelten Ausschlag.', 'Einen Ausschlag mit umgekehrtem Vorzeichen.'], 'Solange der Finger das Elektroskop berührt, können Elektronen zurückfließen.'),
+  efeld: fM('Woran erkennst du an deiner Messreihe mit fester Spannung, dass E proportional zu 1/d ist?', ['Das Produkt aus E und d ist bei allen Messungen fast gleich.', 'Der Quotient aus E und d ist bei allen Messungen gleich.', 'E nimmt bei jedem Schritt um denselben Betrag ab.', 'E ist bei allen Abständen gleich.'], 'Bei einer antiproportionalen Zuordnung ist das Produkt konstant. Hier ist es die Spannung U.'),
+  pkqu: fM('Was gibt die Steigung deiner Geraden im Diagramm Q über U an?', ['Die Kapazität des Kondensators.', 'Die gespeicherte Energie.', 'Die Feldstärke zwischen den Platten.', 'Den Plattenabstand.'], 'Die Steigung ist der Quotient aus Q und U, also C.'),
+  pka: fM('Du hast eine Platte um 12,5 cm verschoben. Was gilt bei gleicher Spannung?', ['Fläche, Kapazität und Ladung sind halb so groß.', 'Nur die Fläche ist halb so groß, die Ladung bleibt gleich.', 'Die Kapazität ist doppelt so groß.', 'Die Kapazität ist ein Viertel so groß.'], 'C ist proportional zu A, und bei fester Spannung ist Q proportional zu C.'),
+  pkd: fM('Warum benutzt man für die Messreihe nur Spannungen, bei denen die Feldstärke klar unter 3000 kV/m bleibt?', ['Sonst wird die Luft leitend und es springt ein Funke über.', 'Sonst ändert sich die Fläche der Platten.', 'Sonst wird die Kapazität negativ.', 'Sonst zeigt das Netzgerät keine Spannung mehr an.'], 'Bei etwa 3 Millionen Volt pro Meter schlägt die Luft durch. Bei 5 kV ist das bei knapp 2 mm Abstand erreicht.'),
+  pkiso: fM('Der Kondensator ist von der Quelle getrennt, du verdoppelst den Abstand. Welche Größen ändern sich?', ['Die Kapazität halbiert sich, die Spannung verdoppelt sich, Ladung und Feldstärke bleiben gleich.', 'Die Ladung halbiert sich, die Spannung bleibt gleich.', 'Alle Größen bleiben gleich.', 'Die Feldstärke verdoppelt sich, die Spannung bleibt gleich.'], 'Q kann nicht abfließen. Mit C halbiert sich der Nenner in U = Q/C, und E = U/d bleibt gleich.'),
+});
+
 /* ===== Oberfläche ===== */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 let S = newState(), sel = null, tool = null, from = null, cabCol = 'auto', tab = 'exp', curExp = null, tips = true, reveal = {}, undoS = [], hintsNow = [];
@@ -4391,7 +4782,7 @@ const snap = () => { undoS.push(JSON.stringify(S)); if (undoS.length > 60) undoS
 function change(f, keep) { snap(); f(); after(keep); }
 function after() { nameAll(S); syncNames(); sim.compile(S); if (sbFree()) toast('Die Sonde passt nicht in eine Spule mit Eisenkern. Sie liegt jetzt daneben.'); phys.reset(); setAvgIds(); render(); panel(); save(); }
 function syncNames() { if (sel && !dev(sel) && !part(sel) && !S.cables.some(c => c.id === sel)) sel = null; }
-function setAvgIds() { sim.setAvg([...S.devs.filter(d => ['esc', 'ln', 'sv', 'si'].includes(d.type)).map(d => d.id), ...S.parts.filter(p => p.type !== 'bridge').map(p => p.id)]); }
+function setAvgIds() { sim.setAvg([...S.devs.filter(d => ['esc', 'adm', 'ln', 'sv', 'si'].includes(d.type)).map(d => d.id), ...S.parts.filter(p => p.type !== 'bridge').map(p => p.id)]); }
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('elabor', JSON.stringify({ S, curExp: curExp?.id, ab: AB.key, abi: ohneSi() })); } catch { } }, 400); };
 const undo = () => { if (!undoS.length) return toast('Nichts zum Rückgängigmachen.'); S = JSON.parse(undoS.pop()); after(); };
 function param(o, k, v, light) { if (o.type === 'ln' && (k === 'u' || k === 'i') && o.p[k] !== v) o._n = (o._n || 0) + 1; o.p[k] = v; sim.compile(S); setAvgIds(); if (!light) { render(); panel(); } else redraw(o); save(); }
@@ -4578,7 +4969,8 @@ let falling = false;
 
 /* ---------- laufende Anzeigen ---------- */
 const needle = {};
-function escReading(d) {                                         // Ausschlag 0…1 (Vollausschlag) und Sachlage
+function escReading(d) {
+  if (d.type === 'adm') return admReading(d);                                         // Ausschlag 0…1 (Vollausschlag) und Sachlage
   const r = escR(d.p.rng), a = sim.avg?.[d.id]; let v = 0; if (a && sim.byId[d.id]) { const V = r.u === 'V'; v = (d.p.mode === 'ac' ? 1.1107 * (V ? a.ua : a.ia) : d.p.mode === 'gr' ? 0 : V ? a.u : a.i) * (1 + fest(d.id + r.id, 0.006) + wander(d.id, 0.0015)); }
   return { r, v, f: v / r.fs };
 }
@@ -4696,7 +5088,7 @@ function armText() { const t = rec.st, m = (rec.meta || []).find(q => q.id === t
 
 /* ---------- Hinweise des Laborassistenten ---------- */
 /* misst schon ein Gerät den Strom? Dann braucht es den Hinweis zur Anzeige des Netzgeräts nicht */
-const strommesser = () => S.devs.some(d => (d.type === 'si' || (d.type === 'esc' && escR(d.p.rng).u !== 'V')) && Math.abs(sim.avg?.[d.id]?.i || 0) > 1e-5);
+const strommesser = () => S.devs.some(d => (d.type === 'si' || (d.type === 'esc' && escR(d.p.rng).u !== 'V') || (d.type === 'adm' && escR(d.p.rng).q === 'A')) && Math.abs(sim.avg?.[d.id]?.i || 0) > 1e-5);
 function hints() {
   const o = [], A = id => sim.avg?.[id];
   for (const d of S.devs) {
@@ -4742,8 +5134,8 @@ let toT; function toast(s, long) { const t = $('#toast'); t.textContent = s; t.c
 
 /* ---------- linke Leiste ---------- */
 function trayHTML() {
-  const cats = ['Grundplatte', 'Spannungsversorgung', 'Messgeräte', 'Verbinden', 'Lampen', 'Widerstände', 'Kondensatoren', 'Spulen und Magnete', 'Halbleiter', 'Sonstiges']; let h = '';
-  const open = { Grundplatte: 1, Spannungsversorgung: 1, Messgeräte: 1, Verbinden: 1, Lampen: 1, Widerstände: 1 };
+  const cats = ['Grundplatte', 'Spannungsversorgung', 'Messgeräte', 'Verbinden', 'Lampen', 'Widerstände', 'Kondensatoren', 'Elektrostatik', 'Spulen und Magnete', 'Halbleiter', 'Sonstiges']; let h = '';
+  const open = { Grundplatte: 1, Elektrostatik: 1, Spannungsversorgung: 1, Messgeräte: 1, Verbinden: 1, Lampen: 1, Widerstände: 1 };
   for (const c of cats) {
     h += `<details ${open[c] ? 'open' : ''}><summary>${c}</summary><div class="items">`;
     for (const k in DEVS) if (DEVS[k].cat === c) { const D = DEVS[k]; h += `<button class="it dv" data-add="${k}" title="${esc(D.n + (D.nr ? ' · Best.-Nr. ' + D.nr : ''))}"><svg viewBox="${iconBox(k)}">${devSVG({ id: 'ic' + k, type: k, p: { ...D.def, on: true } })}${k === 'spring' ? springInner(0, 100) : ''}</svg><span>${D.n}<small>${D.s || ''}</small></span></button>`; }
@@ -4816,8 +5208,9 @@ function escPanel(d) {
 <label class="ck"><input type="checkbox" data-c="reveal" ${reveal[d.id] ? 'checked' : ''}> Ablesehilfe zeigen</label>${reveal[d.id] ? `<table class="lv">${row('Skala', 'e0')}${row('Zeigerstand', 'e1')}${row('Messwert', 'e2')}</table>` : ''}`;
 }
 function checkReading(d, t) {
-  const { r, v, f } = escReading(d), u = r.u === 'mA' ? 1e-3 : 1, x = parseDe(t) * u, sk = isTen(r) ? 10 : 3, tol = 0.025 * r.fs; let ok = false, m;
-  if (!isFinite(x)) m = 'Gib eine Zahl ein, zum Beispiel 2,4.'; else if (f > 1.07 || f < -0.03) m = 'Der Zeiger ist außerhalb der Skala. Stelle zuerst das Messgerät richtig ein.'; else if (Math.abs(x - v) <= tol) { ok = true; m = 'Richtig abgelesen.'; }
+  const { r, v, f } = escReading(d), u = r.k || (r.u === 'mA' ? 1e-3 : 1), x = parseDe(t) * u, sk = isTen(r) ? 10 : 3, tol = 0.025 * r.fs; let ok = false, m;
+  if (!isFinite(x)) m = 'Gib eine Zahl ein, zum Beispiel 2,4.'; else if (f > 1.07 || f < (d.p.dar === 'mitte' ? -1.07 : -0.03)) m = 'Der Zeiger ist außerhalb der Skala. Stelle zuerst das Messgerät richtig ein.'; else if (Math.abs(x - v) <= tol) { ok = true; m = 'Richtig abgelesen.'; }
+  else if (d.type === 'adm') m = `Noch nicht richtig. Die Skala reicht ${d.p.dar === 'mitte' ? 'zu beiden Seiten' : ''} bis ${escLabel(r)}. Bestimme zuerst, wie viel ein kleiner Teilstrich bedeutet.`.replace('  ', ' ');
   else { const wrong = r.fs === 600 ? 0 : sk === 10 ? v / r.fs * 3 : v / r.fs * 10; m = Math.abs(x / u - v / r.fs * (sk === 10 ? 10 : 3)) < 0.3 && Math.abs(x - v) > tol ? `Der Skalenwert stimmt, aber der Messbereich ist ${escLabel(r)}: Vollausschlag bedeutet ${escLabel(r)}.` : Math.abs(x / u / wrong - 1) < 0.06 || Math.abs(x / u / wrong / 10 - 1) < 0.06 || Math.abs(x / u / wrong * 10 - 1) < 0.06 ? `Falsche Skala: Für ${escLabel(r)} gilt die ${sk}er-Skala.` : `Noch nicht richtig. Nutze die ${sk}er-Skala, Vollausschlag bedeutet ${escLabel(r)}.`; }
   return { t, ok, m };
 }
@@ -4936,10 +5329,10 @@ function selfBuild(e) { const b = new Builder(); fassung(e).build(b); const t = 
 /* ---------- Bedienung ---------- */
 function act(a, el) {
   const id = el?.closest('[data-dev]')?.dataset.dev || el?.closest('[data-part]')?.dataset.part, o = dev(id) || part(id); if (!o) return; const [k, v] = a.split(':'); sel = o.id;
-  if (k === 'x') { GER[o.type].cmd(o, v); return ['uhr', 'spaene'].includes(o.type) ? undefined : setTab('set'); } if (k === 'power') param(o, 'on', !o.p.on); if (k === 'toggle') o.type === 'sw3' ? param(o, 'pos', o.p.pos ? 0 : 1) : param(o, 'on', !o.p.on); if (k === 'rng') { reveal[o.id + 'c'] = null; param(o, 'rng', v); } if (k === 'mode') param(o, 'mode', v); if (k === 'reset') return pushFuse(o); if (k === 'vol') param(o, 'u', +v); if (k === 'wave') param(o, 'wave', v); if (tab !== 'mess' && tab !== 'exp') setTab('set');
+  if (k === 'x') { GER[o.type].cmd(o, v); return ['uhr', 'spaene', 'um', 'cou', 'efm', 'rstab', 'adm'].includes(o.type) ? undefined : setTab('set'); } if (k === 'power') param(o, 'on', !o.p.on); if (k === 'toggle') o.type === 'sw3' ? param(o, 'pos', o.p.pos ? 0 : 1) : param(o, 'on', !o.p.on); if (k === 'rng') { reveal[o.id + 'c'] = null; param(o, 'rng', v); } if (k === 'mode') param(o, 'mode', v); if (k === 'reset') return pushFuse(o); if (k === 'vol') param(o, 'u', +v); if (k === 'wave') param(o, 'wave', v); if (tab !== 'mess' && tab !== 'exp') setTab('set');
 }
 const F_MIN = 0.05, F_MAX = 50000;
-const KN = { amp: { ri: 1, g: [0, 5, 1], tc: 1, z: [-1, 1, 0.02] }, hh: { n: [0, 9000, 50] }, ln: { u: [0, 18, 0.1], i: [0, 3, 0.01] }, blue: { step: [1, 12, 1, 'u'] }, fg: { a: [0, 7.5, 0.05] }, esc: { rng: 1 }, pot: { k: [0, 1, 0.01] } };
+const KN = { ...KN_STAT, amp: { ri: 1, g: [0, 5, 1], tc: 1, z: [-1, 1, 0.02] }, hh: { n: [0, 9000, 50] }, ln: { u: [0, 18, 0.1], i: [0, 3, 0.01] }, blue: { step: [1, 12, 1, 'u'] }, fg: { a: [0, 7.5, 0.05] }, esc: { rng: 1 }, pot: { k: [0, 1, 0.01] } };
 /* Frequenz des Funktionsgenerators: Schieberegler logarithmisch, Knopf mit tempoabhängiger Schrittweite */
 const fPos = f => Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN), fRound = f => { const s = 10 ** (Math.floor(Math.log10(f) + 1e-9) - 2); return clamp(+(Math.round(f / s) * s).toPrecision(6), F_MIN, F_MAX); };
 /* Sicherung eindrücken: Besteht der Fehler noch, springt sie sofort wieder heraus, weil sie noch warm ist */
